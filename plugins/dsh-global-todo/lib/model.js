@@ -140,6 +140,9 @@ export const LIMITS = Object.freeze({
   evidence: 300,
 })
 
+/** A split request that never came back must not pin a parent to doing forever. */
+export const SPLIT_PENDING_TTL_MS = 30 * 60 * 1000
+
 /**
  * Short, human-quotable id. `t-` + 8 hex characters; collision-checked against
  * the ids already in the list.
@@ -420,6 +423,15 @@ export function createTodo(input, options = {}) {
     // Position among siblings; lower comes first. The array is not stored — the
     // order is a field so a reorder is one small write and survives merges.
     order: Number.isInteger(raw.order) && raw.order >= 0 ? raw.order : 0,
+    // While an automatic split is being planned, the parent is deliberately shown
+    // as doing even though a derived parent would otherwise be open. The flag is
+    // cleared by the split write, and expires if the agent never comes back.
+    splitPending: false,
+    splitPendingAt: 0,
+    // A child marker: true means this item has no dependency on the previous
+    // sibling and may be executed concurrently with it. The first sibling is
+    // always sequential; the flag only groups neighbours into a parallel wave.
+    parallel: raw.parallel === true,
     // Where it came from, in the author's own words: empty means "typed here".
     evidence: normalizeText(raw.evidence, '原话', LIMITS.evidence, 'invalid-evidence'),
     createdAt: now,
@@ -550,6 +562,9 @@ export function normalizeStored(raw, options = {}) {
     })(),
     parentId: typeof raw.parentId === 'string' ? raw.parentId : '',
     order: Number.isInteger(raw.order) && raw.order >= 0 ? raw.order : 0,
+    splitPending: raw.splitPending === true,
+    splitPendingAt: Number.isFinite(raw.splitPendingAt) ? Number(raw.splitPendingAt) : 0,
+    parallel: raw.parallel === true,
     createdAt,
     updatedAt: Number.isFinite(raw.updatedAt) ? Number(raw.updatedAt) : createdAt,
     createdBy: normalizeActor(raw.createdBy),
@@ -955,6 +970,16 @@ export function recomputeParentStatuses(todos, options = {}) {
     if (visiting.has(todo.id)) return todo.status
     const children = childrenOf.get(todo.id) ?? []
     if (children.length === 0) return todo.status
+    if (todo.status === 'archived') return 'archived'
+    // An in-flight automatic split keeps the parent visibly working even though a
+    // parent with all-open children would normally be open. The split write clears
+    // this flag; a request that never returned expires instead of lying forever.
+    if (todo.splitPending === true) {
+      const since = Number.isFinite(todo.splitPendingAt) ? todo.splitPendingAt : 0
+      if (now - since <= SPLIT_PENDING_TTL_MS) return 'doing'
+      todo.splitPending = false
+      todo.splitPendingAt = 0
+    }
     visiting.add(todo.id)
     const statuses = children.map((child) => effective(child))
     visiting.delete(todo.id)
@@ -1401,7 +1426,7 @@ export function removeLink(todo, ref, options = {}) {
  * Remember which session this todo is handed to, and how that went.
  *
  * @param {object} todo
- * @param {{ mode: string, sessionId?: string, ok: boolean, error?: string }} info
+ * @param {{ mode: string, sessionId?: string, ok: boolean, error?: string, purpose?: string }} info
  * @param {object} [options]
  */
 export function recordDispatch(todo, info, options = {}) {
@@ -1411,6 +1436,7 @@ export function recordDispatch(todo, info, options = {}) {
     at: now,
     mode: info.mode,
     ok: info.ok === true,
+    ...(typeof info.purpose === 'string' && info.purpose !== '' ? { purpose: info.purpose } : {}),
     ...(sessionId === '' ? {} : { sessionId }),
     ...(typeof info.dir === 'string' && info.dir !== '' ? { dir: info.dir } : {}),
     ...(typeof info.error === 'string' && info.error !== '' ? { error: info.error } : {}),

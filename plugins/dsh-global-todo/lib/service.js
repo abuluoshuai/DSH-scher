@@ -193,9 +193,19 @@ export function createService(options) {
    */
   const storeUpdate = (mutator) =>
     options.store.update((doc) => {
+      const before = new Map(doc.todos.map((todo) => [todo.id, todo.status]))
       const outcome = mutator(doc)
+      // A child reaching done is the signal that the next open leaf of an
+      // already-dispatched tree is now the one being worked on. Advance the
+      // marker in the same write so the list never shows "all open" mid-run.
+      let advanced = false
+      for (const todo of doc.todos) {
+        if (todo.parentId === '' || todo.status !== 'done') continue
+        if (before.get(todo.id) === 'done') continue
+        if (advanceExecution(doc, todo)) advanced = true
+      }
       const changed = recomputeParentStatuses(doc.todos, { now: now(), by: 'human', silent: true })
-      if (changed.length > 0 && (outcome === undefined || outcome.next === undefined)) {
+      if ((changed.length > 0 || advanced) && (outcome === undefined || outcome.next === undefined)) {
         return { next: doc.todos, result: outcome?.result }
       }
       return outcome
@@ -241,6 +251,107 @@ export function createService(options) {
     usedIds: [],
     ...linkOptions(),
   })
+
+  /** Direct children in the stored work order. */
+  function orderedChildren(doc, parentId) {
+    return doc.todos
+      .filter((todo) => todo.parentId === parentId)
+      .sort((left, right) => (left.order ?? 0) - (right.order ?? 0) || left.createdAt - right.createdAt)
+  }
+
+  /** Leaves of one subtree in depth-first work order; a leaf todo counts itself. */
+  function leavesUnder(doc, rootId) {
+    const out = []
+    const walk = (id, depth) => {
+      if (depth > 40) return
+      const children = orderedChildren(doc, id)
+      if (children.length === 0) {
+        const todo = doc.todos.find((candidate) => candidate.id === id)
+        if (todo !== undefined) out.push(todo)
+        return
+      }
+      for (const child of children) walk(child.id, depth + 1)
+    }
+    walk(rootId, 0)
+    return out
+  }
+
+  /**
+   * The parallel wave a leaf belongs to: the leaf, its preceding siblings joined
+   * by `parallel`, and following siblings joined by `parallel` on those items.
+   * A flag means "I do not depend on the previous sibling".
+   */
+  function parallelGroup(doc, leaf) {
+    if (leaf.parentId === '') return [leaf]
+    const siblings = orderedChildren(doc, leaf.parentId)
+    const index = siblings.findIndex((todo) => todo.id === leaf.id)
+    if (index < 0) return [leaf]
+    let start = index
+    while (start > 0 && siblings[start].parallel === true) start -= 1
+    let end = index
+    while (end + 1 < siblings.length && siblings[end + 1].parallel === true) end += 1
+    return siblings.slice(start, end + 1)
+  }
+
+  /**
+   * Mark the first open leaf of every member of one parallel wave as doing.
+   * Doing all members in one write is what makes the UI show a parallel run.
+   */
+  function markWave(doc, firstOpenLeaf) {
+    const group = parallelGroup(doc, firstOpenLeaf)
+    let changed = false
+    for (const member of group) {
+      if (member.status === 'done' || member.status === 'archived') continue
+      const leaves = leavesUnder(doc, member.id)
+      if (leaves.some((leaf) => leaf.status === 'doing')) continue
+      const target = leaves.find((leaf) => leaf.status === 'open')
+      if (target === undefined) continue
+      setStatusOn(target, 'doing', { ...modelOptions('agent'), reason: '开始执行子事项' })
+      changed = true
+    }
+    return changed
+  }
+
+  /**
+   * Mark the leaf an agent is about to work on as doing. A dispatched leaf is
+   * itself; a dispatched parent starts the first parallel wave.
+   */
+  function startExecution(doc, todo) {
+    if (todo.status === 'archived' || todo.status === 'done') return false
+    const leaves = leavesUnder(doc, todo.id)
+    if (leaves.length === 0) return false
+    if (leaves.length === 1 && leaves[0].id === todo.id) {
+      if (todo.status !== 'open') return false
+      setStatusOn(todo, 'doing', { ...modelOptions('agent'), reason: '开始执行' })
+      return true
+    }
+    if (leaves.some((leaf) => leaf.status === 'doing')) return false
+    const next = leaves.find((leaf) => leaf.status === 'open')
+    return next === undefined ? false : markWave(doc, next)
+  }
+
+  /**
+   * When the current parallel wave has finished, start the next wave. While any
+   * leaf is still doing, the run is not between waves, so nothing advances.
+   */
+  function advanceExecution(doc, doneTodo) {
+    let cursor = doneTodo.parentId === '' ? undefined : doc.todos.find((todo) => todo.id === doneTodo.parentId)
+    let owner
+    let guard = 0
+    while (cursor !== undefined && guard < 40) {
+      if (cursor.lastDispatch?.ok === true && cursor.lastDispatch.purpose === 'work') {
+        owner = cursor
+        break
+      }
+      cursor = cursor.parentId === '' ? undefined : doc.todos.find((todo) => todo.id === cursor.parentId)
+      guard += 1
+    }
+    if (owner === undefined || owner.status === 'archived' || owner.status === 'done') return false
+    const leaves = leavesUnder(doc, owner.id)
+    if (leaves.some((leaf) => leaf.status === 'doing')) return false
+    const next = leaves.find((leaf) => leaf.status === 'open')
+    return next === undefined ? false : markWave(doc, next)
+  }
 
   /**
    * @param {{ todos: object[] }} doc
@@ -901,6 +1012,68 @@ function dueBound(text) {
   }
 
   /**
+   * Drop the session binding of an entire todo tree. The root and every
+   * descendant lose their `sessionId`, but workspace/directory origins and the
+   * dispatch history stay: the user only asked to undo the conversation choice.
+   *
+   * @param {string} id any todo in the tree
+   * @param {{ by?: 'human' | 'agent', reason?: string }} [context]
+   * @returns {Promise<object>} the tree root after unbinding
+   */
+  async function unbindSession(id, context = {}) {
+    return storeUpdate((doc) => {
+      const todo = requireTodo(doc, id)
+      let root = todo
+      let guard = 0
+      while (root.parentId !== '' && guard < 40) {
+        const parent = doc.todos.find((candidate) => candidate.id === root.parentId)
+        if (parent === undefined) break
+        root = parent
+        guard += 1
+      }
+      const at = now()
+      const by = normalizeActor(context.by ?? 'human')
+      const treeIds = new Set([root.id])
+      let grew = true
+      while (grew) {
+        grew = false
+        for (const item of doc.todos) {
+          if (item.parentId !== '' && treeIds.has(item.parentId) && !treeIds.has(item.id)) {
+            treeIds.add(item.id)
+            grew = true
+          }
+        }
+      }
+      let changed = false
+      for (const item of doc.todos) {
+        if (treeIds.has(item.id) && item.sessionId !== '') {
+          item.sessionId = ''
+          changed = true
+        }
+      }
+      if (root.sessionId !== '') {
+        root.sessionId = ''
+        changed = true
+      }
+      if (changed) {
+        root.updatedAt = at
+        root.updatedBy = by
+        pushActivity(
+          root,
+          {
+            kind: 'session-unbound',
+            by,
+            at,
+            summary: context.reason ?? '解绑会话',
+          },
+          activityLimit,
+        )
+      }
+      return changed ? { next: doc.todos, result: root } : { result: root }
+    })
+  }
+
+  /**
    * @param {string} id
    * @param {string} status
    * @param {{ by?: 'human' | 'agent' }} [context]
@@ -1148,7 +1321,7 @@ function dueBound(text) {
    * caller is already on an error path and must not lose the original reason.
    *
    * @param {string} id
-   * @param {{ mode: string, sessionId?: string, ok: boolean, error?: string }} info
+   * @param {{ mode: string, sessionId?: string, ok: boolean, error?: string, purpose?: 'work' | 'split' }} info
    * @returns {Promise<object | null>}
    */
   async function recordDispatch(id, info) {
@@ -1156,6 +1329,9 @@ function dueBound(text) {
       return await storeUpdate((doc) => {
         const todo = requireTodo(doc, id)
         recordDispatchOn(todo, info, { now: now(), activityLimit })
+        // A successful work hand-off immediately marks the leaf the agent will
+        // start on. The split path has its own beginSplit marker.
+        if (info.ok === true && info.purpose === 'work') startExecution(doc, todo)
         return { next: doc.todos, result: todo }
       })
     } catch (error) {
@@ -1198,6 +1374,58 @@ function dueBound(text) {
       pushActivity(parent, { kind: 'children-reordered', by: context.by ?? 'human', at, summary: '调整了子事项顺序' }, activityLimit)
       return { next: doc.todos, result: { todo: parent, children: order.map((id) => byId.get(id)) } }
     })
+  }
+
+  /**
+   * Mark a todo as splitting before its child list exists. The parent stays
+   * visibly doing even while it still has no children; `split` clears the flag
+   * and lets the derived status become open again.
+   *
+   * @param {string} id
+   * @param {{ by?: 'human' | 'agent' }} [context]
+   * @returns {Promise<object>}
+   */
+  async function beginSplit(id, context = {}) {
+    return storeUpdate((doc) => {
+      const todo = requireTodo(doc, id)
+      if (todo.status === 'archived') throw new TodoError('invalid-status', '已归档的待办不能拆分')
+      const at = now()
+      const by = normalizeActor(context.by ?? 'human')
+      if (todo.status !== 'doing') setStatusOn(todo, 'doing', modelOptions(by))
+      todo.splitPending = true
+      todo.splitPendingAt = at
+      todo.updatedAt = at
+      todo.updatedBy = by
+      pushActivity(todo, { kind: 'split-start', by, at, summary: '开始自动拆分子事项' }, activityLimit)
+      return { next: doc.todos, result: todo }
+    })
+  }
+
+  /**
+   * Drop an in-flight split (dispatch failed before the tool ran) and restore a
+   * leaf parent to open. A parent with children simply re-derives.
+   *
+   * @param {string} id
+   * @param {{ by?: 'human' | 'agent' }} [context]
+   * @returns {Promise<object|null>}
+   */
+  async function cancelSplit(id, context = {}) {
+    try {
+      return await storeUpdate((doc) => {
+        const todo = requireTodo(doc, id)
+        if (todo.splitPending !== true) return { result: todo }
+        const at = now()
+        todo.splitPending = false
+        todo.splitPendingAt = 0
+        if (!doc.todos.some((candidate) => candidate.parentId === todo.id) && todo.status === 'doing') {
+          setStatusOn(todo, 'open', { ...modelOptions(normalizeActor(context.by ?? 'human')), reason: '拆分未能开始' })
+        }
+        todo.updatedAt = at
+        return { next: doc.todos, result: todo }
+      })
+    } catch {
+      return null
+    }
   }
 
   /**
@@ -1251,6 +1479,8 @@ function dueBound(text) {
       }
       if (children.length === 0) throw new TodoError('invalid-children', '拆分没有产生任何子事项')
       doc.todos.push(...children)
+      parent.splitPending = false
+      parent.splitPendingAt = 0
       parent.updatedAt = at
       parent.updatedBy = by
       pushActivity(
@@ -1298,9 +1528,11 @@ function dueBound(text) {
         '',
         '请把这件事拆成**按执行顺序**的子事项，不要现在开始执行。',
         '只输出拆分结果：用 global_todo_split 工具一次提交，参数：',
-        `  id: "${todo.id}"，items: [{ title: "第一步", description?: "..." }, ...]`,
+        `  id: "${todo.id}"，items: [{ title: "第一步", description?: "...", parallel?: true }, ...]`,
         '子事项也是普通待办：它们共享父待办的工作区与工作目录，不需要也不允许单独选择工作区/目录；',
         '父待办的状态由子事项自动派生（全部未开始=未开始，全部完成=已完成，否则进行中）。',
+        '逐项判断**相邻两个子事项之间**能否并行：如果后一项不被前一项阻塞、可以同时做，就给后一项加 parallel:true；'
+          + '第一个不加。并行只连相邻项；A 与 B 可并行、C 依赖 B 时，只给 B 加 parallel。',
         '拆分要具体、可独立执行、顺序清楚；不要超过工具允许的条数，也不要为了凑数硬拆。',
       )
       if (todo.links.length > 0) {
@@ -1317,15 +1549,17 @@ function dueBound(text) {
       const walk = (parentId, depth) => {
         for (const child of childrenOf(todos, parentId)) {
           number += 1
-          lines.push(`${'  '.repeat(depth)}${number}. [${statusText(child.status)}] ${child.title}  id=${child.id}`)
+          lines.push(`${'  '.repeat(depth)}${number}. ${child.parallel === true ? '∥ ' : ''}[${statusText(child.status)}] ${child.title}  id=${child.id}`)
           walk(child.id, depth + 1)
         }
       }
       walk(todo.id, 0)
       lines.push(
         '',
-        '按上面的顺序推进。每完成一个子事项，用 global_todo_update（id=该子事项 id，status:"done"）标记；'
-          + '全部子事项完成后父待办会自动完成，不要直接把父待办标成 done。'
+        '带 ∥ 的子事项表示与前一项没有依赖，可以组成一个**并行组**。执行方式：',
+        '- 没有 ∥ 的项按顺序推进；连续的 ∥ 项（包括组内第一项）请用 Agent Teams / 子智能体（subagent）同时启动多个执行者并行完成；',
+        '- 用 global_todo_update 在开始每一项时标 status:"doing"，完成后标 status:"done"；整组完成后才能进入下一组；',
+        '全部子事项完成后父待办会自动完成，不要直接把父待办标成 done。'
           + '某个子事项做不了，就说明卡在哪里，并保留它的状态。',
       )
     } else {
@@ -1706,6 +1940,7 @@ function dueBound(text) {
     create,
     update,
     setStatus,
+    unbindSession,
     completeTree,
     review,
     reopen,
@@ -1722,6 +1957,8 @@ function dueBound(text) {
     removeLink,
     recordDispatch,
     reorderSiblings,
+    beginSplit,
+    cancelSplit,
     split,
     exportDocument,
     importDocument,

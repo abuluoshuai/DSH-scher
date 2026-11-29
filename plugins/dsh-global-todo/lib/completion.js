@@ -56,6 +56,9 @@ const VERDICT_TOOLS = Object.freeze([
   'global_todo_done',
   'global_todo_update',
   'global_todo_remove',
+  // Splitting the record is a verdict too: the parent must become open after the
+  // children exist, never auto-completed as if the work itself had finished.
+  'global_todo_split',
   // Writing a progress note is a statement too: "I am blocked, here is why" must
   // not be overwritten by a heuristic that saw a clean turn end.
   'global_todo_note',

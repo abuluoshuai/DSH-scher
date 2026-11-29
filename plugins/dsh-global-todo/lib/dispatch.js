@@ -520,6 +520,7 @@ export function createDispatcher(options) {
       metrics?.recordDispatch?.({ ok: true, mode: result?.mode ?? mode })
       return result
     } catch (error) {
+      if (request?.purpose === 'split') await service.cancelSplit(id, { by: 'human' })
       metrics?.recordDispatch?.({ ok: false, mode })
       throw error
     }
@@ -536,7 +537,7 @@ export function createDispatcher(options) {
     const purpose = request.purpose === 'split' ? 'split' : 'work'
     const prompt = await service.promptFor(id, { purpose })
     const sendLabel = todo.title
-    const record = async (info) => service.recordDispatch(id, info)
+    const record = async (info) => service.recordDispatch(id, { ...info, purpose })
     const store = agents()
     const bound = todo.sessionId === '' || store === undefined ? undefined : store.get(todo.sessionId)
     const dir = resolveDir({ dir: request.dir, todo, bound, config })
@@ -549,6 +550,16 @@ export function createDispatcher(options) {
 
     if (store === undefined) {
       return fail(new TodoError('agents-unavailable', '这个宿主没有 agents 服务，无法把待办交给 Agent'))
+    }
+
+    // The parent reads as doing from the moment the split is requested. The
+    // split write clears the flag and the derived status becomes open again.
+    if (purpose === 'split') {
+      try {
+        await service.beginSplit(id, { by: 'human' })
+      } catch (error) {
+        return fail(new TodoError('dispatch-failed', `无法开始拆分子任务：${asTodoError(error).message}`))
+      }
     }
 
     // A subtask never owns a conversation: resolve the top-level parent first.

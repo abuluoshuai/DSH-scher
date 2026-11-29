@@ -173,6 +173,7 @@ const TODO_SHAPE = {  type: 'object',
     steps: STEPS_SHAPE,
     parentId: { type: 'string', description: '父待办 id；空串表示它是顶层事项' },
     order: { type: 'integer', description: '同级子事项中的顺序（越小越靠前）' },
+    parallel: { type: 'boolean', description: 'true 表示可与前一个同级子事项并行执行' },
     links: {
       type: 'array',
       items: {
@@ -242,6 +243,7 @@ export function presentTodo(todo, now = Date.now()) {
     steps: (todo.steps ?? []).map((step) => ({ text: step.text, done: step.done === true })),
     parentId: todo.parentId ?? '',
     order: todo.order ?? 0,
+    parallel: todo.parallel === true,
     links: todo.links.map((link) => ({ ...link })),
     createdAt: todo.createdAt,
     createdAtIso: new Date(todo.createdAt).toISOString(),
@@ -789,7 +791,9 @@ export function createTools(service, options = {}) {
       description:
         '把一条全局待办按执行顺序拆成多个**子事项**（子事项也是完整待办，带 parentId，共享父事项的工作区与工作目录）。'
         + '用于「自动拆分子任务」：只输出拆分结果，不要开始执行。父待办状态由子事项自动派生——'
-        + '全部未开始=未开始，全部完成=已完成，其余=进行中；子事项不需要归档，只有父待办可以归档。',
+        + '全部未开始=未开始，全部完成=已完成，其余=进行中；子事项不需要归档，只有父待办可以归档。'
+        + '拆分时逐个判断相邻子事项能否并行：无依赖、可以同时做的后一项设 parallel:true；'
+        + '有先后依赖则省略。第一个子事项不设 parallel。',
       parameters: {
         type: 'object',
         properties: {
@@ -805,6 +809,10 @@ export function createTools(service, options = {}) {
                   properties: {
                     title: { type: 'string' },
                     description: { type: 'string' },
+                    parallel: {
+                      type: 'boolean',
+                      description: 'true 表示这一项与前一项没有依赖、可以并行执行；第一个不填',
+                    },
                   },
                   required: ['title'],
                   additionalProperties: false,

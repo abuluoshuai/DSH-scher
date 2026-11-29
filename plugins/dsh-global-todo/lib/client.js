@@ -94,6 +94,8 @@ window.__ModuleLoader__.load({
       'action.addChild': '添加子事项',
       'action.split': '自动拆分子任务',
       'action.completeTree': '设置为完成',
+      'action.unbindSession': '解绑会话',
+      'action.dispatchTreeBound': '交给对应会话',
       'tree.expand': '展开子事项',
       'tree.collapse': '收起子事项',
       'tree.drag': '拖动调整同级顺序',
@@ -245,6 +247,10 @@ window.__ModuleLoader__.load({
       'action.captureGroupHint': '让这个对话里的 Agent 把该跟进的事登记成待办（结果归到这个对话下）',
       'notice.dispatched': '已交给「{title}」——去那个对话看它的进展',
       'notice.dispatchedAnonymous': '已交给当前对话（{id}）——去那个对话看它的进展',
+      'notice.splitDone': '「{title}」拆分完成，新增 {n} 个子事项',
+      'notice.splitDoneTitle': '待办拆分完成',
+      'notice.splitDoneBody': '「{title}」已拆成 {n} 个子事项',
+      'notice.unbound': '已解绑这个事项树的会话；下次派发会重新绑定当前会话',
       'notice.openIt': '打开那个对话',
       'notice.captured': '已让「{title}」抓取，稍等片刻清单会出现新条目',
       'notice.capturedAnonymous': '已让当前对话抓取，稍等片刻清单会出现新条目',
@@ -370,6 +376,8 @@ window.__ModuleLoader__.load({
       'step.done': '标记这一步完成',
       'step.undo': '取消这一步的完成标记',
       'meta.children': '子事项 {done}/{total}',
+      'meta.parallel': '∥ 可并行',
+      'meta.parallelHint': '可与前一个子事项并行执行',
       'detail.children': '子事项',
       'children.none': '还没有子事项。',
       'children.hint': '按工作顺序排列；拖动可调整顺序，父待办状态由子事项自动决定。',
@@ -464,6 +472,8 @@ window.__ModuleLoader__.load({
       'action.addChild': 'Add subtask',
       'action.split': 'Split into subtasks automatically',
       'action.completeTree': 'Mark complete',
+      'action.unbindSession': 'Unbind conversation',
+      'action.dispatchTreeBound': 'Hand to its conversation',
       'tree.expand': 'Expand subtasks',
       'tree.collapse': 'Collapse subtasks',
       'tree.drag': 'Drag to reorder siblings',
@@ -613,6 +623,10 @@ window.__ModuleLoader__.load({
       'action.captureGroupHint': 'Ask this conversation to record what needs following up (the items land under it)',
       'notice.dispatched': 'Handed to “{title}” — watch it there',
       'notice.dispatchedAnonymous': 'Handed to the current conversation ({id}) — watch it there',
+      'notice.splitDone': '“{title}” split finished with {n} subtasks',
+      'notice.splitDoneTitle': 'Todo split finished',
+      'notice.splitDoneBody': '“{title}” now has {n} subtasks',
+      'notice.unbound': 'Conversation unbound from this tree; the next hand-off will bind the current conversation again',
       'notice.openIt': 'Open it',
       'notice.captured': 'Asked “{title}” to collect — new items will show up shortly',
       'notice.capturedAnonymous': 'Asked the current conversation to collect — new items will show up shortly',
@@ -737,6 +751,8 @@ window.__ModuleLoader__.load({
       'step.done': 'Mark this step done',
       'step.undo': 'Clear this step',
       'meta.children': 'subtasks {done}/{total}',
+      'meta.parallel': '∥ parallel',
+      'meta.parallelHint': 'Can run in parallel with the previous subtask',
       'detail.children': 'Subtasks',
       'children.none': 'No subtasks yet.',
       'children.hint': 'Listed in work order; drag to reorder. The parent status follows the subtasks automatically.',
@@ -889,6 +905,53 @@ window.__ModuleLoader__.load({
       if (Number.isNaN(date.getTime())) return ''
       const pad = (value) => String(value).padStart(2, '0')
       return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+
+    /**
+     * Mark the conversation that finished a split as completion-unread, which is
+     * what the session-row colours read. `uiSession` is the client service that
+     * owns that set; there is no public setter, so this is deliberately defensive
+     * and optional — the in-app notice below is the guaranteed path.
+     */
+    function markSessionCompleted(ctx, sessionId) {
+      if (typeof sessionId !== 'string' || sessionId === '') return false
+      try {
+        const ui = typeof ctx?.get === 'function' ? ctx.get('uiSession') : undefined
+        if (ui === undefined || ui === null) return false
+        if (ui.completionUnread instanceof Set) {
+          ui.completionUnread.add(sessionId)
+          if (typeof ui.publishStatus === 'function') ui.publishStatus()
+          return true
+        }
+        if (typeof ui.observeRunning === 'function' && ui.running instanceof Map) {
+          ui.running.set(sessionId, true)
+          ui.observeRunning(sessionId, false)
+          return true
+        }
+      } catch {
+        /* a UI-internal shortcut must never break the panel */
+      }
+      return false
+    }
+
+    /**
+     * The split tool runs mid-turn; marking the session read immediately can be
+     * erased by the still-running turn. Wait until its status says it is idle,
+     * but never wait longer than twenty seconds.
+     */
+    function markSessionCompletedWhenIdle(ctx, sessionId, attempt = 0) {
+      if (typeof sessionId !== 'string' || sessionId === '') return
+      try {
+        const ui = typeof ctx?.get === 'function' ? ctx.get('uiSession') : undefined
+        const status = ui?.sessionStatus?.getSnapshot?.().get?.(sessionId)
+        if (status?.running === true && attempt < 20) {
+          setTimeout(() => markSessionCompletedWhenIdle(ctx, sessionId, attempt + 1), 1000)
+          return
+        }
+      } catch {
+        /* fall through to the direct mark */
+      }
+      markSessionCompleted(ctx, sessionId)
     }
 
     /** @returns {number} whole days between `then` and now, at least 1 */
@@ -1404,6 +1467,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
 .gt-chip-warn { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
 .gt-chip-bad { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
 .gt-chip-ok { color: var(--dsw-alias-state-success-primary); }
+.gt-chip-parallel { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .gt-groups { display: flex; flex-direction: column; gap: 18px; overflow: auto; min-height: 0; flex: 1; }
 /* The day's three sit above the list, not inside it: the list scrolls, and a budget that
    scrolls out of view stops being a budget. */
@@ -2502,6 +2566,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
         depth = 0,
         expandedChildren = {},
         onToggleChildren = () => {},
+        rootSessionId = '',
       } = props
       const t = (key, params) => translate(lang, key, params)
       const open = typeof props.isOpen === 'function' ? props.isOpen(todo.id) : openProp
@@ -2641,6 +2706,11 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
       if (hasChildren) {
         const doneChildren = children.filter((child) => child.status === 'done').length
         meta.push(h('span', { key: 'children' }, t('meta.children', { done: doneChildren, total: children.length })))
+      }
+      if (todo.parentId !== '' && todo.parallel === true) {
+        meta.push(
+          h('span', { key: 'parallel', className: 'gt-chip gt-chip-parallel', title: t('meta.parallelHint') }, t('meta.parallel')),
+        )
       }
       if (todo.tags.length > 0) {
         const shown = todo.tags.slice(0, 4)
@@ -3054,6 +3124,16 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                       todo.status === 'archived'
                         ? { key: 'unarchive', label: t('action.unarchive'), icon: 'check', onSelect: () => onAction('unarchive', todo) }
                         : { key: 'archive', label: t('action.archive'), icon: 'doc', onSelect: () => onAction('archive', todo) },
+                    ]),
+                ...(rootSessionId === ''
+                  ? []
+                  : [
+                      {
+                        key: 'unbind-session',
+                        label: t('action.unbindSession'),
+                        icon: 'refresh',
+                        onSelect: () => onAction('unbind-session', todo),
+                      },
                     ]),
                 {
                   key: 'remove',
@@ -3670,6 +3750,9 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
       // A notice may carry an action: after a hand-off the useful next step is
       // to go and look at the conversation the work is actually in.
       const [notice, setNotice] = useState(null)
+      // Automatic splits that are waiting for their first child to appear. The
+      // panel polls; when the child count grows, the split has come back.
+      const splitWatchRef = useRef({})
       const [busyId, setBusyId] = useState('')
       const [expandedId, setExpandedId] = useState('')
       // Default to the conversation in front of the user: a hand-off should mean
@@ -4700,6 +4783,14 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
         if (kind === 'save') return run(todo.id, () => call('update', { method: 'POST', body: { id: todo.id, ...payload } }))
         if (kind === 'steps') return run(todo.id, () => call('update', { method: 'POST', body: { id: todo.id, steps: payload.steps } }))
         if (kind === 'complete-tree') return run(todo.id, () => call('complete', { method: 'POST', body: { id: todo.id } }))
+        if (kind === 'unbind-session') {
+          return run(todo.id, async () => {
+            const result = await call('unbind', { method: 'POST', body: { id: todo.id } })
+            setNotice({ text: t('notice.unbound'), sessionId: '' })
+            setTimeout(() => setNotice(null), 8000)
+            return result
+          })
+        }
         if (kind === 'add-child') {
           setAddingParentId(todo.id)
           setAdding(true)
@@ -4738,6 +4829,13 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
           // rendered: the reader may have switched conversations since.
           const liveSessionId = followsCurrent ? handoffSessionId() : ''
           const sessionId = pinned !== '' ? pinned : liveSessionId
+          if (purpose === 'split') {
+            splitWatchRef.current[todo.id] = {
+              sessionId: '',
+              baseline: (childrenByParent[todo.id] ?? []).length,
+              at: Date.now(),
+            }
+          }
           return run(todo.id, async () => {
             const result = await call('dispatch', {
               method: 'POST',
@@ -4755,6 +4853,10 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
             // how this was reported once.
             const target = typeof result?.sessionId === 'string' && result.sessionId !== '' ? result.sessionId : ''
             const title = target === '' ? '' : (sessionTitles[target] ?? '')
+            if (purpose === 'split') {
+              const watch = splitWatchRef.current[todo.id]
+              if (watch !== undefined) watch.sessionId = target
+            }
             if (purpose === 'split') setExpandedTree((current) => ({ ...current, [todo.id]: true }))
             setNotice({
               text:
@@ -4983,6 +5085,47 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
         () => groupTodos(visibleTodos, Date.now(), groupMode, t),
         [visibleTodos, groupMode, lang],
       )
+
+      // Detect a split coming back: the dispatched todo grows children. Then
+      // turn the bound conversation green, raise a window notification, and say
+      // it in the panel even when system notifications are off.
+      useEffect(() => {
+        const watches = splitWatchRef.current
+        const at = Date.now()
+        for (const [id, watch] of Object.entries(watches)) {
+          if (at - watch.at > 10 * 60 * 1000) {
+            delete watches[id]
+            continue
+          }
+          const children = childrenByParent[id] ?? []
+          if (children.length <= watch.baseline) continue
+          delete watches[id]
+          const todo = state.todos.find((candidate) => candidate.id === id)
+          const title = todo?.title ?? id
+          const count = children.length
+          setNotice({
+            text: translate(lang, 'notice.splitDone', { title, n: count }),
+            sessionId: watch.sessionId ?? '',
+          })
+          setTimeout(() => setNotice(null), 20000)
+          markSessionCompletedWhenIdle(ctx, watch.sessionId)
+          try {
+            if (
+              typeof window !== 'undefined'
+              && typeof window.Notification === 'function'
+              && window.Notification.permission === 'granted'
+            ) {
+              new window.Notification(translate(lang, 'notice.splitDoneTitle'), {
+                body: translate(lang, 'notice.splitDoneBody', { title, n: count }),
+                tag: `gt-split-${id}`,
+              })
+            }
+          } catch {
+            /* a notification is a bonus, never a failure */
+          }
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [childrenByParent, state.todos, lang])
       const dispatchLabel =
         targetValue === 'new'
           ? t('action.dispatchNew')
@@ -4991,6 +5134,22 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
             : targetValue === 'current'
               ? t('action.dispatchCurrent')
               : t('action.dispatch')
+      // A bound tree ignores the panel's target choice: the hand-off goes to the
+      // root's conversation. Say that on the button instead of "current".
+      const boundDispatchLabel = t('action.dispatchTreeBound')
+      const rootTodoOf = (todo) => {
+        let cursor = todo
+        let guard = 0
+        while (cursor !== null && cursor !== undefined && cursor.parentId !== '' && guard < 40) {
+          const parent = state.todos.find((candidate) => candidate.id === cursor.parentId)
+          if (parent === undefined) break
+          cursor = parent
+          guard += 1
+        }
+        return cursor
+      }
+      const dispatchLabelFor = (todo) => (rootTodoOf(todo)?.sessionId ?? '') !== '' ? boundDispatchLabel : dispatchLabel
+      const rootSessionIdFor = (todo) => rootTodoOf(todo)?.sessionId ?? ''
       // What the context chip calls the current choice. The live conversation
       // is read again here so the chip names the one the next click would use.
       const targetChipLabel = (() => {
@@ -6394,7 +6553,8 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                                 depth: 0,
                                 expandedChildren: expandedTree,
                                 onToggleChildren: (id) => setExpandedTree((current) => ({ ...current, [id]: current[id] !== true })),
-                                dispatchLabel,
+                                dispatchLabel: dispatchLabelFor(todo),
+                                rootSessionId: rootSessionIdFor(todo),
                                 onAction,
                                 onToggleOpen: (id) => {
                                   setSettingsOpen(false)

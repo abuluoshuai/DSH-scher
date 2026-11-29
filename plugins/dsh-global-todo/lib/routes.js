@@ -780,6 +780,14 @@ export function createRoutes(deps) {
       return service.update(id, patch, { by })
     }),
 
+    exact('POST', `${ROUTE_BASE}/unbind`, async (request) => {
+      const body = await readJsonBody(request)
+      if (typeof body.id !== 'string' || body.id.trim() === '') {
+        throw new TodoError('invalid-body', 'unbind 需要 id')
+      }
+      return { todo: await service.unbindSession(body.id, { by: actorOf(body) }) }
+    }),
+
     exact('POST', `${ROUTE_BASE}/complete`, async (request) => {
       const body = await readJsonBody(request)
       if (typeof body.id !== 'string' || body.id.trim() === '') {
