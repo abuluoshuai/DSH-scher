@@ -309,6 +309,13 @@ window.__ModuleLoader__.load({
       'field.tags': '标签，逗号分隔',
       'field.priority': '优先级',
       'field.due': '截止时间',
+      'due.empty': '选择截止时间',
+      'due.title': '设置截止时间',
+      'due.date': '日期',
+      'due.hour': '小时',
+      'due.minute': '分钟',
+      'due.clear': '清除',
+      'due.done': '完成',
       'field.linkValue': '文档绝对路径或网址',
       'field.linkTitle': '给它起个短名字（可空）',
       'field.search': '搜标题、描述、标签、附件…',
@@ -670,6 +677,13 @@ window.__ModuleLoader__.load({
       'field.tags': 'Tags, comma separated',
       'field.priority': 'Priority',
       'field.due': 'Due',
+      'due.empty': 'Set a deadline',
+      'due.title': 'Set deadline',
+      'due.date': 'Date',
+      'due.hour': 'Hour',
+      'due.minute': 'Minute',
+      'due.clear': 'Clear',
+      'due.done': 'Done',
       'field.linkValue': 'Absolute document path or URL',
       'field.linkTitle': 'Short label (optional)',
       'field.search': 'Search title, description, tags, attachments…',
@@ -1282,6 +1296,45 @@ window.__ModuleLoader__.load({
 .gt-input:focus, .gt-select:focus, .gt-textarea:focus { outline: none; border-color: var(--dsw-alias-brand-primary); }
 .gt-input { flex: 1; min-width: 120px; }
 .gt-input-sm { flex: 0 1 auto; min-width: 96px; }
+/* Deadline: native datetime-local loops its hour/minute wheels; use finite lists. */
+.gt-deadline { position: relative; display: inline-flex; flex: 1; min-width: 120px; }
+.gt-deadline-btn { width: 100%; text-align: left; cursor: pointer; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-deadline-btn::after { content: ''; flex: 0 0 auto; width: 0; height: 0;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid currentColor; opacity: .6; }
+.gt-deadline-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1200;
+  width: 258px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px;
+  display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 12px; background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .36); }
+.gt-deadline-date-row { display: flex; align-items: center; gap: 8px; }
+.gt-deadline-label { flex: 0 0 auto; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.gt-deadline-date { flex: 1; min-width: 0; box-sizing: border-box; padding: 5px 8px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; }
+.gt-deadline-date:focus { outline: none; border-color: var(--dsw-alias-brand-primary); }
+.gt-deadline-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gt-deadline-col { display: flex; flex-direction: column; gap: 2px; max-height: 190px;
+  overflow-y: auto; overscroll-behavior: contain; padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1); }
+.gt-deadline-opt { flex: none; padding: 4px 0; border: none; border-radius: 6px;
+  background: transparent; color: var(--dsw-alias-label-primary); font: inherit;
+  font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; cursor: pointer; }
+.gt-deadline-opt:hover { background: var(--dsw-alias-bg-layer-2); }
+.gt-deadline-opt[data-on="1"] { background: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary-foreground, #fff); }
+.gt-deadline-opt:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.gt-deadline-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gt-deadline-clear, .gt-deadline-done { padding: 4px 10px; border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.gt-deadline-clear:hover, .gt-deadline-done:hover { background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary); }
+.gt-deadline-done { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
 .gt-textarea { width: 100%; min-height: 54px; resize: vertical; font-family: inherit; }
 .gt-select { padding: 6px 7px; }
 .gt-search { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0;
@@ -2298,6 +2351,143 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
      * @param {{ todo: object, lang: string, busy: boolean, open: boolean,
      *   dispatchLabel: string, onAction: Function, onToggleOpen: Function }} props
      */
+    /**
+     * Deadline picker, shaped like the off-work countdown one: finite hour and
+     * minute lists (no looping), click hour keeps it open, click minute commits
+     * and closes. The date half stays a native calendar because a calendar does
+     * not have the looping problem.
+     */
+    function DeadlineField(props) {
+      const lang = props.lang
+      const t = (key, vars) => translate(lang, key, vars)
+      const value = typeof props.value === 'string' ? props.value : ''
+      const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value)
+      const now = new Date()
+      const pad = (number) => String(number).padStart(2, '0')
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+      const date = match === null ? today : match[1]
+      const hour = match === null ? 18 : Number(match[2])
+      const minute = match === null ? 0 : Number(match[3])
+      const [open, setOpen] = React.useState(false)
+      const rootRef = React.useRef(null)
+      const hourRef = React.useRef(null)
+      const minuteRef = React.useRef(null)
+
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onDown = (event) => {
+          if (rootRef.current !== null && !rootRef.current.contains(event.target)) setOpen(false)
+        }
+        const onKey = (event) => {
+          if (event.key === 'Escape') setOpen(false)
+        }
+        document.addEventListener('mousedown', onDown, true)
+        document.addEventListener('keydown', onKey, true)
+        return () => {
+          document.removeEventListener('mousedown', onDown, true)
+          document.removeEventListener('keydown', onKey, true)
+        }
+      }, [open])
+
+      React.useEffect(() => {
+        if (!open) return
+        if (hourRef.current !== null) hourRef.current.scrollIntoView({ block: 'center' })
+        if (minuteRef.current !== null) minuteRef.current.scrollIntoView({ block: 'center' })
+      }, [open])
+
+      const commit = (nextDate, nextHour, nextMinute, close) => {
+        props.onChange(`${nextDate}T${pad(nextHour)}:${pad(nextMinute)}`)
+        if (close) setOpen(false)
+      }
+      const option = (kind, number, selected, onSelect) =>
+        h(
+          'button',
+          {
+            key: `${kind}:${number}`,
+            type: 'button',
+            className: 'gt-deadline-opt',
+            'data-on': selected ? '1' : '0',
+            role: 'option',
+            'aria-selected': selected,
+            ref: selected ? (kind === 'hour' ? hourRef : minuteRef) : undefined,
+            onClick: onSelect,
+          },
+          pad(number),
+        )
+      const hours = []
+      for (let step = 0; step < 24; step += 1) {
+        hours.push(option('hour', step, step === hour, () => commit(date, step, minute, false)))
+      }
+      const minutes = []
+      for (let step = 0; step < 60; step += 1) {
+        minutes.push(option('minute', step, step === minute, () => commit(date, hour, step, true)))
+      }
+
+      return h(
+        'span',
+        { className: 'gt-deadline', ref: rootRef },
+        h(
+          'button',
+          {
+            id: props.id,
+            type: 'button',
+            className: `gt-input gt-deadline-btn${props.small === true ? ' gt-input-sm' : ''}`,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': open,
+            title: t('due.title'),
+            onClick: () => setOpen((current) => !current),
+          },
+          value === '' ? t('due.empty') : `${value.slice(0, 10)} ${value.slice(11, 16)}`,
+        ),
+        open
+          ? h(
+              'div',
+              { className: 'gt-deadline-pop', role: 'dialog', 'aria-label': t('due.title') },
+              h(
+                'label',
+                { className: 'gt-deadline-date-row' },
+                h('span', { className: 'gt-deadline-label' }, t('due.date')),
+                h('input', {
+                  type: 'date',
+                  className: 'gt-deadline-date',
+                  value: date,
+                  onChange: (event) => {
+                    if (event.target.value !== '') commit(event.target.value, hour, minute, false)
+                  },
+                }),
+              ),
+              h(
+                'div',
+                { className: 'gt-deadline-cols' },
+                h('div', { className: 'gt-deadline-col', role: 'listbox', 'aria-label': t('due.hour') }, hours),
+                h('div', { className: 'gt-deadline-col', role: 'listbox', 'aria-label': t('due.minute') }, minutes),
+              ),
+              h(
+                'div',
+                { className: 'gt-deadline-foot' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'gt-deadline-clear',
+                    onClick: () => {
+                      props.onChange('')
+                      setOpen(false)
+                    },
+                  },
+                  t('due.clear'),
+                ),
+                h(
+                  'button',
+                  { type: 'button', className: 'gt-deadline-done', onClick: () => setOpen(false) },
+                  t('due.done'),
+                ),
+              ),
+            )
+          : null,
+      )
+    }
+
     function TodoItem(props) {
       const {
         todo,
@@ -2953,12 +3143,11 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                     'div',
                     { className: 'gt-field' },
                     h('label', { className: 'gt-field-label', htmlFor: 'gt-edit-due' }, t('field.due')),
-                    h('input', {
+                    h(DeadlineField, {
                       id: 'gt-edit-due',
-                      className: 'gt-input',
-                      type: 'datetime-local',
+                      lang,
                       value: draft.due,
-                      onChange: (event) => setDraft({ ...draft, due: event.target.value }),
+                      onChange: (due) => setDraft({ ...draft, due }),
                     }),
                   ),
                 ),
@@ -5627,12 +5816,12 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                       'div',
                       { className: 'gt-field' },
                       h('label', { className: 'gt-field-label', htmlFor: 'gt-new-due' }, t('field.due')),
-                      h('input', {
+                      h(DeadlineField, {
                         id: 'gt-new-due',
-                        className: 'gt-input gt-input-sm',
-                        type: 'datetime-local',
+                        lang,
+                        small: true,
                         value: draft.due,
-                        onChange: (event) => setDraft({ ...draft, due: event.target.value }),
+                        onChange: (due) => setDraft({ ...draft, due }),
                       }),
                     ),
                   ),
