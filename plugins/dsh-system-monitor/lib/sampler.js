@@ -6,12 +6,20 @@
  * A snapshot is therefore cached for `cacheMs` and concurrent callers share one
  * in-flight collection.
  *
+ * When dsh-remote is installed and the current session's cwd is a remote mirror,
+ * the remote probe wins: the dock must describe the SSH host the agent works on,
+ * not the laptop running the browser.
+ *
  * @module dsh-system-monitor/sampler
  */
 
 import os from 'node:os'
 import { createGpuProbe } from './gpu.js'
 import { createCpuMeter, fallbackMemory, readMemory } from './metrics.js'
+import { createRemoteProbe } from './remote.js'
+
+/** How long a failed remote attempt is skipped before trying SSH again. */
+const REMOTE_MISS_RETRY_MS = 60_000
 
 /** Load averages, which Windows does not provide. */
 function loadAverage(platform) {
@@ -26,7 +34,8 @@ function loadAverage(platform) {
  *
  * @param {{ config: { intervalMs: number, cacheMs: number, gpuCacheMs: number,
  *   gpuIndex: number | null, commandTimeoutMs: number },
- *   platform?: string, logger?: { warn?: (message: string) => void } }} options
+ *   platform?: string, logger?: { warn?: (message: string) => void },
+ *   remoteExec?: Function, sessionCwd?: (sessionId: string) => string }} options
  */
 export function createSampler(options) {
   const { config, logger } = options
@@ -39,11 +48,14 @@ export function createSampler(options) {
     timeoutMs: config.commandTimeoutMs,
     logger,
   })
-  let cache = null
-  let inflight = null
+  const remote = createRemoteProbe({ exec: options.remoteExec })
+  const sessionCwd = typeof options.sessionCwd === 'function' ? options.sessionCwd : () => ''
+  const cache = new Map()
+  const inflight = new Map()
+  const remoteMisses = new Map()
 
-  /** Sample everything once; a single failing metric must not fail the rest. */
-  async function collect() {
+  /** Sample the local Host once; a single failing metric must not fail the rest. */
+  async function collectLocal() {
     const [usage, memory, gpuReading] = await Promise.all([
       cpu.sample().catch(() => null),
       readMemory(platform).catch(() => fallbackMemory()),
@@ -55,6 +67,7 @@ export function createSampler(options) {
       at: Date.now(),
       intervalMs: config.intervalMs,
       platform,
+      remote: false,
       host: {
         name: os.hostname(),
         arch: process.arch,
@@ -69,23 +82,52 @@ export function createSampler(options) {
     }
   }
 
+  /** Try the session's remote host; null means "use the local snapshot". */
+  async function collectRemote(sessionId) {
+    if (!remote.available() || sessionId === '') return null
+    const cwd = sessionCwd(sessionId)
+    if (typeof cwd !== 'string' || cwd === '') return null
+    const missAt = remoteMisses.get(cwd)
+    if (missAt !== undefined && Date.now() - missAt < REMOTE_MISS_RETRY_MS) return null
+    try {
+      const value = await remote.sample({ cwd, timeoutMs: Math.max(config.commandTimeoutMs, 5000) })
+      if (value !== null) {
+        remoteMisses.delete(cwd)
+        return { ...value, intervalMs: config.intervalMs }
+      }
+    } catch (error) {
+      remoteMisses.set(cwd, Date.now())
+      logger?.warn?.(`dsh-system-monitor: 远程采集失败，回退本机：${error?.message ?? error}`)
+      return null
+    }
+    remoteMisses.set(cwd, Date.now())
+    return null
+  }
+
+  /**
+   * @param {{ sessionId?: string }} [request]
+   * @returns {Promise<object>} the cached or freshly collected snapshot.
+   */
   return {
-    /**
-     * @returns {Promise<object>} the cached or freshly collected snapshot.
-     */
-    async snapshot() {
-      if (cache !== null && Date.now() - cache.at < config.cacheMs) return cache.value
-      if (inflight !== null) return inflight
-      inflight = (async () => {
+    async snapshot(request = {}) {
+      const sessionId = typeof request.sessionId === 'string' ? request.sessionId : ''
+      const key = sessionId === '' ? 'local' : `session:${sessionId}`
+      const cached = cache.get(key)
+      if (cached !== undefined && Date.now() - cached.at < config.cacheMs) return cached.value
+      const running = inflight.get(key)
+      if (running !== undefined) return running
+      const attempt = (async () => {
         try {
-          const value = await collect()
-          cache = { at: value.at, value }
+          const remoteValue = sessionId === '' ? null : await collectRemote(sessionId)
+          const value = remoteValue ?? (await collectLocal())
+          cache.set(key, { at: value.at, value })
           return value
         } finally {
-          inflight = null
+          inflight.delete(key)
         }
       })()
-      return inflight
+      inflight.set(key, attempt)
+      return attempt
     },
   }
 }

@@ -79,7 +79,7 @@
       "id": "remote",
       "row": "dsh-remote",
       "package": "dsh-remote",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "directory": "plugins/dsh-remote",
       "title": {
         "zh": "远程工作区",
@@ -106,8 +106,8 @@
         }
       ],
       "notes": {
-        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。",
-        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\"."
+        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。",
+        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes."
       }
     },
     {
@@ -138,15 +138,15 @@
       "id": "system-monitor",
       "row": "system-monitor",
       "package": "dsh-system-monitor",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "directory": "plugins/dsh-system-monitor",
       "title": {
         "zh": "系统监控",
         "en": "System monitor"
       },
       "summary": {
-        "zh": "dock 里的 CPU／内存／显卡／显存进度条；在 DSH Host 进程采样，因此显示的始终是会话真正所在的那台主机。",
-        "en": "CPU, memory, GPU and VRAM bars in the dock, sampled in the DSH Host process so they describe the machine the session actually lives on."
+        "zh": "dock 里的 CPU／内存／显卡／显存进度条；本机与 dsh-remote 远程工作区主机都可采集，支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列。",
+        "en": "CPU, memory, GPU and VRAM bars in the dock, for the local Host or a dsh-remote SSH workspace; supports Windows/Linux/macOS and NVIDIA/AMD/Apple M Series GPUs."
       },
       "sizeMB": 0.06,
       "defaultSelected": true,
@@ -159,8 +159,8 @@
       },
       "external": [],
       "notes": {
-        "zh": "看本机时无需任何依赖；要监控远程工作区所在主机，需要同时装「远程工作区」。",
-        "en": "Works standalone for the local machine; monitoring a remote workspace's host needs Remote workspaces installed."
+        "zh": "无依赖。Windows 非 NVIDIA 显卡走 WMI GPU Engine 性能计数器；Linux AMD 走 amdgpu sysfs；Apple M 系列走 ioreg IOAccelerator/AGXAccelerator。装了「远程工作区」时，snapshot 会带 sessionId，通过 dshRemote.exec 在远程 Linux/macOS 主机执行同一套只读采集脚本；没有远程绑定或远程不可达时回退本机。",
+        "en": "No dependencies. Windows non-NVIDIA GPUs use the WMI GPU Engine counters; Linux AMD uses amdgpu sysfs; Apple M Series uses ioreg IOAccelerator/AGXAccelerator. With Remote workspaces installed, the snapshot carries the session id and runs the same read-only probe on the remote Linux/macOS host through dshRemote.exec, falling back to the local Host when there is no remote binding or the host is unreachable."
       }
     },
     {

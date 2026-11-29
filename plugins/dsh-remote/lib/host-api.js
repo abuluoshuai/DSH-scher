@@ -175,7 +175,8 @@ function parentOf(p, platform) {
  *      username, alias}` (resolved connect identity);
  *   · `ensureMirror(remotePath, host, username, port, extra)` → local dir;
  *   · `registerMirroredWorkspace(localDir, remotePath, record)`;
- *   · `checkRemoteDir(remotePath, machineId?)` → boolean (SSH stat).
+ *   · `checkRemoteDir(remotePath, machineId?)` → boolean (SSH stat);
+ *   · `execRemote({ cwd, command, timeoutMs? })` → remote command output.
  * @returns {object} the `ctx.dshRemote` value.
  */
 export function createHostApi(deps = {}) {
@@ -786,6 +787,29 @@ export function createHostApi(deps = {}) {
     }
   }
 
+  /**
+   * Run one read-only command on the remote host bound to a Session's cwd.
+   * This is the narrow seam used by `dsh-system-monitor` for remote CPU/GPU
+   * probes; callers pass the session's local mirror cwd and never a raw host.
+   *
+   * @param {{ cwd: string, command: string, timeoutMs?: number }} request
+   * @returns {Promise<{ code: number | null, signal: string | null, stdout: string, stderr: string }>}
+   */
+  const exec = async (request = {}) => {
+    const command = typeof request.command === 'string' ? request.command.trim() : ''
+    const cwd = typeof request.cwd === 'string' ? request.cwd.trim() : ''
+    if (command === '') throw apiError('VALIDATION', 'dshRemote.exec: command 不能为空')
+    if (cwd === '') throw apiError('VALIDATION', 'dshRemote.exec: 需要会话的本地 cwd 才能解析远程主机')
+    const timeoutMs = Number.isFinite(Number(request.timeoutMs)) && Number(request.timeoutMs) > 0
+      ? Math.floor(Number(request.timeoutMs))
+      : undefined
+    try {
+      return await need('execRemote')({ cwd, command, ...(timeoutMs === undefined ? {} : { timeoutMs }) })
+    } catch (err) {
+      throw asApiError(err)
+    }
+  }
+
   const subscribe = (listener) => {
     if (typeof listener !== 'function') {
       throw apiError('INTERNAL', 'dshRemote.subscribe: listener must be a function')
@@ -817,6 +841,7 @@ export function createHostApi(deps = {}) {
     deleteRemoteWorkspace,
     forgetWorkspaceRecent,
     revealMirrorFolder,
+    exec,
     subscribe,
   }
 }

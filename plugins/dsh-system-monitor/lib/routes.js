@@ -142,7 +142,9 @@ export function registerRoutes(ctx, sampler, info, logger) {
 
       try {
         if (name === 'snapshot') {
-          writeOk(response, await sampler.snapshot())
+          const url = new URL(request.url ?? '/', 'http://dsh.internal')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          writeOk(response, await sampler.snapshot({ sessionId }))
           return
         }
         if (name === 'ping') {

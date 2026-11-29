@@ -4609,6 +4609,19 @@ export async function apply(ctx, config) {
       ensureMirror,
       registerMirroredWorkspace,
       checkRemoteDir: checkRemoteDirForApi,
+      execRemote: async ({ cwd, command, timeoutMs }) => {
+        const binding = bindingFor({ agent: { session: { header: { cwd: String(cwd || '') } } } })
+        if (binding === null || binding === undefined || binding.local === true || binding.pool === undefined) {
+          const error = new Error('当前会话是本地工作区，没有可用的远程主机')
+          error.code = 'LOCAL_SESSION'
+          throw error
+        }
+        return await binding.pool.exec(String(command), {
+          timeoutMs: Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
+            ? Number(timeoutMs)
+            : Number(config.commandTimeoutMs) || 5000,
+        })
+      },
       workspaceRoot: remoteWorkspacesRoot,
       sessionsRoot: () => path.join(dshBase(), 'sessions'),
       workspaceRegistry: () => (ctx && typeof ctx.get === 'function' ? ctx.get('workspaceRegistry') : undefined),

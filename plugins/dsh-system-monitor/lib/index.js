@@ -21,7 +21,7 @@ import { createSampler } from './sampler.js'
 export const name = 'dsh-system-monitor'
 
 /** Must equal `package.json`'s version. */
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 /**
  * Mount the plugin.
@@ -34,7 +34,29 @@ export function apply(ctx, rawConfig) {
   const logger = ctx.logger
   for (const note of notes) logger?.warn?.(`dsh-system-monitor: ${note}`)
 
-  const sampler = createSampler({ config, logger })
+  const sampler = createSampler({
+    config,
+    logger,
+    // Remote-workspace support stays optional: without dsh-remote (or with a
+    // local session) every snapshot is the Host's own machine, as before.
+    sessionCwd: (sessionId) => {
+      try {
+        const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
+        const session = sessions?.get?.(sessionId)
+        const cwd = session?.header?.cwd
+        return typeof cwd === 'string' ? cwd : ''
+      } catch {
+        return ''
+      }
+    },
+    remoteExec: async ({ cwd, command, timeoutMs }) => {
+      const api = typeof ctx.get === 'function' ? ctx.get('dshRemote') : undefined
+      if (api === undefined || api === null || typeof api.exec !== 'function') {
+        throw new Error('dsh-remote 未安装或没有可用的 exec 接口')
+      }
+      return await api.exec({ cwd, command, timeoutMs })
+    },
+  })
 
   ctx.inject(['webServer'], (webCtx) => {
     try {

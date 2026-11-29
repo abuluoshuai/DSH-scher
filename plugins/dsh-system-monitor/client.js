@@ -48,6 +48,7 @@ window.__ModuleLoader__.load({
         'tip.toggleOn': '点击收起数值',
         'tip.toggleOff': '点击显示数值',
         'tip.usage': '利用率',
+        'tip.remote': '远程工作区主机',
       },
       en: {
         'label.cpu': 'CPU',
@@ -67,6 +68,7 @@ window.__ModuleLoader__.load({
         'tip.toggleOn': 'Click to hide values',
         'tip.toggleOff': 'Click to show values',
         'tip.usage': 'usage',
+        'tip.remote': 'remote workspace host',
       },
     }
 
@@ -196,10 +198,11 @@ window.__ModuleLoader__.load({
     }
 
     /** 读一次 Host 接口，失败时抛出带原因的 Error。 */
-    async function request(method) {
+    async function request(method, query = null) {
+      const search = query === null || query === '' ? '' : `?${query}`
       let response
       try {
-        response = await fetch(`${API}/${method}`, {
+        response = await fetch(`${API}/${method}${search}`, {
           method: 'GET',
           headers: { accept: 'application/json' },
           cache: 'no-store',
@@ -247,7 +250,7 @@ window.__ModuleLoader__.load({
      * 轮询 Host 快照。页面隐藏时退到低频，重新可见立刻补一次；组件卸载或
      * 插件卸载都会停掉定时器。
      */
-    function useSnapshot() {
+    function useSnapshot(sessionId) {
       const [snapshot, setSnapshot] = useState(null)
       const [failure, setFailure] = useState(null)
 
@@ -271,7 +274,10 @@ window.__ModuleLoader__.load({
             const hidden = typeof document !== 'undefined' && document.hidden
             // 页面不可见时不采集：没有人在看，Host 那边也不用跑 nvidia-smi。
             if (!hidden) {
-              const value = await request('snapshot')
+              const query = typeof sessionId === 'string' && sessionId !== ''
+                ? `sessionId=${encodeURIComponent(sessionId)}`
+                : ''
+              const value = await request('snapshot', query)
               if (disposed) return
               if (isSnapshot(value)) {
                 setSnapshot(value)
@@ -308,7 +314,7 @@ window.__ModuleLoader__.load({
           if (timer !== null) clearTimeout(timer)
           document.removeEventListener('visibilitychange', onVisibility)
         }
-      }, [])
+      }, [sessionId])
 
       return { snapshot, failure }
     }
@@ -330,17 +336,19 @@ window.__ModuleLoader__.load({
     }
 
     /** dock 里的一枚读数。 */
-    function Monitor({ t }) {
-      const { snapshot, failure } = useSnapshot()
+    function Monitor({ t, sessionId }) {
+      const { snapshot, failure } = useSnapshot(sessionId)
       const [showNumbers, setShowNumbers] = useState(readShowNumbers)
 
       const cpuRatio = snapshot === null ? null : unitOf(snapshot.cpu?.usage)
       const memRatio = snapshot === null ? null : ratioOfBytes(snapshot.memory)
       const gpu = snapshot?.gpu ?? null
+      // No graphics adapter is a real answer, not a zero: hide both GPU cells
+      // instead of leaving two dark placeholders in the dock.
+      const showGpu = snapshot === null || gpu !== null
       const gpuRatio = gpu === null ? null : unitOf(gpu.utilization)
       const vramRatio = gpu === null ? null : ratioOfBytes(gpu.memory)
-      const gpuMissing = snapshot !== null && gpu === null
-      const vramMissing = snapshot !== null && (gpu === null || gpu.memory === null || gpu.memory === undefined)
+      const vramMissing = gpu === null || gpu.memory === null || gpu.memory === undefined
 
       const tip = useMemo(
         () => buildTooltip({ snapshot, failure, t, showNumbers }),
@@ -355,8 +363,7 @@ window.__ModuleLoader__.load({
       const aria = [
         `${t('label.cpu')} ${cpuText}`,
         `${t('label.memory')} ${memText}`,
-        `${t('label.gpu')} ${gpuText}`,
-        `${t('label.vram')} ${vramText}`,
+        ...(showGpu ? [`${t('label.gpu')} ${gpuText}`, `${t('label.vram')} ${vramText}`] : []),
       ].join(' · ')
 
       const toggle = () => {
@@ -395,20 +402,24 @@ window.__ModuleLoader__.load({
           tone: toneOf(memRatio),
           unavailable: snapshot !== null && memRatio === null,
         }),
-        h(Segment, {
-          label: t('label.gpu'),
-          ratio: gpuRatio,
-          text: gpuText,
-          tone: toneOf(gpuRatio),
-          unavailable: gpuMissing || (snapshot !== null && gpuRatio === null),
-        }),
-        h(Segment, {
-          label: t('label.vram'),
-          ratio: vramRatio,
-          text: vramText,
-          tone: toneOf(vramRatio),
-          unavailable: vramMissing || (snapshot !== null && vramRatio === null),
-        }),
+        showGpu
+          ? h(Segment, {
+              label: t('label.gpu'),
+              ratio: gpuRatio,
+              text: gpuText,
+              tone: toneOf(gpuRatio),
+              unavailable: snapshot !== null && gpuRatio === null,
+            })
+          : null,
+        showGpu
+          ? h(Segment, {
+              label: t('label.vram'),
+              ratio: vramRatio,
+              text: vramText,
+              tone: toneOf(vramRatio),
+              unavailable: snapshot !== null && (vramMissing || vramRatio === null),
+            })
+          : null,
       )
     }
 
@@ -420,6 +431,7 @@ window.__ModuleLoader__.load({
         lines.push(
           `${t('tip.host')} ${host.name ?? '?'} (${snapshot.platform ?? '?'} · ${host.cores ?? '?'} ${t('tip.cores')}) · ${t('tip.uptime')} ${formatUptime(host.uptimeMs)}`,
         )
+        if (snapshot.remote === true) lines.push(t('tip.remote'))
         const load = Array.isArray(snapshot.cpu?.load) ? snapshot.cpu.load[0] : null
         lines.push(
           `CPU ${percentText(unitOf(snapshot.cpu?.usage))}${Number.isFinite(load) ? ` · ${t('tip.load')} ${Number(load).toFixed(2)}` : ''}`,
@@ -490,7 +502,7 @@ window.__ModuleLoader__.load({
       slots.inject('conversation.composer.dock', () => {
         return slots.register(
           { name: 'conversation.composer.dock', id: 'system-monitor', order: 3 },
-          () => h(Monitor, { t }),
+          (props) => h(Monitor, { t, sessionId: typeof props?.sessionId === 'string' ? props.sessionId : '' }),
         )
       })
     }

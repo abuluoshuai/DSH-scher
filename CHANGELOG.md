@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.6 — 2026-11-30
+
+- **系统监控（dsh-system-monitor 0.2.0）**：
+  - Windows 非 NVIDIA 显卡：新增 WMI `GPU Engine` / `GPU Adapter Memory` 回退探针，覆盖 AMD/Intel 利用率与显存；
+  - macOS Apple M 系列：`ioreg` 同时尝试 `IOAccelerator` 与 `AGXAccelerator`，多处 `Device Utilization %` 取最强值，统一内存口径；
+  - Linux AMD 的 amdgpu sysfs 路径保留；
+  - **远程工作区**：Client 把当前会话 id 传给 snapshot，Host 通过 dsh-remote 的 `dshRemote.exec` 在远程 Linux/macOS 主机执行同一个只读探针（CPU/内存/GPU/显存）；无远程绑定或不可达时回退本机，不再只显示本机指标；
+- **远程工作区（dsh-remote 1.2.2 本地补丁）**：新增 in-process API `dshRemote.exec({cwd, command, timeoutMs})`，按会话 cwd 解析远程主机并复用现有 SSH 池执行一条只读命令。
+- modules.json / README / CHANGELOG 同步；system-monitor 0.2.0，remote 1.2.2，Scher 0.9.6。
+
 ## 0.9.5 — 2026-11-30
 
 - **全局待办：拆分与执行状态（dsh-global-todo 0.24.2）**：

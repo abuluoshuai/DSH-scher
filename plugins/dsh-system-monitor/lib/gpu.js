@@ -86,12 +86,21 @@ export function parseNvidiaSmiCsv(text) {
  */
 export function parseIoregAccelerator(text, totalMemory) {
   const source = String(text)
-  const utilizationMatch = source.match(/"Device Utilization %"\s*=\s*(\d+)/)
-  const usedMatch = source.match(/"In use system memory"\s*=\s*(\d+)/)
+  // Apple prints one PerformanceStatistics block per accelerator/display node.
+  // The first node is not always the GPU doing the work, so take the strongest
+  // utilization and allocation instead of the first regex match.
+  const utilizationValues = [...source.matchAll(/"Device Utilization %"\s*=\s*(\d+)/g)]
+    .map((match) => Number(match[1]))
+    .filter(Number.isFinite)
+  const usedValues = [...source.matchAll(/"In use system memory"\s*=\s*(\d+)/g)]
+    .map((match) => Number(match[1]))
+    .filter(Number.isFinite)
+  const utilizationMatch = utilizationValues.length === 0 ? null : Math.max(...utilizationValues)
+  const usedMatch = usedValues.length === 0 ? null : Math.max(...usedValues)
   if (utilizationMatch === null && usedMatch === null) return null
   const modelMatch = source.match(/"model"\s*=\s*"?([^"\n,]+)"?/)
-  const utilization = utilizationMatch === null ? null : Math.min(1, Math.max(0, Number(utilizationMatch[1]) / 100))
-  const used = usedMatch === null ? null : Number(usedMatch[1])
+  const utilization = utilizationMatch === null ? null : Math.min(1, Math.max(0, utilizationMatch / 100))
+  const used = usedMatch === null ? null : usedMatch
   const total = Number.isFinite(totalMemory) && totalMemory > 0 ? totalMemory : null
   return {
     name: modelMatch === null ? null : modelMatch[1].trim(),
@@ -139,6 +148,90 @@ export function parseSystemProfilerDisplays(text) {
   return { name, memoryTotal }
 }
 
+/**
+ * Parse the compact JSON emitted by the Windows WMI/PowerShell probe.
+ *
+ * Windows has no portable vendor-neutral GPU CLI. The `GPU Engine` performance
+ * counter gives utilization for AMD/Intel/NVIDIA alike; `Win32_VideoController`
+ * supplies the model and driver, and (when the counter exists) `GPU Adapter
+ * Memory` supplies dedicated usage.
+ *
+ * @param {string} text
+ * @returns {{ name: string, vendor: string, driver: string | null,
+ *   utilization: number | null, memory: { used: number | null, total: number | null } | null,
+ *   source: string, count: number } | null}
+ */
+export function parseWindowsGpuJson(text) {
+  let parsed
+  try {
+    parsed = JSON.parse(String(text))
+  } catch {
+    return null
+  }
+  const gpus = Array.isArray(parsed?.gpus) ? parsed.gpus : parsed?.gpus === undefined || parsed?.gpus === null ? [] : [parsed.gpus]
+  const usable = gpus.filter(
+    (gpu) =>
+      gpu !== null
+      && typeof gpu === 'object'
+      && typeof gpu.Name === 'string'
+      && gpu.Name.trim() !== ''
+      && !/^(Microsoft|Basic Display|Remote|Virtual)/i.test(gpu.Name.trim()),
+  )
+  if (usable.length === 0) return null
+  const primary = usable[0]
+  const name = primary.Name.trim()
+  let vendor = 'generic'
+  if (/amd|radeon|ati\b/i.test(name)) vendor = 'amd'
+  else if (/nvidia|geforce|quadro|tesla|rtx/i.test(name)) vendor = 'nvidia'
+  else if (/intel/i.test(name)) vendor = 'intel'
+  const totalValues = usable
+    .map((gpu) => Number(gpu.AdapterRAM))
+    .filter((value) => Number.isFinite(value) && value > 0)
+  const memoryTotal = totalValues.length === 0 ? null : Math.max(...totalValues)
+  const utilizationRaw = Number(parsed?.utilization)
+  const utilization = Number.isFinite(utilizationRaw)
+    ? Math.min(1, Math.max(0, utilizationRaw / 100))
+    : null
+  const dedicatedRaw = Number(parsed?.dedicated)
+  const memoryUsed = Number.isFinite(dedicatedRaw) && dedicatedRaw > 0 ? dedicatedRaw : null
+  return {
+    name,
+    vendor,
+    driver: typeof primary.DriverVersion === 'string' && primary.DriverVersion !== '' ? primary.DriverVersion : null,
+    utilization,
+    memory: memoryUsed === null && memoryTotal === null ? null : { used: memoryUsed, total: memoryTotal },
+    source: 'windows-wmi',
+    count: usable.length,
+  }
+}
+
+/** Windows fallback for AMD/Intel (and NVIDIA when nvidia-smi is absent). */
+async function probeWindowsGpu(timeoutMs) {
+  const script = [
+    "$ErrorActionPreference = 'SilentlyContinue'",
+    "$gpus = @(Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, AdapterRAM)",
+    "$eng = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine | Where-Object { $_.Name -match 'engtype_3D' })",
+    "$mem = @(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory)",
+    "$util = ($eng | Measure-Object -Property UtilizationPercentage -Sum).Sum",
+    "$dedicated = ($mem | Measure-Object -Property DedicatedUsage -Sum).Sum",
+    "[pscustomobject]@{ gpus = $gpus; utilization = $util; dedicated = $dedicated } | ConvertTo-Json -Compress -Depth 4",
+  ].join('; ')
+  let text
+  try {
+    text = await runCommand('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-Command',
+      script,
+    ], { timeoutMs: timeoutMs * 2 })
+  } catch {
+    return null
+  }
+  return parseWindowsGpuJson(text)
+}
+
 /** NVIDIA probe over `nvidia-smi`; null when the tool is absent or silent. */
 async function probeNvidia(timeoutMs) {
   let text
@@ -156,21 +249,25 @@ async function probeNvidia(timeoutMs) {
 
 /** macOS probe over `ioreg`, then `system_profiler` for the model only. */
 async function probeMac(timeoutMs) {
-  try {
-    const text = await runCommand('/usr/sbin/ioreg', ['-r', '-d', '1', '-w', '0', '-c', 'IOAccelerator'], { timeoutMs })
-    const reading = parseIoregAccelerator(text, os.totalmem())
-    if (reading !== null) {
-      return {
-        name: reading.name ?? 'Apple GPU',
-        vendor: 'apple',
-        driver: null,
-        utilization: reading.utilization,
-        memory: reading.memory,
-        source: reading.source,
+  // Apple silicon exposes the GPU through IOAccelerator; some releases name
+  // the concrete nodes AGXAccelerator, so try both before giving up on util.
+  for (const className of ['IOAccelerator', 'AGXAccelerator']) {
+    try {
+      const text = await runCommand('/usr/sbin/ioreg', ['-r', '-d', '1', '-w', '0', '-c', className], { timeoutMs })
+      const reading = parseIoregAccelerator(text, os.totalmem())
+      if (reading !== null && reading.utilization !== null) {
+        return {
+          name: reading.name ?? 'Apple GPU',
+          vendor: 'apple',
+          driver: null,
+          utilization: reading.utilization,
+          memory: reading.memory,
+          source: reading.source,
+        }
       }
+    } catch {
+      /* try the next accelerator class / the profiler */
     }
-  } catch {
-    /* fall through to system_profiler */
   }
   try {
     const text = await runCommand('/usr/sbin/system_profiler', ['-json', 'SPDisplaysDataType'], { timeoutMs: timeoutMs * 2 })
@@ -305,6 +402,10 @@ export function createGpuProbe(options = {}) {
       if (reading !== null) return reading
     }
     if (platform === 'linux') return probeAmdSysfs()
+    if (platform === 'win32') {
+      const windows = await probeWindowsGpu(timeoutMs)
+      if (windows !== null) return windows
+    }
     return null
   }
 
