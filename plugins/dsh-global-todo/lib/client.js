@@ -376,6 +376,7 @@ window.__ModuleLoader__.load({
       'step.done': '标记这一步完成',
       'step.undo': '取消这一步的完成标记',
       'meta.children': '子事项 {done}/{total}',
+      'meta.splitting': '拆分中',
       'meta.parallel': '∥ 可并行',
       'meta.parallelHint': '可与前一个子事项并行执行',
       'detail.children': '子事项',
@@ -751,6 +752,7 @@ window.__ModuleLoader__.load({
       'step.done': 'Mark this step done',
       'step.undo': 'Clear this step',
       'meta.children': 'subtasks {done}/{total}',
+      'meta.splitting': 'splitting',
       'meta.parallel': '∥ parallel',
       'meta.parallelHint': 'Can run in parallel with the previous subtask',
       'detail.children': 'Subtasks',
@@ -2587,6 +2589,8 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
       const percent = Math.round(progress * 100)
       const now = Date.now()
       const done = todo.status === 'done'
+      const splitPending = todo.splitPending === true
+      const statusLocked = hasChildren || splitPending
       const cancelled = todo.status === 'cancelled'
       const overdue = todo.dueAt !== null && Date.parse(todo.dueAt) < now && !done && !cancelled
       const [confirming, setConfirming] = useState(false)
@@ -2706,6 +2710,9 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
       if (hasChildren) {
         const doneChildren = children.filter((child) => child.status === 'done').length
         meta.push(h('span', { key: 'children' }, t('meta.children', { done: doneChildren, total: children.length })))
+      }
+      if (splitPending) {
+        meta.push(h('span', { key: 'splitting', className: 'gt-chip gt-chip-warn' }, t('meta.splitting')))
       }
       if (todo.parentId !== '' && todo.parallel === true) {
         meta.push(
@@ -2891,7 +2898,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                 '⋮⋮',
               )
             : null,
-          hasChildren
+          statusLocked
             ? h(
                 'span',
                 {
@@ -3109,7 +3116,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
                   icon: 'chevron',
                   onSelect: () => onToggleOpen(todo.id),
                 },
-                ...(hasChildren
+                ...(statusLocked
                   ? []
                   : [
                       done
@@ -3753,6 +3760,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
       // Automatic splits that are waiting for their first child to appear. The
       // panel polls; when the child count grows, the split has come back.
       const splitWatchRef = useRef({})
+      const [splitPolling, setSplitPolling] = useState(false)
       const [busyId, setBusyId] = useState('')
       const [expandedId, setExpandedId] = useState('')
       // Default to the conversation in front of the user: a hand-off should mean
@@ -4200,6 +4208,25 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
         }, POLL_MS)
         return () => clearInterval(timer)
       }, [reload])
+
+      // While a split is in flight, 20s is too coarse to see the children land.
+      // Poll quickly until the split watch is satisfied (or give up after two
+      // minutes, so a failed dispatch cannot poll forever).
+      useEffect(() => {
+        if (!splitPolling) return undefined
+        const timer = setInterval(() => {
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+          void reload()
+        }, 2000)
+        const stop = setTimeout(() => {
+          splitWatchRef.current = {}
+          setSplitPolling(false)
+        }, 120000)
+        return () => {
+          clearInterval(timer)
+          clearTimeout(stop)
+        }
+      }, [splitPolling, reload])
 
       // Keyboard: `/` search, `n` new, Escape closes the innermost layer — but never
       // while the user is typing in a field, where the first Escape only drops focus.
@@ -4835,6 +4862,7 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
               baseline: (childrenByParent[todo.id] ?? []).length,
               at: Date.now(),
             }
+            setSplitPolling(true)
           }
           return run(todo.id, async () => {
             const result = await call('dispatch', {
@@ -5103,6 +5131,20 @@ button.gt-chip[data-on="1"] { color: var(--dsw-alias-label-primary); border-colo
           const todo = state.todos.find((candidate) => candidate.id === id)
           const title = todo?.title ?? id
           const count = children.length
+          // Make the result visible even when this panel was reopened between
+          // dispatch and completion: expand the target and every ancestor.
+          setExpandedTree((current) => {
+            const next = { ...current, [id]: true }
+            let cursor = todo
+            const seen = new Set([id])
+            while (cursor !== undefined && cursor !== null && cursor.parentId !== '' && !seen.has(cursor.parentId)) {
+              next[cursor.parentId] = true
+              seen.add(cursor.parentId)
+              cursor = state.todos.find((candidate) => candidate.id === cursor.parentId)
+            }
+            return next
+          })
+          if (Object.keys(watches).length === 0) setSplitPolling(false)
           setNotice({
             text: translate(lang, 'notice.splitDone', { title, n: count }),
             sessionId: watch.sessionId ?? '',

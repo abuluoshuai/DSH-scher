@@ -991,6 +991,7 @@ function dueBound(text) {
   async function completeTree(id, context = {}) {
     return storeUpdate((doc) => {
       const root = requireTodo(doc, id)
+      if (root.splitPending === true) throw new TodoError('invalid-status', '正在自动拆分，拆分结束前不能标记完成')
       if (root.status === 'archived') throw new TodoError('invalid-status', '已归档的待办不能设置为完成')
       const by = normalizeActor(context.by ?? 'human')
       let changed = 0
@@ -1085,6 +1086,9 @@ function dueBound(text) {
       if (status === 'archived' && todo.parentId !== '') {
         throw new TodoError('invalid-status', '子事项不能单独归档；归档请操作它的父待办')
       }
+      if (todo.splitPending === true && (status === 'done' || status === 'archived')) {
+        throw new TodoError('invalid-status', '正在自动拆分，拆分结束前不能标记完成或归档')
+      }
       const changed = setStatusOn(todo, status, modelOptions(context.by))
       return changed ? { next: doc.todos, result: todo } : { result: todo }
     })
@@ -1158,6 +1162,7 @@ function dueBound(text) {
   async function complete(id, evidence = {}, context = {}) {
     return storeUpdate((doc) => {
       const todo = requireTodo(doc, id)
+      if (todo.splitPending === true) throw new TodoError('invalid-status', '正在自动拆分，拆分结束前不能标记完成')
       if (hasChildren(doc, todo.id)) {
         throw new TodoError(
           'invalid-status',
