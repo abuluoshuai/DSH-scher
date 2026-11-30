@@ -23,8 +23,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。",
-        "en": "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it."
+        "zh": "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。 当前会话行加 1px 品牌色边框，和任务状态底色同时存在。",
+        "en": "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it. The current session row gets a 1px brand-color border that coexists with task-status backgrounds."
       }
     },
     {

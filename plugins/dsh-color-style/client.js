@@ -1305,6 +1305,7 @@ window.__ModuleLoader__.load({
           const accentPct = Math.min(70, pct + 26);
           const row = '[data-row-key^="session:"]';
           return [
+            row + '[aria-selected="true"]{border:1px solid var(--dsw-alias-brand-primary)!important;box-shadow:0 0 12px color-mix(in srgb, var(--dsw-alias-brand-primary) 35%, transparent)!important;box-sizing:border-box}',
             row + '[' + STATUS_STATE_ATTR + '="working"]{background-color:color-mix(in srgb, ' + statusColors.working + ' ' + pct + '%, transparent)!important;background-image:linear-gradient(90deg, transparent 0%, color-mix(in srgb, ' + statusColors.working + ' ' + accentPct + '%, transparent) 50%, transparent 100%);background-size:200% 100%;animation:dcs-status-sweep ' + statusSpeed + 's linear infinite}',
             row + '[' + STATUS_STATE_ATTR + '="completed"]{background-color:color-mix(in srgb, ' + statusColors.completed + ' ' + Math.min(70, pct + 4) + '%, transparent)!important}',
             row + '[' + STATUS_STATE_ATTR + '="attention"]{animation:dcs-status-blink 1.2s steps(2,end) infinite}',
