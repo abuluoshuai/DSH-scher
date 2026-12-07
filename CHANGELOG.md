@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.10 — 2026-12-08
+
+- **远程工作区（dsh-remote 1.6.9）**：
+  - 每次点击「远程」tab 或主机列表「刷新」都会重新读取 `~/.ssh/config`；
+  - 不同 Host 别名即使指向同一 HostName/User/IdentityFile 也分别显示，不再按连接身份去重；
+  - 主机列表请求带时间戳绕过缓存。
+- Scher 0.9.10；modules.json / README / CHANGELOG 同步。
+
 ## 0.9.9 — 2026-12-07
 
 - **远程工作区（dsh-remote 1.6.8）**：同步上游 1.6.7 并保留本地 `dshRemote.exec` 补丁。

@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
 
     const React = require('react')
     const name = 'dsh-remote'
-    const CLIENT_VERSION = '1.6.8'
+    const CLIENT_VERSION = '1.6.9'
 
     // ── optional host primitives ────────────────────────────────────────────
     // Issue #74: a remote session's .md link must open over SFTP, NOT via the
@@ -2028,18 +2028,19 @@ window.__ModuleLoader__.load({
      * (the alias that equals HostName) over a short alias.
      */
     function dedupeHostEntries(hosts) {
-      const byIdentity = new Map()
+      // One row per concrete Host alias. Different aliases may point at the same
+      // HostName/User/IdentityFile; they are still distinct entries the user
+      // wrote in ~/.ssh/config and must all be selectable in the picker.
+      const seen = new Set()
+      const out = []
       for (const host of hosts || []) {
         const name = String((host && (host.alias || host.host)) || '')
         if (isGitHost(name) || isGitHost(host && host.hostName) || isGitHost(host && host.host)) continue
-        const key = discoveredConfigKey(host)
-        const current = byIdentity.get(key)
-        if (!current) { byIdentity.set(key, host); continue }
-        const currentName = String(current.alias || current.host || '')
-        const canonical = String((host && host.hostName) || '')
-        if (currentName !== String(current.hostName || '') && name === canonical) byIdentity.set(key, host)
+        if (seen.has(name)) continue
+        seen.add(name)
+        out.push(host)
       }
-      return [...byIdentity.values()]
+      return out
     }
 
     /** Saved records keep their own management and probe identity. Only a
