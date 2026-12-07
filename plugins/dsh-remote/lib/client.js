@@ -339,6 +339,13 @@ window.__ModuleLoader__.load({
         'project.machineChanged': '浏览期间目标主机发生变化，请重新选择主机后重试。',
         'file.incompletePreview': '当前文件预览不完整。请在远程终端编辑完整文件，避免覆盖未读取的内容。',
         'workbench.explorer': '资源管理器',
+        'explorer.sizes': '统计文件夹大小',
+        'explorer.sizesBusy': '正在统计文件夹大小…',
+        'explorer.sizesFail': '统计失败：{msg}',
+        'explorer.sizesTruncated': '条目过多，仅统计了已展开/部分目录',
+        'explorer.sizesDone': '已统计 {n} 项',
+        'explorer.sizesNoRoot': '当前没有可统计的工作区目录',
+        'explorer.sizesFallback': '宿主未提供快速统计接口，正在逐目录统计…',
         'workbench.openTerminal': '打开远程终端',
         'workbench.terminalUnavailable': '远程终端尚不可用，请检查宿主终端插件与 remote ssh Shell。',
         'workbench.filter': '搜索远程工作区',
@@ -991,6 +998,13 @@ window.__ModuleLoader__.load({
         'project.machineChanged': 'The active host changed while browsing. Select your intended host and try again.',
         'file.incompletePreview': 'This preview is incomplete. Edit the full file in the remote terminal to avoid overwriting unseen content.',
         'workbench.explorer': 'Explorer',
+        'explorer.sizes': 'Calculate folder sizes',
+        'explorer.sizesBusy': 'Calculating folder sizes…',
+        'explorer.sizesFail': 'Size calculation failed: {msg}',
+        'explorer.sizesTruncated': 'Too many entries: only part of the tree was measured',
+        'explorer.sizesDone': 'Measured {n} entries',
+        'explorer.sizesNoRoot': 'No workspace directory to measure',
+        'explorer.sizesFallback': 'The host has no fast size endpoint; measuring directory by directory…',
         'workbench.openTerminal': 'Open remote terminal',
         'workbench.terminalUnavailable': 'Remote terminal is unavailable. Check the host terminal plugin and remote ssh shell.',
         'workbench.filter': 'Search remote workspace',
@@ -1679,6 +1693,7 @@ window.__ModuleLoader__.load({
           '.dsh-rw-tree-row[aria-selected=true]{background:color-mix(in srgb,var(--dsw-alias-button-primary-fill,#2563eb) 10%,transparent)!important}',
           '.dsh-rw-tree-row .dsh-rw-row-meta{opacity:0;transition:opacity .1s}',
           '.dsh-rw-tree-row:hover .dsh-rw-row-meta,.dsh-rw-tree-row:focus .dsh-rw-row-meta{opacity:.65}',
+  '.dsh-rw-row-size{font-size:10px;flex-shrink:0;font-family:monospace;white-space:nowrap;opacity:.72;color:var(--dsw-alias-label-tertiary,#929298)}',
           '.dsh-rw-path{font-size:11px;color:var(--dsw-alias-label-tertiary,#929298);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
           '.dsh-rw-file-status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:26px;padding:3px 12px;border-top:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.16));font-size:11px;color:var(--dsw-alias-label-tertiary,#929298)}',
           '.dsh-rw-code-wrap [data-line]{white-space:pre-wrap!important;overflow-wrap:anywhere}',
@@ -4892,6 +4907,66 @@ window.__ModuleLoader__.load({
       })
     }
 
+    // ── Recursive folder sizes ("统计文件夹大小") ────────────────────────────
+    // One host request answers the WHOLE tree: `du` on a POSIX remote, one
+    // PowerShell pass on a Windows remote, a Node walk for a local workspace
+    // (see /dsh-remote/du). Every directory's cumulative size and every file's
+    // own size come back together, so expanding a folder later needs no
+    // second round-trip.
+    function fetchRemoteSizes(path, sessionId) {
+      return ensureMirrors().then(() => api('GET', withSessionQuery('/dsh-remote/du?path=' + encodeURIComponent(path || ''), sessionId))).catch((e) => {
+        throw new Error(workspaceText('explorer.sizesFail', sessionId, { msg: ((e && e.message) || e) }))
+      })
+    }
+
+    // Fallback for a host that predates /dsh-remote/du: walk one directory level
+    // at a time through the ordinary listing route and fold each file's size
+    // into its ancestors. Bounded by directories, entries and a deadline so a
+    // huge tree degrades (and says so) instead of hanging the page.
+    async function scanSizesViaListing(root, sessionId) {
+      const files = []
+      const dirs = []
+      const queue = [root]
+      const seen = new Set()
+      const deadline = Date.now() + 45000
+      let truncated = false
+      const worker = async () => {
+        for (;;) {
+          const dir = queue.shift()
+          if (dir === undefined) return
+          if (seen.has(dir)) continue
+          seen.add(dir)
+          if (seen.size > 4000 || files.length > 200000 || Date.now() > deadline) { truncated = true; return }
+          dirs.push(dir)
+          let res
+          try {
+            res = await api('GET', withSessionQuery('/dsh-remote/ls?path=' + encodeURIComponent(dir), sessionId))
+          } catch { continue }
+          for (const item of (Array.isArray(res && res.items) ? res.items : [])) {
+            const p = item.path || joinRemote(dir, item.name)
+            if (item.type === 'dir') queue.push(p)
+            else files.push([p, Number(item.size) || 0])
+          }
+        }
+      }
+      await Promise.all([worker(), worker(), worker(), worker()])
+      const map = new Map()
+      for (const [p, s] of files) map.set(p, (map.get(p) || 0) + s)
+      for (const [p, s] of files) {
+        let dir = p.replace(/[\\/][^\\/]*$/, '')
+        let guard = 0
+        while (dir && guard++ < 512) {
+          map.set(dir, (map.get(dir) || 0) + s)
+          if (dir === root) break
+          const next = dir.replace(/[\\/][^\\/]*$/, '')
+          if (!next || next === dir) break
+          dir = next
+        }
+      }
+      for (const dir of dirs) if (!map.has(dir)) map.set(dir, 0)
+      return { map, truncated }
+    }
+
     function joinRemote(base, name) {
       if (!base) return name
       return base.replace(/[\\/]+$/, '') + (base.includes('\\') ? '\\' : '/') + name
@@ -5149,6 +5224,7 @@ window.__ModuleLoader__.load({
         left: 'm10 4-4 4 4 4',
         more: 'M3 8h.01M8 8h.01M13 8h.01',
         download: 'M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13h11',
+        size: 'M2.5 13.5v-4M8 13.5v-7M13.5 13.5v-10',
       }
       return React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className, style: { flexShrink: 0 } }, React.createElement('path', { d: paths[name] || paths.file }))
     }
@@ -5349,6 +5425,9 @@ window.__ModuleLoader__.load({
       expandedRef.current = expanded
       const treeRef = React.useRef(null)
       const [focusedPath, setFocusedPath] = React.useState('')
+      const [sizes, setSizes] = React.useState(null) // path -> recursive bytes (null = off)
+      const [sizeBusy, setSizeBusy] = React.useState(false)
+      const [sizeNote, setSizeNote] = React.useState('')
       React.useEffect(() => {
         if (!focusedPath || !treeRef.current) return
         const exists = Array.from(treeRef.current.querySelectorAll('[data-rw-tree-row]')).some((row) => row.getAttribute('data-rw-tree-row') === focusedPath)
@@ -5407,6 +5486,8 @@ window.__ModuleLoader__.load({
           if (!sameRoot) {
             setData({})
             dataRef.current = {}
+            setSizes(null)
+            setSizeNote('')
           }
           if (r) {
             // Not connected (e.g. freshly restarted, machine no longer active):
@@ -5673,8 +5754,40 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // Measure (or clear) the recursive sizes shown next to every row.
+      const toggleSizes = React.useCallback(() => {
+        if (sizeBusy) return
+        if (sizes) { setSizes(null); setSizeNote(''); return }
+        const target = rootRef.current || root
+        if (!target) { setSizeNote(tr('explorer.sizesNoRoot')); return }
+        const view = viewRef.current
+        setSizeBusy(true)
+        setSizeNote(tr('explorer.sizesBusy'))
+        const settle = (map, truncated) => {
+          if (viewRef.current !== view) return
+          setSizes(map)
+          setSizeNote(truncated ? tr('explorer.sizesTruncated') : tr('explorer.sizesDone', { n: map.size }))
+        }
+        fetchRemoteSizes(target, sessionId).then((res) => {
+          if (viewRef.current !== view) return
+          const map = new Map()
+          for (const pair of (res && res.entries) || []) {
+            if (Array.isArray(pair) && pair.length >= 2) map.set(String(pair[0]), Number(pair[1]) || 0)
+          }
+          settle(map, !!(res && res.truncated))
+        }).catch(() => {
+          if (viewRef.current !== view) return
+          setSizeNote(tr('explorer.sizesFallback'))
+          return scanSizesViaListing(target, sessionId).then((out) => settle(out.map, out.truncated))
+        }).catch((e) => { if (viewRef.current === view) setSizeNote(String((e && e.message) || e)) })
+          .finally(() => { if (viewRef.current === view) setSizeBusy(false) })
+      }, [root, sessionId, sizes, sizeBusy])
+
       const row = (entry, depth) => {
         const pad = depth * 22 + 6
+        // Off: no size column at all (the action is the opt-in). On: the
+        // recursive total for directories, the file's own size for files.
+        const rowSize = sizes ? (sizes.has(entry.path) ? sizes.get(entry.path) : entry.size) : null
         const hovered = hoverPath === entry.path
         const base = {
           display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', paddingLeft: pad, minHeight: 28, boxSizing: 'border-box',
@@ -5700,6 +5813,7 @@ window.__ModuleLoader__.load({
               React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(Chevron, { dir: isOpen ? 'down' : 'right', size: 12 })),
               React.createElement('span', { style: { flexShrink: 0, color: T.label, display: 'inline-flex' } }, IconFolder(isOpen)),
               React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, fontWeight: 500 } }, entry.name),
+              rowSize != null ? React.createElement('span', { className: 'dsh-rw-row-size' }, humanSize(rowSize)) : null,
               copiedMark(entry.path),
             ),
             isOpen ? renderLevel(entry.path, depth + 1) : null,
@@ -5729,8 +5843,8 @@ window.__ModuleLoader__.load({
             onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); downloadToComputer(entry.path) } },
             style: { flexShrink: 0, display: 'inline-flex', alignItems: 'center', color: T.muted, cursor: 'pointer', padding: '0 2px' },
           }, React.createElement(WorkbenchIcon, { name: 'download', size: 13 })) : null,
-          (entry.size != null || entry.mtime)
-            ? React.createElement('span', { className: 'dsh-rw-row-meta', style: { fontSize: 10, flexShrink: 0, fontFamily: 'monospace' }, title: entry.mtime ? fmtTime(entry.mtime) : '' }, humanSize(entry.size))
+          rowSize != null
+            ? React.createElement('span', { className: 'dsh-rw-row-size', title: entry.mtime ? fmtTime(entry.mtime) : '' }, humanSize(rowSize))
             : null,
         )
       }
@@ -5782,6 +5896,7 @@ window.__ModuleLoader__.load({
             React.createElement(WorkbenchAction, { icon: 'branch', label: tr('changes.title'), disabled: !root, onClick: () => { if (props.onOpenChanges) props.onOpenChanges(); else if (SIDEBAR_RIGHT?.openTabIn) SIDEBAR_RIGHT.openTabIn(sessionId, NATIVE_CHANGES); else if (SIDEBAR_RIGHT?.mounted?.getSnapshot?.() === sessionId) SIDEBAR_RIGHT.openTab?.(NATIVE_CHANGES) } }),
             React.createElement(WorkbenchAction, { icon: 'search', label: tr('workbench.filter'), pressed: filterOpen, disabled: !root, onClick: () => { setFilterOpen((v) => !v); setFilter('') } }),
             React.createElement(WorkbenchAction, { icon: 'refresh', label: tr('explorer.refresh'), onClick: () => refreshStatus({ force: true }) }),
+            React.createElement(WorkbenchAction, { icon: 'size', label: sizeBusy ? tr('explorer.sizesBusy') : tr('explorer.sizes'), pressed: sizes !== null, disabled: !root || sizeBusy, onClick: toggleSizes }),
             // Issue #180: this entry point disappeared in 1.0.0 (b28fcc3) while
             // the empty state still told the user to click it, so "pick a remote
             // workspace" had no way in at all. `explorer.more` ("…") survived
@@ -5815,6 +5930,7 @@ window.__ModuleLoader__.load({
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => revealDlNote(dlNote.path) }, tr('explorer.showInFolder')),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => setDlNote(null), 'aria-label': tr('explorer.dismissNote') }, '✕')) : null,
         remoteTerminal.error ? React.createElement('div', { role: 'alert', style: { padding: '6px 10px', color: T.danger, fontSize: 12 } }, remoteTerminal.error) : null,
+        sizeNote ? React.createElement('div', { role: 'status', style: { padding: '6px 10px', fontSize: 11, color: T.warn, wordBreak: 'break-word' } }, sizeNote) : null,
         picker ? React.createElement('div', { style: { padding: 8 } }, React.createElement(DirPicker, {
           open: true, busy: false, registerWorkspace: false, initialTab: 'remote',
           // Issue #180: the picked path used to be dropped on the floor — the
@@ -5850,6 +5966,7 @@ window.__ModuleLoader__.load({
                   React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(Chevron, { dir: rootOpen ? 'down' : 'right', size: 12 })),
                   React.createElement('span', { style: { flexShrink: 0, color: T.label, display: 'inline-flex' } }, IconFolder(rootOpen)),
                   React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 } }, rootName || root),
+                  sizes && sizes.has(root) ? React.createElement('span', { className: 'dsh-rw-row-size' }, humanSize(sizes.get(root))) : null,
                 ),
                 rootLevel && rootOpen ? renderLevel(root, 1) : null,
               ),

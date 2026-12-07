@@ -79,6 +79,48 @@ async function streamFileToResponse(sftp, remotePath, size, res) {
   res.end()
 }
 
+
+/** POSIX shell single-quote: hosts run through bash, so `'` is the only escape. */
+function shq(value) {
+  return "'" + String(value).replace(/'/g, "'\\''") + "'"
+}
+
+/** PowerShell single-quote (literal): a `'` inside the path is doubled. */
+function psq(value) {
+  return "'" + String(value).replace(/'/g, "''") + "'"
+}
+
+/**
+ * Fold per-FILE sizes into per-DIRECTORY totals.
+ *
+ * Both the local walk and the Windows PowerShell pass can only enumerate files
+ * cheaply, so each file's size is added to every ancestor between it and the
+ * measured root. Returns the same path -> bytes contract as `du`, which is why
+ * the client needs no per-platform branch.
+ */
+function foldDirTotals(entries, rootPath) {
+  const sizes = new Map()
+  for (const [p, s] of entries) sizes.set(p, (sizes.get(p) || 0) + s)
+  const root = String(rootPath || '')
+  for (const [p, s] of entries) {
+    let dir = p.replace(/[\\/][^\\/]*$/, '')
+    let guard = 0
+    while (dir && dir !== p && guard++ < 512) {
+      sizes.set(dir, (sizes.get(dir) || 0) + s)
+      if (root && (dir === root || dir === root.replace(/[\\/]+$/, ''))) break
+      const next = dir.replace(/[\\/][^\\/]*$/, '')
+      if (!next || next === dir) break
+      if (root && !(next === root || next.startsWith(root.endsWith('/') || root.endsWith('\\') ? root : root + (root.includes('\\') ? '\\' : '/'))) && !next.startsWith(root)) break
+      dir = next
+    }
+  }
+  for (const [p, s] of entries) {
+    const parent = p.replace(/[\\/][^\\/]*$/, '')
+    if (parent && parent !== p && sizes.has(parent) === false) sizes.set(parent, 0)
+  }
+  return sizes
+}
+
 export function createFsRoutes({
   sendJson,
   readBody,
@@ -121,6 +163,132 @@ export function createFsRoutes({
 
   return [
     ...createLocalCopyRoutes({ sendJson, readBody, resolveRequestBinding, config, audit, onRemoteMutation }),
+    {
+      /**
+       * Recursive sizes for the explorer's "统计文件夹大小" action.
+       *
+       * One request answers the WHOLE tree: every directory's cumulative size
+       * plus every file's own size, so rows revealed later need no second
+       * round-trip. Three platforms, three collectors:
+       * - local workspace (any OS): a Node walk over the host filesystem;
+       * - remote POSIX: one `du -ab --apparent-size` (GNU) with a BSD `-k`
+       *   fallback for macOS remotes;
+       * - remote Windows: one PowerShell pass (`Get-ChildItem -Recurse -File`)
+       *   whose `size<TAB>path` lines are folded into directory totals here —
+       *   Windows has no `du`, and enumerating from the host via SFTP would
+       *   cost a round-trip per directory.
+       */
+      kind: 'exact',
+      path: '/dsh-remote/du',
+      handler: async (req, res) => {
+        const MAX_ENTRIES = 400000
+        const DEADLINE_MS = 180000
+        const deadline = Date.now() + DEADLINE_MS
+        try {
+          let body = {}
+          if (req.method === 'POST') {
+            try { body = JSON.parse((await readBody(req)) || '{}') } catch { body = {} }
+          }
+          const hint = requestSessionHint(req, body)
+          const b = await bindOrReply(req, res, { ...body, ...hint })
+          if (!b) return
+          await b.pool.detect()
+          const q = new URL(req.url, 'http://localhost').searchParams
+          const raw = q.get('path') || body.path || b.ws || ''
+          const target = normalizeRemotePath(String(raw))
+          if (!target) return sendJson(res, 400, { ok: false, error: 'path is required' })
+          const platform = b.pool.platform === 'windows' ? 'windows' : 'posix'
+          const entries = []
+          let truncated = false
+
+          if (b.local) {
+            // Local workspace: walk the host filesystem directly. The SFTP
+            // facade is used so every path goes through the same confinement
+            // check as the rest of the workspace UI.
+            const sftp = await b.pool.sftp()
+            const walk = async (dir) => {
+              let list
+              try { list = await sftp.readdir(dir) } catch { return 0 }
+              let total = 0
+              for (const item of list) {
+                if (entries.length >= MAX_ENTRIES || Date.now() > deadline) { truncated = true; return total }
+                const child = joinRemotePath(dir, item.filename)
+                const attrs = item.attrs || {}
+                const isDir = typeof attrs.isDirectory === 'function' && attrs.isDirectory()
+                const size = isDir ? await walk(child) : (typeof attrs.size === 'number' ? attrs.size : 0)
+                entries.push([toDisplayPath(child, platform), size])
+                total += size
+              }
+              return total
+            }
+            const rootTotal = await walk(target)
+            entries.push([toDisplayPath(target, platform), rootTotal])
+          } else if (platform === 'windows') {
+            // Remote Windows: one PowerShell enumeration. Git Bash (when the
+            // pool uses it) pipes the script to `bash -s`, so the command is
+            // single-quoted for bash there and double-quoted for cmd.exe.
+            const bashMode = !!b.pool.gitBashPath
+            const script = 'Get-ChildItem -LiteralPath ' + psq(String(target))
+              + ' -Recurse -Force -File -ErrorAction SilentlyContinue'
+              + ' | ForEach-Object { $_.Length.ToString() + [char]9 + $_.FullName }'
+            const command = bashMode
+              ? 'powershell -NoProfile -NonInteractive -Command ' + shq(script)
+              : 'powershell -NoProfile -NonInteractive -Command "' + script.replace(/"/g, '') + '"'
+            const run = await b.pool.exec(command, { timeoutMs: DEADLINE_MS })
+            if (run.code !== 0 && !String(run.stdout || '').trim()) {
+              return sendJson(res, 500, { ok: false, error: String(run.stderr || 'PowerShell enumeration failed').slice(0, 400) })
+            }
+            const files = []
+            for (const line of String(run.stdout || '').split('\n')) {
+              if (!line) continue
+              const at = line.indexOf('\t')
+              if (at <= 0) continue
+              const size = Number(line.slice(0, at))
+              const filePath = line.slice(at + 1).replace(/\r$/, '')
+              if (!Number.isFinite(size) || !filePath) continue
+              if (files.length >= MAX_ENTRIES) { truncated = true; break }
+              files.push([toDisplayPath(filePath, 'windows'), size])
+            }
+            for (const pair of foldDirTotals(files, toDisplayPath(target, 'windows'))) entries.push(pair)
+          } else {
+            // Remote POSIX: `du` already reports cumulative directory sizes.
+            const run = async (command) => b.pool.exec(command, { timeoutMs: DEADLINE_MS })
+            let result = await run('du -ab --apparent-size ' + shq(String(target)) + ' 2>/dev/null')
+            let scale = 1
+            if (!String(result.stdout || '').trim()) {
+              // BSD/macOS du: `-k` gives 1 KiB blocks.
+              result = await run('du -ak ' + shq(String(target)) + ' 2>/dev/null')
+              scale = 1024
+            }
+            if (!String(result.stdout || '').trim()) {
+              return sendJson(res, 500, { ok: false, error: String(result.stderr || 'du failed').slice(0, 400) })
+            }
+            for (const line of String(result.stdout || '').split('\n')) {
+              if (!line) continue
+              const at = line.indexOf('\t')
+              if (at <= 0) continue
+              const size = Number(line.slice(0, at))
+              const p = line.slice(at + 1).replace(/\r$/, '')
+              if (!Number.isFinite(size) || !p) continue
+              if (entries.length >= MAX_ENTRIES) { truncated = true; break }
+              entries.push([toDisplayPath(p, 'posix'), size * scale])
+            }
+          }
+
+          return sendJson(res, 200, {
+            ok: true,
+            root: toDisplayPath(target, platform),
+            platform,
+            local: !!b.local,
+            truncated,
+            entries,
+          })
+        } catch (err) {
+          return sendJson(res, (err && err.httpStatus) || 500, { ok: false, error: String((err && err.message) || err).slice(0, 600) })
+        }
+      },
+    },
+
     {
       kind: 'exact',
       path: '/dsh-remote/ls',
