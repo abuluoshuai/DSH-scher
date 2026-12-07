@@ -13039,7 +13039,7 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 			})(), s;
 		})()));
 	}));
-	// \0dsh-css:/home/runner/work/DSH-better-sidebar/DSH-better-sidebar/node_modules/.pnpm/@xterm+xterm@6.0.0/node_modules/@xterm/xterm/css/xterm.css.mjs
+	// \0dsh-css:E:\DSH\插件开发\DSH-better-sidebar\node_modules\.pnpm\@xterm+xterm@6.0.0\node_modules\@xterm\xterm\css\xterm.css.mjs
 	var import_addon_fit = require_addon_fit();
 	var import_xterm = require_xterm();
 	const css$1 = "/**\n * Copyright (c) 2014 The xterm.js authors. All rights reserved.\n * Copyright (c) 2012-2013, Christopher Jeffrey (MIT License)\n * https://github.com/chjj/term.js\n * @license MIT\n *\n * Permission is hereby granted, free of charge, to any person obtaining a copy\n * of this software and associated documentation files (the \"Software\"), to deal\n * in the Software without restriction, including without limitation the rights\n * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n * copies of the Software, and to permit persons to whom the Software is\n * furnished to do so, subject to the following conditions:\n *\n * The above copyright notice and this permission notice shall be included in\n * all copies or substantial portions of the Software.\n *\n * THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n * THE SOFTWARE.\n *\n * Originally forked from (with the author's permission):\n *   Fabrice Bellard's javascript vt100 for jslinux:\n *   http://bellard.org/jslinux/\n *   Copyright (c) 2011 Fabrice Bellard\n *   The original design remains. The terminal itself\n *   has been extended to include xterm CSI codes, among\n *   other features.\n */\n\n/**\n *  Default styles for xterm.js\n */\n\n.xterm {\n    cursor: text;\n    position: relative;\n    user-select: none;\n    -ms-user-select: none;\n    -webkit-user-select: none;\n}\n\n.xterm.focus,\n.xterm:focus {\n    outline: none;\n}\n\n.xterm .xterm-helpers {\n    position: absolute;\n    top: 0;\n    /**\n     * The z-index of the helpers must be higher than the canvases in order for\n     * IMEs to appear on top.\n     */\n    z-index: 5;\n}\n\n.xterm .xterm-helper-textarea {\n    padding: 0;\n    border: 0;\n    margin: 0;\n    /* Move textarea out of the screen to the far left, so that the cursor is not visible */\n    position: absolute;\n    opacity: 0;\n    left: -9999em;\n    top: 0;\n    width: 0;\n    height: 0;\n    z-index: -5;\n    /** Prevent wrapping so the IME appears against the textarea at the correct position */\n    white-space: nowrap;\n    overflow: hidden;\n    resize: none;\n}\n\n.xterm .composition-view {\n    /* TODO: Composition position got messed up somewhere */\n    background: #000;\n    color: #FFF;\n    display: none;\n    position: absolute;\n    white-space: nowrap;\n    z-index: 1;\n}\n\n.xterm .composition-view.active {\n    display: block;\n}\n\n.xterm .xterm-viewport {\n    /* On OS X this is required in order for the scroll bar to appear fully opaque */\n    background-color: #000;\n    overflow-y: scroll;\n    cursor: default;\n    position: absolute;\n    right: 0;\n    left: 0;\n    top: 0;\n    bottom: 0;\n}\n\n.xterm .xterm-screen {\n    position: relative;\n}\n\n.xterm .xterm-screen canvas {\n    position: absolute;\n    left: 0;\n    top: 0;\n}\n\n.xterm-char-measure-element {\n    display: inline-block;\n    visibility: hidden;\n    position: absolute;\n    top: 0;\n    left: -9999em;\n    line-height: normal;\n}\n\n.xterm.enable-mouse-events {\n    /* When mouse events are enabled (eg. tmux), revert to the standard pointer cursor */\n    cursor: default;\n}\n\n.xterm.xterm-cursor-pointer,\n.xterm .xterm-cursor-pointer {\n    cursor: pointer;\n}\n\n.xterm.column-select.focus {\n    /* Column selection mode */\n    cursor: crosshair;\n}\n\n.xterm .xterm-accessibility:not(.debug),\n.xterm .xterm-message {\n    position: absolute;\n    left: 0;\n    top: 0;\n    bottom: 0;\n    right: 0;\n    z-index: 10;\n    color: transparent;\n    pointer-events: none;\n}\n\n.xterm .xterm-accessibility-tree:not(.debug) *::selection {\n  color: transparent;\n}\n\n.xterm .xterm-accessibility-tree {\n  font-family: monospace;\n  user-select: text;\n  white-space: pre;\n}\n\n.xterm .xterm-accessibility-tree > div {\n  transform-origin: left;\n  width: fit-content;\n}\n\n.xterm .live-region {\n    position: absolute;\n    left: -9999px;\n    width: 1px;\n    height: 1px;\n    overflow: hidden;\n}\n\n.xterm-dim {\n    /* Dim should not apply to background, so the opacity of the foreground color is applied\n     * explicitly in the generated class and reset to 1 here */\n    opacity: 1 !important;\n}\n\n.xterm-underline-1 { text-decoration: underline; }\n.xterm-underline-2 { text-decoration: double underline; }\n.xterm-underline-3 { text-decoration: wavy underline; }\n.xterm-underline-4 { text-decoration: dotted underline; }\n.xterm-underline-5 { text-decoration: dashed underline; }\n\n.xterm-overline {\n    text-decoration: overline;\n}\n\n.xterm-overline.xterm-underline-1 { text-decoration: overline underline; }\n.xterm-overline.xterm-underline-2 { text-decoration: overline double underline; }\n.xterm-overline.xterm-underline-3 { text-decoration: overline wavy underline; }\n.xterm-overline.xterm-underline-4 { text-decoration: overline dotted underline; }\n.xterm-overline.xterm-underline-5 { text-decoration: overline dashed underline; }\n\n.xterm-strikethrough {\n    text-decoration: line-through;\n}\n\n.xterm-screen .xterm-decoration-container .xterm-decoration {\n	z-index: 6;\n	position: absolute;\n}\n\n.xterm-screen .xterm-decoration-container .xterm-decoration.xterm-decoration-top-layer {\n	z-index: 7;\n}\n\n.xterm-decoration-overview-ruler {\n    z-index: 8;\n    position: absolute;\n    top: 0;\n    right: 0;\n    pointer-events: none;\n}\n\n.xterm-decoration-top {\n    z-index: 2;\n    position: relative;\n}\n\n\n\n/* Derived from vs/base/browser/ui/scrollbar/media/scrollbar.css */\n\n/* xterm.js customization: Override xterm's cursor style */\n.xterm .xterm-scrollable-element > .scrollbar {\n    cursor: default;\n}\n\n/* Arrows */\n.xterm .xterm-scrollable-element > .scrollbar > .scra {\n	cursor: pointer;\n	font-size: 11px !important;\n}\n\n.xterm .xterm-scrollable-element > .visible {\n	opacity: 1;\n\n	/* Background rule added for IE9 - to allow clicks on dom node */\n	background:rgba(0,0,0,0);\n\n	transition: opacity 100ms linear;\n	/* In front of peek view */\n	z-index: 11;\n}\n.xterm .xterm-scrollable-element > .invisible {\n	opacity: 0;\n	pointer-events: none;\n}\n.xterm .xterm-scrollable-element > .invisible.fade {\n	transition: opacity 800ms linear;\n}\n\n/* Scrollable Content Inset Shadow */\n.xterm .xterm-scrollable-element > .shadow {\n	position: absolute;\n	display: none;\n}\n.xterm .xterm-scrollable-element > .shadow.top {\n	display: block;\n	top: 0;\n	left: 3px;\n	height: 3px;\n	width: 100%;\n	box-shadow: var(--vscode-scrollbar-shadow, #000) 0 6px 6px -6px inset;\n}\n.xterm .xterm-scrollable-element > .shadow.left {\n	display: block;\n	top: 3px;\n	left: 0;\n	height: 100%;\n	width: 3px;\n	box-shadow: var(--vscode-scrollbar-shadow, #000) 6px 0 6px -6px inset;\n}\n.xterm .xterm-scrollable-element > .shadow.top-left-corner {\n	display: block;\n	top: 0;\n	left: 0;\n	height: 3px;\n	width: 3px;\n}\n.xterm .xterm-scrollable-element > .shadow.top.left {\n	box-shadow: var(--vscode-scrollbar-shadow, #000) 6px 0 6px -6px inset;\n}\n";
@@ -13221,6 +13221,9 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		terminalUnavailable: "宿主未提供终端能力",
 		terminalGone: "该终端进程已不存在，可新建一个",
 		terminalNew: "新建终端",
+		terminalShell: "Shell",
+		terminalShellNew: "以此 Shell 新建",
+		terminalSplitRight: "分屏",
 		preview: "预览",
 		toc: "目录",
 		edit: "编辑",
@@ -13948,6 +13951,9 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		terminalUnavailable: "The host provides no terminal capability",
 		terminalGone: "That terminal no longer exists — start a new one",
 		terminalNew: "New terminal",
+		terminalShell: "Shell",
+		terminalSplitRight: "Split right",
+		terminalShellNew: "New with this shell",
 		preview: "Preview",
 		toc: "Table of contents",
 		edit: "Edit",
@@ -14609,6 +14615,17 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 	/** The persisted `tab.meta` field holding the content-identity generation. */
 	const RUN_FIELD = "terminalRun";
 	/**
+	* The persisted `tab.meta` field holding the shell path the tab's NEXT
+	* terminal should start with (the bottom workbench's shell picker writes it).
+	*
+	* The host terminal service takes a `shellPath` only at ALLOCATION time — the
+	* first `view()` call for a content identity. Persisting it in `tab.meta`
+	* keeps the choice stable across the mint (meta patch → re-render → `view()`)
+	* and across page reloads, where the same value is simply ignored while the
+	* binding re-adopts the saved process.
+	*/
+	const SHELL_FIELD = "terminalShell";
+	/**
 	* The content identity of the bottom terminal at `run`.
 	*
 	* The host keys its recovery binding on `(sessionId, contentId)`, so a stable
@@ -14639,6 +14656,11 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		const instance = (tab.meta !== null && typeof tab.meta === "object" && !Array.isArray(tab.meta) ? tab.meta : {})[INSTANCE_FIELD];
 		return typeof instance === "string" && instance !== "" ? instance : void 0;
 	}
+	/** The shell path the tab's next terminal should start with (`undefined` = host default). */
+	function shellOf(tab) {
+		const shell = (tab.meta !== null && typeof tab.meta === "object" && !Array.isArray(tab.meta) ? tab.meta : {})[SHELL_FIELD];
+		return typeof shell === "string" && shell !== "" ? shell : void 0;
+	}
 	/** The content-identity generation a tab carries (absent/corrupt reads as 0). */
 	function terminalRunOf(tab) {
 		const run = (tab.meta !== null && typeof tab.meta === "object" && !Array.isArray(tab.meta) ? tab.meta : {})[RUN_FIELD];
@@ -14653,14 +14675,37 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 	* on the same key (`…terminal-bottom#1`) and the host, which memoizes one view
 	* per `(sessionId, key)`, would hand two tabs the SAME shell. Legacy tabs carry
 	* no instance and get none here, so their identity stays byte-identical.
+	*
+	* `shellPath` records the shell the new terminal should start with (the bottom
+	* workbench's shell picker writes it): the host takes a `shellPath` only at
+	* ALLOCATION time, so the value has to ride on the meta BEFORE the re-render
+	* reaches `view()`. `undefined` carries the tab's current choice forward, and
+	* an empty string clears it back to the host default.
+	* @param tab - the tab being minted.
+	* @param shellPath - the chosen shell path, if the user picked one.
 	*/
-	function nextTerminalMeta(tab) {
+	function nextTerminalMeta(tab, shellPath) {
 		const instance = terminalInstanceOf(tab);
-		const run = { [RUN_FIELD]: terminalRunOf(tab) + 1 };
-		return instance === void 0 ? run : {
-			[INSTANCE_FIELD]: instance,
-			...run
-		};
+		const shell = shellPath === void 0 ? shellOf(tab) : shellPath;
+		const meta = { [RUN_FIELD]: terminalRunOf(tab) + 1 };
+		if (instance !== void 0) meta[INSTANCE_FIELD] = instance;
+		if (shell !== void 0 && shell !== "") meta[SHELL_FIELD] = shell;
+		return meta;
+	}
+	/**
+	* End the tab's host terminal (the descriptor's `onClose`). Unmounting the
+	* view deliberately does NOT do this — that is the host's "a view survives DOM
+	* unmount" contract, and it is what lets a reload reattach — so without this
+	* every closed bottom terminal would leave its shell running invisibly.
+	* @param ctx - the client context.
+	* @param tab - the closing tab (its `meta` names the content identity).
+	* @param sessionId - the tab's session.
+	*/
+	function closeBottomTerminal(ctx, tab, sessionId) {
+		const service = webTerminals(ctx);
+		if (service === void 0) return;
+		const id = bottomTerminalContentId(terminalRunOf(tab), terminalInstanceOf(tab));
+		service.close(sessionId, id, id);
 	}
 	// src/client/terminal-clipboard.ts
 	/**
@@ -14694,8 +14739,8 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		}
 		return true;
 	}
-	// \0dsh-css:/home/runner/work/DSH-better-sidebar/DSH-better-sidebar/src/client/terminal.module.css.mjs
-	const css = ".dMhp9G_root{box-sizing:border-box;height:100%;min-height:0;color:var(--dsw-alias-label-primary);flex-direction:column;flex:1;display:flex}.dMhp9G_screen{min-width:0;min-height:0;color:var(--dsw-alias-label-primary);font-family:var(--ds-font-family-code,monospace);background:0 0;flex:1;padding:8px;overflow:hidden}.dMhp9G_screen .dMhp9G_xterm{height:100%}.dMhp9G_screen .xterm .xterm-viewport{background:0 0}.dMhp9G_status{color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-primary));background:var(--dsw-alias-bg-layer-2);flex-wrap:wrap;align-items:center;gap:8px;padding:5px 12px;display:flex}.dMhp9G_noticeBlock{flex-direction:column;flex:1;justify-content:center;align-items:center;gap:16px;min-height:0;padding:24px;display:flex;overflow:auto}.dMhp9G_notice{text-align:center;overflow-wrap:anywhere;max-width:32ch;color:var(--dsw-alias-label-primary);margin:0;line-height:1.6}.dMhp9G_error{overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);margin:0;padding:10px 12px}.dMhp9G_action{border:.5px solid var(--dsw-alias-border-l4);cursor:pointer;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);border-radius:6px;flex:none;padding:3px 10px}.dMhp9G_action:hover{background:var(--dsw-alias-bg-layer-2)}";
+	// \0dsh-css:E:\DSH\插件开发\DSH-better-sidebar\src\client\terminal.module.css.mjs
+	const css = ".uNgKfa_root{box-sizing:border-box;height:100%;min-height:0;color:var(--dsw-alias-label-primary);flex-direction:column;flex:1;display:flex}.uNgKfa_screen{min-width:0;min-height:0;color:var(--dsw-alias-label-primary);font-family:var(--ds-font-family-code,monospace);background:0 0;flex:1;padding:8px;overflow:hidden}.uNgKfa_screen .uNgKfa_xterm{height:100%}.uNgKfa_screen .xterm .xterm-viewport{background:0 0}.uNgKfa_status{color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-primary));background:var(--dsw-alias-bg-layer-2);flex-wrap:wrap;align-items:center;gap:8px;padding:5px 12px;display:flex}.uNgKfa_noticeBlock{flex-direction:column;flex:1;justify-content:center;align-items:center;gap:16px;min-height:0;padding:24px;display:flex;overflow:auto}.uNgKfa_notice{text-align:center;overflow-wrap:anywhere;max-width:32ch;color:var(--dsw-alias-label-primary);margin:0;line-height:1.6}.uNgKfa_error{overflow-wrap:anywhere;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);margin:0;padding:10px 12px}.uNgKfa_action{border:.5px solid var(--dsw-alias-border-l4);cursor:pointer;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);border-radius:6px;flex:none;padding:3px 10px}.uNgKfa_action:hover{background:var(--dsw-alias-bg-layer-2)}.uNgKfa_shellBar{color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-primary));background:var(--dsw-alias-bg-layer-2);flex:none;align-items:center;gap:8px;padding:5px 12px;display:flex}.uNgKfa_shellLabel{flex:none;font-size:12px}.uNgKfa_shellSelect{border:.5px solid var(--dsw-alias-border-l4);text-overflow:ellipsis;min-width:0;max-width:420px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);font-family:var(--ds-font-family-code,monospace);border-radius:6px;flex:0 auto;padding:2px 8px;font-size:12px;overflow:hidden}";
 	const tagId = "dsh-better-sidebar/terminal.module.css";
 	if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=" + JSON.stringify(tagId) + "]") === null) {
 		const tag = document.createElement("style");
@@ -14705,14 +14750,17 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		document.head.appendChild(tag);
 	}
 	var terminal_module_css_default = {
-		"screen": "dMhp9G_screen",
-		"xterm": "dMhp9G_xterm",
-		"notice": "dMhp9G_notice",
-		"root": "dMhp9G_root",
-		"status": "dMhp9G_status",
-		"error": "dMhp9G_error",
-		"action": "dMhp9G_action",
-		"noticeBlock": "dMhp9G_noticeBlock"
+		"notice": "uNgKfa_notice",
+		"noticeBlock": "uNgKfa_noticeBlock",
+		"screen": "uNgKfa_screen",
+		"xterm": "uNgKfa_xterm",
+		"shellBar": "uNgKfa_shellBar",
+		"status": "uNgKfa_status",
+		"error": "uNgKfa_error",
+		"shellLabel": "uNgKfa_shellLabel",
+		"shellSelect": "uNgKfa_shellSelect",
+		"action": "uNgKfa_action",
+		"root": "uNgKfa_root"
 	};
 	// src/client/TerminalView.tsx
 	/**
@@ -14766,19 +14814,71 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 		const sessionId = scope.sessionId;
 		const service = (0, react.useMemo)(() => webTerminals(ctx), [ctx]);
 		const contentId = bottomTerminalContentId(terminalRunOf(tab), terminalInstanceOf(tab));
-		const model = (0, react.useMemo)(() => service?.view(sessionId, contentId, contentId), [
+		const shellPath = shellOf(tab);
+		const model = (0, react.useMemo)(() => service?.view(sessionId, contentId, contentId, void 0, shellPath), [
 			service,
 			sessionId,
-			contentId
+			contentId,
+			shellPath
 		]);
 		const state = (0, react.useSyncExternalStore)((0, react.useMemo)(() => (callback) => model?.state.subscribe(callback) ?? (() => {}), [model]), (0, react.useCallback)(() => model?.state.getSnapshot(), [model]));
 		const scheme = (0, react.useSyncExternalStore)(subscribeColorScheme, isDarkScheme);
+		const catalog = useShellCatalog(service, sessionId);
+		const shells = catalog?.shells ?? [];
+		const remoteWorkspace = /(^|[\\/])remote-workspaces([\\/]|$)/i.test(String((scope && scope.cwd) || ""));
+		const remoteShell = remoteWorkspace
+			? shells.find((shell) => shell.name === "remote ssh" || /(^|[\\/])remote ssh(?:\.cmd)?$/i.test(String(shell.path || "")))
+			: void 0;
+		const [picked, setPicked] = usePickedShell(shellPath, catalog, remoteShell);
 		(0, react.useEffect)(() => {
 			if (model === void 0) return;
 			return model.mount();
 		}, [model]);
 		const newTerminal = (0, react.useCallback)(() => {
 			ctx.get("betterSidebar")?.updateTab(tab.id, { meta: nextTerminalMeta(tab) }, sessionId);
+		}, [
+			ctx,
+			tab,
+			sessionId
+		]);
+		/** Mint a replacement that starts with the shell picked in the bar. */
+		const mintWithShell = (0, react.useCallback)(() => {
+			closeBottomTerminal(ctx, tab, sessionId);
+			ctx.get("betterSidebar")?.updateTab(tab.id, { meta: nextTerminalMeta(tab, picked ?? shellPath ?? "") }, sessionId);
+		}, [
+			ctx,
+			tab,
+			sessionId,
+			picked,
+			shellPath
+		]);
+		/** Persist a picker selection (host-side memory + the tab's own meta). */
+		const chooseShell = (0, react.useCallback)((path) => {
+			setPicked(path);
+			service?.selectShell?.(path);
+			ctx.get("betterSidebar")?.updateTab(tab.id, { meta: nextTerminalMeta(tab, path) }, sessionId);
+		}, [
+			ctx,
+			service,
+			tab,
+			sessionId
+		]);
+		const remoteMintRef = (0, react.useRef)(false);
+		(0, react.useEffect)(() => {
+			if (!remoteShell || shellPath || remoteMintRef.current) return;
+			remoteMintRef.current = true;
+			closeBottomTerminal(ctx, tab, sessionId);
+			ctx.get("betterSidebar")?.updateTab(tab.id, { meta: nextTerminalMeta(tab, remoteShell.path) }, sessionId);
+		}, [
+			remoteShell,
+			shellPath,
+			ctx,
+			tab,
+			sessionId
+		]);
+		const canSplit = (ctx.get("betterSidebar")?.features ?? []).includes("splitTab");
+		const splitRight = (0, react.useCallback)(() => {
+			ctx.get("betterSidebar")?.splitTabRight(tab.id, { sessionId });
 		}, [
 			ctx,
 			tab,
@@ -14816,6 +14916,38 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 						children: t("terminalRetry")
 					})]
 				}),
+				(shells.length > 1 || canSplit) && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+					className: terminal_module_css_default.shellBar,
+					children: [shells.length > 1 && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+							className: terminal_module_css_default.shellLabel,
+							children: t("terminalShell")
+						}),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("select", {
+							className: terminal_module_css_default.shellSelect,
+							value: picked ?? shells[0]?.path ?? "",
+							onChange: (event) => chooseShell(event.target.value),
+							"aria-label": t("terminalShell"),
+							children: shells.map((shell) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("option", {
+								value: shell.path,
+								children: shell.name
+							}, shell.path))
+						}),
+						/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: terminal_module_css_default.action,
+							title: t("terminalShellNew"),
+							onClick: mintWithShell,
+							children: t("terminalNew")
+						})
+					] }), canSplit && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: terminal_module_css_default.action,
+						title: t("terminalSplitRight"),
+						onClick: splitRight,
+						children: t("terminalSplitRight")
+					})]
+				}),
 				(missing || ended) && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 					className: terminal_module_css_default.noticeBlock,
 					children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
@@ -14847,6 +14979,46 @@ globalThis.__dshChunks__["terminal"] = (require) => {
 				})
 			]
 		});
+	}
+	/**
+	* The host's shell catalog, probed once per mount. A host without the
+	* catalog (or without `launchShells`) reads as `undefined`: the default
+	* shell is the only choice and the picker never renders.
+	*/
+	function useShellCatalog(service, sessionId) {
+		const [catalog, setCatalog] = (0, react.useState)(void 0);
+		(0, react.useEffect)(() => {
+			if (service?.launchShells === void 0) return;
+			const controller = new AbortController();
+			let alive = true;
+			service.launchShells(sessionId, controller.signal).then((entry) => {
+				if (alive) setCatalog(entry);
+			}).catch(() => {});
+			return () => {
+				alive = false;
+				controller.abort();
+			};
+		}, [service, sessionId]);
+		return catalog;
+	}
+	/**
+	* The shell the picker shows: the tab's persisted choice wins, then the
+	* host's remembered selection. `undefined` until one of them answers —
+	* the bar renders with the first listed shell as a fallback afterwards.
+	*/
+	function usePickedShell(shellPath, catalog, preferred) {
+		const [picked, setPicked] = (0, react.useState)(void 0);
+		(0, react.useEffect)(() => {
+			if (picked !== void 0) return;
+			const source = shellPath ?? preferred?.path ?? catalog?.selectedShell;
+			if (source !== void 0) setPicked(source);
+		}, [
+			shellPath,
+			catalog,
+			preferred,
+			picked
+		]);
+		return [picked, setPicked];
 	}
 	/** The one-line status for a view whose screen is not worth showing yet. */
 	function statusOf(state) {

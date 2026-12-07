@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.11 — 2026-12-08
+
+- **底部终端（dsh-better-sidebar 0.32.1）**：远程工作区的底部「终端」自动选择宿主终端里的 `remote ssh` shell；
+  - 通过会话 cwd 是否位于 `remote-workspaces` 镜像识别远程工作区；
+  - 本地工作区仍回退本地 shell；用户手动选择或已持久化的 shell 优先；
+- modules.json / README / CHANGELOG 同步。
+
 ## 0.9.10 — 2026-12-08
 
 - **远程工作区（dsh-remote 1.6.9）**：

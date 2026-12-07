@@ -55,7 +55,7 @@
       "id": "better-sidebar",
       "row": "better-sidebar",
       "package": "dsh-better-sidebar",
-      "version": "0.32.0",
+      "version": "0.32.1",
       "directory": "plugins/dsh-better-sidebar",
       "title": {
         "zh": "右侧栏",
@@ -71,8 +71,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。",
-        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs."
+        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。",
+        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved."
       }
     },
     {
