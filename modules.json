@@ -79,7 +79,7 @@
       "id": "remote",
       "row": "dsh-remote",
       "package": "dsh-remote",
-      "version": "1.2.2",
+      "version": "1.6.8",
       "directory": "plugins/dsh-remote",
       "title": {
         "zh": "远程工作区",
@@ -106,8 +106,8 @@
         }
       ],
       "notes": {
-        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。",
-        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes."
+        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。",
+        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over."
       }
     },
     {

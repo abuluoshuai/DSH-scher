@@ -4,7 +4,7 @@
 // piped through the SSH channel to <targetHost>:<targetPort> on the remote.
 // Reverse forward: ask the remote to listen on 127.0.0.1:<listenPort> and pipe
 // incoming connections back to <targetHost>:<targetPort> on the LOCAL side
-// (ssh2 `forwardIn` + the client `tcpip` event; requires AllowTcpForwarding on
+// (ssh2 `forwardIn` + the client `tcp connection` event; requires AllowTcpForwarding on
 // the remote sshd).
 //
 // Definitions persist in forwards.json; forwards become active only while the
@@ -31,7 +31,7 @@ export class ForwardManager {
     this.file = file || null
     this.defs = this._load()
     this._migrateLegacy()
-    this.servers = new Map() // id → { server | remoteListen, sockets:Set, client }
+    this.servers = new Map() // id → active local or reverse entry
     this.starting = new Map() // id → in-flight start promise (see start())
     /** id → attempt counter; bumping it invalidates a late start result. */
     this.startGeneration = new Map()
@@ -111,6 +111,10 @@ export class ForwardManager {
     this.client = client
     this.connectedMachineId = mid
     this.onTcpip = (info, accept, reject) => this._handleTcpip(info, accept, reject)
+    // ssh2 emits 'tcp connection' for forwarded-tcpip channels. Some very old
+    // releases used 'tcpip'; listen to both so neither name leaves the remote
+    // listener open with every incoming connection hanging.
+    client.on('tcp connection', this.onTcpip)
     client.on('tcpip', this.onTcpip)
     // A socket can die WITHOUT the pool calling detach() first (network drop,
     // keepalive timeout): drop the dead handle so the next start() attaches the
@@ -159,7 +163,10 @@ export class ForwardManager {
     this.stopAll()
     this.connGeneration += 1
     if (this.client) {
-      if (this.onTcpip) this.client.removeListener('tcpip', this.onTcpip)
+      if (this.onTcpip) {
+        this.client.removeListener('tcp connection', this.onTcpip)
+        this.client.removeListener('tcpip', this.onTcpip)
+      }
       if (this.onClose) this.client.removeListener('close', this.onClose)
     }
     this.client = null
@@ -207,22 +214,34 @@ export class ForwardManager {
   }
 
   /**
-   * Patch an existing definition's mutable fields and persist it. Today that is
-   * just `autoStart` (the 自动重连 checkbox in the list). It does NOT start or
-   * stop the tunnel: the flag only decides whether a RUNNING forward is
-   * restored after its machine's connection drops.
+   * Patch an existing definition's mutable fields and persist it.
+   *
+   * Two callers share this: the row's 自动重连 checkbox patches only
+   * `autoStart`; the edit form sends the whole definition (direction, ports,
+   * target host, owning machine). Fields that are absent stay untouched — the
+   * route validates them first, so a typo never reaches this merge.
+   *
+   * It does NOT start or stop the tunnel. Changing a BIND of a running forward
+   * is refused by the route (the live socket would keep the old bind); toggling
+   * `autoStart` on a running forward is fine.
    *
    * @param {string} id
-   * @param {{autoStart?: boolean}} patch
+   * @param {{autoStart?: boolean, direction?: 'local'|'reverse', listenPort?: number,
+   *          targetHost?: string, targetPort?: number, machineId?: string|null}} patch
    * @returns {object|null} the updated definition, or null when the id is unknown.
    */
-  update(id, { autoStart } = {}) {
+  update(id, { autoStart, direction, listenPort, targetHost, targetPort, machineId } = {}) {
     const d = this.defs.find((x) => x.id === id)
     if (!d) return null
     if (typeof autoStart === 'boolean') {
       d.autoStart = autoStart
       delete d.needsReconsent
     }
+    if (direction === 'local' || direction === 'reverse') d.direction = direction
+    if (Number.isInteger(listenPort)) d.listenPort = listenPort
+    if (typeof targetHost === 'string' && targetHost) d.targetHost = targetHost
+    if (Number.isInteger(targetPort)) d.targetPort = targetPort
+    if (machineId !== undefined) d.machineId = machineId || null
     this._save()
     return d
   }
@@ -354,6 +373,12 @@ export class ForwardManager {
 
   _startLocal(d, client) {
     return new Promise((resolve, reject) => {
+      // Ownership set for THIS attempt, created before the first accept so the
+      // connection handler can claim a socket the moment it arrives. The
+      // resolved entry carries exactly this set, so Stop tears down the sockets
+      // this attempt accepted — never a newer attempt's (each attempt gets its
+      // own entry and set).
+      const sockets = new Set()
       const server = this.net.createServer((socket) => {
         // ssh2's forwardOut reports a dead connection by THROWING
         // (`if (!this._sock || !isWritable(this._sock)) throw new Error('Not
@@ -364,22 +389,53 @@ export class ForwardManager {
         // user-defined local forward. `attach()` does register a `close`
         // listener that calls stopAll(), but a request can arrive in the window
         // between the connection dying and that event.
-        forwardOutChannel(client, { dstHost: d.targetHost, dstPort: d.targetPort }).then((channel) => {
+        //
+        // The issue #54 line has a SECOND window here, same fatal destination:
+        // a live forwardOut resolves on a later turn (the SSH round-trip), and
+        // this handler used to wire the socket's 'error' listener only in the
+        // .then(). A client that reset in between emitted 'error' with no
+        // listener — an uncaught exception from TCP.onconnection, identical in
+        // effect to the throw above. Wire the socket the moment it is accepted,
+        // before forwardOut is called; `kill` stays idempotent so the late
+        // channel wiring can neither double-register nor resurrect a dead pair.
+        //
+        // Ownership follows the same accept-time principle: the socket joins
+        // the entry's set here and `kill` removes it when the pair dies, so the
+        // set holds exactly the live sockets of this attempt. Clearing ownership
+        // BEFORE destroying keeps Stop and the socket's own 'close' from
+        // destroying it twice.
+        sockets.add(socket)
+        let dead = false
+        let channel = null
+        const kill = () => {
+          const owned = sockets.delete(socket)
+          dead = true
+          if (owned) {
+            try { socket.destroy() } catch { /* already gone */ }
+          }
+          try { if (channel) channel.close() } catch { /* already closed */ }
+        }
+        socket.on('error', kill)
+        socket.on('close', kill)
+        forwardOutChannel(client, { dstHost: d.targetHost, dstPort: d.targetPort }).then((ch) => {
+          // The round-trip can land after the client already reset: close the
+          // fresh channel rather than pipe it into a destroyed socket, or every
+          // mid-window reset leaks one remote channel. A socket Stop already
+          // untracked is dead for the same reason.
+          channel = ch || null
+          if (dead || !sockets.has(socket)) { kill(); return }
           socket.pipe(channel)
           channel.pipe(socket)
-          const kill = () => { try { socket.destroy() } catch {}; try { channel.close() } catch {} }
-          socket.on('error', kill)
           channel.on('error', kill)
-          socket.on('close', kill)
           channel.on('close', kill)
         }).catch(() => {
           // A dead tunnel is a UI state, not a reason to exit.
-          try { socket.destroy() } catch { /* already gone */ }
+          kill()
         })
       })
       server.on('error', (e) => reject(new Error(`本地转发 ${d.listenPort} 启动失败: ${e.message}`)))
       server.listen(d.listenPort, '127.0.0.1', () => {
-        resolve({ kind: 'local', server, sockets: new Set(), client })
+        resolve({ kind: 'local', server, sockets, client })
       })
     })
   }
@@ -416,9 +472,15 @@ export class ForwardManager {
       if (typeof client.forwardIn !== 'function') {
         return reject(new Error('此 ssh2 版本不支持反向转发 (forwardIn)'))
       }
-      client.forwardIn('127.0.0.1', d.listenPort, (err) => {
-        if (err) return reject(new Error(`远端监听 ${d.listenPort} 失败: ${(err && err.message) || err}`))
-        resolve({ kind: 'reverse', sockets: new Set(), client })
+      // Capture the bind port BEFORE forwardIn runs: the update route refuses
+      // bind changes only for registered forwards, so the definition can be
+      // EDITED while the bind is still in flight. The entry must carry the
+      // port this attempt actually bound — dispatch and teardown must never
+      // re-read the (possibly mutated) definition for it.
+      const listenPort = Number(d.listenPort)
+      client.forwardIn('127.0.0.1', listenPort, (err) => {
+        if (err) return reject(new Error(`远端监听 ${listenPort} 失败: ${(err && err.message) || err}`))
+        resolve({ kind: 'reverse', connections: new Set(), client, listenPort })
       })
     })
   }
@@ -426,22 +488,23 @@ export class ForwardManager {
   _handleTcpip(info, accept, reject) {
     // Only the ssh2 backend reaches here: `ssh -R` handles the remote listener
     // and its targets entirely inside the CLI, so a 'reverse-cli' entry never
-    // produces a 'tcpip' event.
+    // produces a 'tcp connection' event.
     for (const entry of this.servers.values()) {
-      if (entry.kind === 'reverse' && Number(info.destPort) === Number(this._defFor(entry).listenPort)) {
+      if (entry.kind === 'reverse' && Number(info.destPort) === this._reversePort(entry)) {
         const channel = accept()
         const socket = this.net.connect({ host: this._defFor(entry).targetHost, port: this._defFor(entry).targetPort })
-        socket.pipe(channel)
-        channel.pipe(socket)
-        entry.sockets.add(socket)
-        const kill = () => {
+        const close = () => {
+          if (!entry.connections.delete(close)) return
           try { socket.destroy() } catch {}
           try { channel.close() } catch {}
-          entry.sockets.delete(socket)
         }
-        socket.on('error', kill)
-        channel.on('error', kill)
-        socket.on('close', kill)
+        entry.connections.add(close)
+        socket.on('error', close)
+        channel.on('error', close)
+        socket.once('close', close)
+        channel.once('close', close)
+        socket.pipe(channel)
+        channel.pipe(socket)
         return
       }
     }
@@ -453,6 +516,18 @@ export class ForwardManager {
       if (this.servers.has(d.id) && this.servers.get(d.id) === entry) return d
     }
     return { listenPort: 0, targetHost: '127.0.0.1', targetPort: 0 }
+  }
+
+  /**
+   * The remote port a reverse entry actually bound. The entry records it at
+   * bind time because the definition can be EDITED while the bind is in
+   * flight (the route's bind-change refusal only sees registered forwards);
+   * dispatch and unforwardIn must follow the live listener, not the mutated
+   * row. Entries from before the port was recorded keep reading the
+   * definition.
+   */
+  _reversePort(entry) {
+    return entry.listenPort !== undefined ? Number(entry.listenPort) : Number(this._defFor(entry).listenPort)
   }
 
   /**
@@ -484,18 +559,27 @@ export class ForwardManager {
     try {
       if (entry.kind === 'local') {
         entry.server.close()
-        for (const s of entry.sockets) { try { s.destroy() } catch {} }
+        // Take ownership away BEFORE destroying: a socket's own close handler
+        // (kill) removes it from the set, so tearing the set down first makes
+        // the two paths mutually exclusive and idempotent instead of destroying
+        // a socket twice. A socket that already closed is not in the set.
+        const owned = [...entry.sockets]
+        entry.sockets.clear()
+        for (const socket of owned) { try { socket.destroy() } catch {} }
       } else if (entry.kind === 'reverse-cli') {
         // The `ssh -R` child IS the tunnel: killing it closes the remote listener.
         if (entry.handle && typeof entry.handle.close === 'function') entry.handle.close()
-      } else if (entry.client && typeof entry.client.unforwardIn === 'function') {
+      } else if (entry.kind === 'reverse') {
         const current = this.servers.get(d.id)
+        // Stop accepting connections before closing the established pairs.
+        if (current === entry) this.servers.delete(d.id)
+        for (const close of entry.connections) close()
         // ssh2 unforwardIn is keyed by client + port, NOT by our entry. If a
         // newer attempt already owns that same remote listener on this client,
         // a stale attempt must not close it. Normal Stop sees current===entry
         // and still unforwards; with no replacement, stale cleanup can proceed.
         if (!current || current === entry || current.client !== entry.client) {
-          entry.client.unforwardIn('127.0.0.1', d.listenPort, () => {})
+          entry.client?.unforwardIn?.('127.0.0.1', this._reversePort(entry), () => {})
         }
       }
     } catch {}

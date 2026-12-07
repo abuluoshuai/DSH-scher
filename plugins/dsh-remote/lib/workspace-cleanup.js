@@ -9,15 +9,15 @@
 //   2. Session logs live at `$DSH_HOME/sessions/<project-key(cwd)>/<encoded id>`
 //      (the layout of `@deepseek-ai/dsh-session-persistence-jsonl`). The key and
 //      segment encoders below mirror that package's `projectKey()` /
-//      `encodeSegment()` so this module can find the directories DSH itself
-//      writes. They are pure and covered by tests; if DSH ever changes the
-//      layout, those tests name the drift instead of silently deleting nothing.
+//      `encodeSegment()`. A project key is a lossy index. The stored cwd
+//      must resolve to the physical mirror or a directory within it.
 //
 // Deletion is intentionally synchronous: the caller runs it from a maintenance
 // action (not a hot path), and it must finish before the UI reports success.
 
 import { existsSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { readStoredSessionCwd } from './binding.js'
 
 /** Name of the per-mirror binding file (`ensureMirror()` writes it). */
 export const MIRROR_META_FILE = '.dsh-remote-meta.json'
@@ -100,7 +100,27 @@ export function projectKey(cwd) {
 export function isUnder(root, target) {
   if (!root || !target) return false
   const rel = path.relative(path.resolve(String(root)), path.resolve(String(target)))
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+  return rel !== '' && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel)
+}
+
+function realDirectory(dir) {
+  if (typeof dir !== 'string' || !path.isAbsolute(dir)) return ''
+  try {
+    const real = realpathSync(dir)
+    return statSync(real, { throwIfNoEntry: false })?.isDirectory() ? real : ''
+  } catch {
+    return ''
+  }
+}
+
+function containsCwd(mirror, cwd) {
+  return Boolean(cwd) && (path.relative(mirror, cwd) === '' || isUnder(mirror, cwd))
+}
+
+/** Whether a cwd is the physical mirror itself or a directory within it. */
+export function isWorkspaceSessionCwd(mirror, cwd) {
+  const realMirror = realDirectory(mirror)
+  return Boolean(realMirror) && containsCwd(realMirror, realDirectory(cwd))
 }
 
 /** Parse a mirror's `.dsh-remote-meta.json`; undefined when absent/unusable.
@@ -232,50 +252,107 @@ export function sessionsDirFor(sessionsRoot, cwd) {
   return path.join(String(sessionsRoot), projectKey(String(cwd)))
 }
 
-/** Session directories DSH keeps for one project cwd.
+function directoriesUnder(dir) {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+  } catch {
+    return []
+  }
+}
+
+function storedSessionRealCwd(dir, id) {
+  if (realDirectory(dir) !== dir) return ''
+  return realDirectory(readStoredSessionCwd(dir, id))
+}
+
+/**
+ * One session's header facts, cached for the life of the process.
  *
- * @param {object} input
- * @param {string} input.sessionsRoot - `$DSH_HOME/sessions`.
- * @param {string} input.cwd - the mirror directory recorded as the session cwd.
- * @returns {Array<{id: string, name: string, dir: string, modifiedAt: number}>}
+ * The session log's FIRST line is written once, when the session is created
+ * (a resumed session gets its own directory, UUID-named and never reused), so
+ * `{ id, cwd }` cannot change for a given directory. Caching it turns the
+ * repeated index builds (the workspaces page polls; deleteWorkspace runs the
+ * same scan) from "open + decompress + parse every session log" into
+ * readdir + stat, which is what the scan was actually paying for on Windows
+ * (~1.3 ms per session for 460 sessions, measured).
+ *
+ * `modifiedAt` is deliberately NOT cached: a directory's mtime changes when
+ * its log rotates, and the UI shows it as last activity.
  */
-export function listSessionDirs({ sessionsRoot, cwd, cwds = [] } = {}) {
-  const out = []
-  if (!sessionsRoot || !cwd || !existsSync(sessionsRoot)) return out
-  // DSH stores the cwd as the session header saw it. When `$DSH_HOME` itself
-  // is behind a symlink, realpath() and the header path differ, so accept both
-  // spellings (the caller passes the alias it was given) and dedupe by dir.
-  const candidates = []
-  for (const candidate of [cwd, ...(Array.isArray(cwds) ? cwds : [])]) {
-    const value = String(candidate || '')
-    if (!value) continue
-    try {
-      const dir = sessionsDirFor(sessionsRoot, value)
-      if (!candidates.includes(dir)) candidates.push(dir)
-    } catch { /* unencodable candidate */ }
+const sessionHeaderCache = new Map()
+const SESSION_HEADER_CACHE_MAX = 20000
+
+/**
+ * @param {string} dir - a session directory the caller already knows is REAL
+ *   (built from a readdir dirent under a realpath'd root), so the symlink
+ *   check `storedSessionRealCwd` repeats is not needed on this path.
+ * @returns {{ id: string, cwd: string }} the header facts for one session dir.
+ */
+function cachedSessionHeader(dir, name) {
+  let header = sessionHeaderCache.get(dir)
+  if (header) return header
+  const id = decodeSegment(name)
+  header = { id, cwd: readStoredSessionCwd(dir, id) }
+  // Do NOT cache a miss: a session directory can be created before its first
+  // log line is durable. Caching that empty result would hide the session
+  // forever after the header lands. Successful headers are immutable and safe
+  // to cache; a miss simply gets retried on the next scan.
+  if (header.cwd) {
+    if (sessionHeaderCache.size >= SESSION_HEADER_CACHE_MAX) sessionHeaderCache.clear()
+    sessionHeaderCache.set(dir, header)
   }
-  const seen = new Set()
-  for (const projectDir of candidates) {
-    if (!existsSync(projectDir)) continue
-    let children = []
-    try {
-      children = readdirSync(projectDir, { withFileTypes: true })
-    } catch {
-      continue
-    }
-    for (const child of children) {
-      if (!child.isDirectory()) continue
-      const dir = path.join(projectDir, child.name)
-      if (seen.has(dir)) continue
-      seen.add(dir)
+  return header
+}
+
+/** Gather history for the requested mirrors in one pass over the session store. */
+export function listWorkspaceSessionDirs({ sessionsRoot, cwds = [] } = {}) {
+  const groups = new Map(cwds.map((cwd) => [cwd, []]))
+  // One realpath per distinct spelling: the same mirror is usually passed by
+  // several callers, and realpathSync is the expensive call on Windows.
+  const realPaths = new Map()
+  const realOf = (p) => {
+    if (!p) return ''
+    if (!realPaths.has(p)) realPaths.set(p, realDirectory(p))
+    return realPaths.get(p)
+  }
+  const mirrors = [...groups].flatMap(([cwd, sessions]) => {
+    const real = realOf(cwd)
+    return real ? [{ real, sessions }] : []
+  })
+  const root = realOf(sessionsRoot)
+  if (!root || !mirrors.length) return groups
+
+  // Descendant sessions have their own buckets. A cwd can also be written
+  // through an alias, so verify each candidate using its log header.
+  //
+  // `directoriesUnder` only yields REAL directories (a symlink is not
+  // `isDirectory()` in a readdir dirent), and the root is already its own
+  // realpath, so a session directory built from these names needs no second
+  // realpath check here — the header read below keeps its own.
+  for (const project of directoriesUnder(root)) {
+    const projectDir = path.join(root, project)
+    for (const name of directoriesUnder(projectDir)) {
+      const dir = path.join(projectDir, name)
+      const { id, cwd } = cachedSessionHeader(dir, name)
+      if (!cwd) continue
+      // Session cwds repeat (one mirror, its subdirectories): resolve each
+      // distinct spelling once per call instead of once per session.
+      const realCwd = realOf(cwd)
+      const owners = mirrors.filter(({ real }) => containsCwd(real, realCwd))
+      if (!owners.length) continue
       let modifiedAt = 0
-      try {
-        modifiedAt = statSync(dir).mtimeMs || 0
-      } catch { /* keep 0 */ }
-      out.push({ id: decodeSegment(child.name), name: child.name, dir, modifiedAt })
+      try { modifiedAt = statSync(dir).mtimeMs || 0 } catch { /* keep 0 */ }
+      for (const { sessions } of owners) sessions.push({ id, name, dir, modifiedAt })
     }
   }
-  return out
+  return groups
+}
+
+/** Session directories whose recorded cwd belongs to the given mirror. */
+export function listSessionDirs({ sessionsRoot, cwd } = {}) {
+  return listWorkspaceSessionDirs({ sessionsRoot, cwds: [cwd] }).get(cwd)
 }
 
 /** Delete one mirror tree, refusing anything that is not a validated mirror.
@@ -291,7 +368,7 @@ export function deleteMirrorTree({ mirrorRoot, localMirror } = {}) {
   return true
 }
 
-/** Delete every session directory of one project cwd.
+/** Delete the verified session directories of one mirror.
  *
  * `isLive(sessionId, dir)` is consulted per session; live ones are skipped and
  * reported so the caller can tell the person to stop them first. With
@@ -299,38 +376,41 @@ export function deleteMirrorTree({ mirrorRoot, localMirror } = {}) {
  *
  * @param {object} input
  * @param {string} input.sessionsRoot - `$DSH_HOME/sessions`.
- * @param {string} input.cwd - project cwd (the local mirror).
+ * @param {string} input.cwd - the local mirror directory.
  * @param {(id: string, dir: string) => boolean|Promise<boolean>} [input.isLive]
  * @param {boolean} [input.force]
  * @returns {Promise<{removed: string[], skippedLive: string[]}>}
  */
-export async function deleteSessionsFor({ sessionsRoot, cwd, cwds = [], isLive, force = false } = {}) {
+export async function deleteSessionsFor({ sessionsRoot, cwd, isLive, force = false } = {}) {
   const removed = []
   const skippedLive = []
-  for (const session of listSessionDirs({ sessionsRoot, cwd, cwds })) {
-    let live = false
+  const emptiedProjects = new Set()
+  const mirror = realDirectory(cwd)
+  if (!mirror) return { removed, skippedLive }
+  for (const session of listSessionDirs({ sessionsRoot, cwd: mirror })) {
+    const ownsSession = () => containsCwd(mirror, storedSessionRealCwd(session.dir, session.id))
+    if (!ownsSession()) continue
     if (!force && typeof isLive === 'function') {
+      let live = false
       try {
         live = await isLive(session.id, session.dir) === true
-      } catch {
-        live = false
+      } catch { /* the liveness probe is best-effort */ }
+      if (live) {
+        skippedLive.push(session.id)
+        continue
       }
-    }
-    if (live) {
-      skippedLive.push(session.id)
-      continue
+      // The session directory or header may have changed during the probe.
+      if (!ownsSession()) continue
     }
     try {
       rmSync(session.dir, { recursive: true, force: true })
       removed.push(session.id)
+      emptiedProjects.add(path.dirname(session.dir))
     } catch { /* unreadable dir: leave it and let the caller report fewer removals */ }
   }
-  // Leave no empty history group behind when the last session is gone; a
-  // non-empty dir (live session, unreadable sibling) makes rmdir a no-op.
-  for (const candidate of [cwd, ...(Array.isArray(cwds) ? cwds : [])]) {
-    if (!candidate) continue
+  for (const project of emptiedProjects) {
     try {
-      rmdirSync(sessionsDirFor(sessionsRoot, candidate))
+      if (realDirectory(project) === project) rmdirSync(project)
     } catch { /* still holds something */ }
   }
   return { removed, skippedLive }

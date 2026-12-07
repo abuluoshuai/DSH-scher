@@ -90,6 +90,22 @@ const DEAD_MARKER = '__DSH_REMOTE_DIED__'
 export const TAIL_MARKER = '__DSH_TAIL__'
 /** Marker carrying the remote PID so the session can stop its own process. */
 export const PID_MARKER = '__DSH_PID__='
+/**
+ * Stop-report markers: the stop command prints at most one of these so close()
+ * can tell the route what the kill actually PROVED. Reporting only the REQUEST
+ * used to turn three no-kill shapes into `stoppedRemote: true` — the same
+ * dishonest-reporting class fixed for recursive remove (#271/#272):
+ *   · FAILED — the signal was delivered but the PID still exists afterwards;
+ *   · REFUSED — the argv no longer looks like our dsh, so nothing was signalled
+ *     (the never-kill-a-stranger guard, now visible instead of silent);
+ *   · UNVERIFIED — the remote has no /proc (e.g. macOS), so neither the
+ *     identity check nor the post-kill probe can run at all.
+ * No marker means the PID was observed gone — the only shape a stop may be
+ * reported from as verified.
+ */
+export const STOP_FAILED_MARKER = '__DSH_REMOTE_STOP_FAILED__'
+export const STOP_REFUSED_MARKER = '__DSH_REMOTE_STOP_REFUSED__'
+export const STOP_UNVERIFIED_MARKER = '__DSH_REMOTE_STOP_UNVERIFIED__'
 
 /**
  * Budget for the issue #125 discovery step. Asking "is one already running?"
@@ -247,20 +263,90 @@ export function explainLaunchFailure(output) {
  * exists and still looks like a `dsh` process, so a recycled PID belonging to an
  * unrelated program is not killed.
  *
+ * Beyond the kill, the command now REPORTS what it achieved, because "we asked
+ * for a stop" is not "the process is gone" (#271/#272 honest-reporting line).
+ * After the signal it probes `/proc/$P` — briefly retried, since a SIGTERM
+ * needs a scheduler turn before /proc shows the death — and echoes FAILED when
+ * the process survived; the refusal branch of the argv guard echoes REFUSED;
+ * and a remote without /proc at all (macOS), where the kill is never attempted,
+ * echoes UNVERIFIED instead of silence. The cleanup stays unconditional and
+ * the whole command still exits 0, so teardown cannot fail the caller — only
+ * what it PRINTS changed.
+ *
  * @param {number} pid - the PID reported by the launch.
  * @param {string} [logPath] - this session's log file, removed after the kill so
  *   repeated attaches do not accumulate files in the remote home.
- * @returns {string} a POSIX shell command (always exits 0, never throws).
+ * @returns {string} a single-line POSIX shell command (always exits 0, never
+ *   throws; prints a stop marker when the kill could not be proven).
  */
 export function buildStopCommand(pid, logPath = '') {
   const p = Number(pid) || 0
   const cleanup = logPath ? `; rm -f "$HOME/${logPath}" 2>/dev/null` : ''
   if (p < 1) return `true${cleanup}`
   return `P=${p}`
-    + `; if [ -d "/proc/$P" ]; then`
+    + `; if [ -d /proc ] && [ -d "/proc/$P" ]; then`
     + ` C=$(tr '\\0' ' ' < "/proc/$P/cmdline" 2>/dev/null);`
-    + ` case "$C" in *dsh*) kill -- -"$P" 2>/dev/null || kill "$P" 2>/dev/null;; esac;`
-    + ` fi${cleanup}; true`
+    + ` case "$C" in *dsh*)`
+    + ` kill -- -"$P" 2>/dev/null || kill "$P" 2>/dev/null;`
+    // Poll up to ~1s instead of the old `sleep 1` × 3 (which always cost at
+    // least a second and up to three on the close request): 10 × 0.1s where the
+    // shell's sleep accepts fractions (GNU/BSD/BusyBox), otherwise ONE 1s step
+    // — never longer than the old first retry, and never a busy loop (a failed
+    // `sleep 0.1` would otherwise let all 10 iterations run in a millisecond
+    // and report FAILED while SIGTERM was still being delivered).
+    + ` i=0; while [ -d "/proc/$P" ] && [ "$i" -lt 10 ]; do`
+    + ` if sleep 0.1 2>/dev/null; then :; else sleep 1; i=9; fi; i=$((i+1)); done;`
+    + ` [ -d "/proc/$P" ] && echo ${STOP_FAILED_MARKER};;`
+    + ` *) echo ${STOP_REFUSED_MARKER};; esac;`
+    + ` elif [ ! -d /proc ]; then echo ${STOP_UNVERIFIED_MARKER}; fi${cleanup}; true`
+}
+
+/**
+ * Classify what the stop command PROVED about the remote process.
+ *
+ * @param {object|string} output - the exec result (or a bare stdout string).
+ * @returns {'verified'|'failed'|'refused'|'unverified'} 'verified' is a
+ *   positive observation — the command ran to completion (exit 0) and the
+ *   post-kill probe found the PID gone. A result that never really ran
+ *   (non-zero or signalled exit, a bare string with no exit status, nothing at
+ *   all) is 'unverified': it proves nothing either way, and claiming a stop
+ *   from it is exactly the old defect.
+ */
+export function parseStopOutcome(output) {
+  const text = typeof output === 'string' ? output : String((output && output.stdout) || '')
+  if (text.includes(STOP_FAILED_MARKER)) return 'failed'
+  if (text.includes(STOP_REFUSED_MARKER)) return 'refused'
+  if (text.includes(STOP_UNVERIFIED_MARKER)) return 'unverified'
+  if (output && typeof output === 'object' && output.code === 0) return 'verified'
+  return 'unverified'
+}
+
+/**
+ * What the route may honestly claim about a stop, given close()'s outcome.
+ *
+ * Continues the #271/#272 honest-reporting line (recursive remove reports
+ * incompleteness instead of success): `stoppedRemote` is a fact the stop
+ * command verified, never a restatement of the request. The one legacy shape
+ * kept on purpose is the /proc-less remote (e.g. macOS), where the kill can be
+ * neither attempted nor disproved — there the old `true` survives so the wire
+ * shape stays compatible, but it is labelled unverified instead of silently
+ * passing as a verified stop.
+ *
+ * @param {'verified'|'unverified'|'failed'|'refused'|'error'|null} stopOutcome
+ *   what close() proved ('error': the stop command could not run at all).
+ * @returns {{stoppedRemote: boolean, note: string}} the response fields; the
+ *   note is '' exactly when the claim needs no qualification, so the wire
+ *   shape is unchanged for a verified stop.
+ */
+export function stopRemoteReport(stopOutcome) {
+  if (stopOutcome === 'verified') return { stoppedRemote: true, note: '' }
+  if (stopOutcome === 'unverified') {
+    return { stoppedRemote: true, note: 'remote stop unverified: the remote has no /proc, so the outcome is unknown' }
+  }
+  if (stopOutcome === 'failed') return { stoppedRemote: false, note: 'remote stop failed: the process is still running' }
+  if (stopOutcome === 'refused') return { stoppedRemote: false, note: 'remote stop refused: the pid no longer looks like our dsh' }
+  if (stopOutcome === 'error') return { stoppedRemote: false, note: 'remote stop failed: the stop command could not run' }
+  return { stoppedRemote: false, note: 'remote stop not confirmed: close() reported no stop outcome' }
 }
 
 /**
@@ -294,9 +380,11 @@ export class WebAttach {
     this.localPortMax = opts.localPortMax ?? 50
     /** Whether the pool's lifecycle hooks are ours to install. */
     this.trackPool = opts.trackPool !== false
-    /** Issue #125 discovery budgets (injectable so tests need not wait 8s). */
+    /** Issue #204: discover budgets (injectable so tests need not wait 8s). */
     this.discoverTimeoutMs = opts.discoverTimeoutMs ?? DISCOVER_TIMEOUT_MS
     this.probeTimeoutMs = opts.probeTimeoutMs ?? PROBE_TIMEOUT_MS
+    /** Issue #204: the reconnect backoff base (tests inject single-digit ms). */
+    this.reconnectBaseDelayMs = opts.reconnectBaseDelayMs ?? 1000
     /** @type {import('node:net').Server|null} */ this.server = null
     /** @type {Set<import('node:net').Socket>} */ this.sockets = new Set()
     /** @type {object|null} */ this.client = null
@@ -333,6 +421,10 @@ export class WebAttach {
     this.omittedNoOpen = false
     /** True while a reconnect-triggered re-resolve is in flight. */
     this._resolving = false
+    /** Issue #204: the reconnect-backoff loop's pending timer (null = idle). */
+    this._reconnectTimer = null
+    /** Issue #204: the current backoff delay (0 = fresh / reset). */
+    this._reconnectDelayMs = 0
     /** True once the borrowed connection has been lost (drives recovery). */
     this.connectionLost = false
     /** undefined = "not asked yet"; false = the remote process is provably gone. */
@@ -683,6 +775,9 @@ export class WebAttach {
    */
   _attach(client) {
     if (!client) return
+    // A client is (back) in hand: the issue #204 reconnect loop has done its
+    // job (or was never needed) — stop it and reset the backoff.
+    this._stopReconnectLoop()
     if (this.attachedClient && this.attachedClient !== client && this.onClientClose) {
       // A different client replaced the one we borrowed (pool reconnect). Stop
       // listening to the old one; its own 'close' has either fired already or
@@ -703,6 +798,40 @@ export class WebAttach {
     this.client = null
     this.connectionLost = true
     this.lastError = String(reason || 'ssh connection closed')
+    // Issue #204: without a driver the recovery machinery below never ran —
+    // the pool only reconnects when someone CALLS it, so an idle attach stayed
+    // a permanent dead end (listener up, every connection RST-ed) until the
+    // user manually disconnected.
+    this._scheduleReconnect()
+  }
+
+  /**
+   * Issue #204: dial the pool with a growing backoff until a client comes
+   * back. `pool.connect` memoizes an in-flight dial, so this loop and any
+   * other pool activity share one connection attempt; when one succeeds the
+   * pool fires onReady, whose hook re-attaches the client and kicks the
+   * (existing) re-resolve/restart of the remote `dsh web`. The loop stops on
+   * success, on close(), or when the pool goes away.
+   */
+  _scheduleReconnect() {
+    if (this.closed || !this.trackPool || !this.pool || typeof this.pool.connect !== 'function') return
+    if (this._reconnectTimer) return
+    const attempt = async () => {
+      this._reconnectTimer = null
+      if (this.closed || !this.pool || this.client) return
+      try { await this.pool.connect() } catch { /* link still down — back off and retry */ }
+      if (this.closed || !this.pool) return
+      if (this.client) { this._reconnectDelayMs = 0; return }
+      this._reconnectDelayMs = Math.min(this._reconnectDelayMs * 2 || this.reconnectBaseDelayMs, 30000)
+      this._reconnectTimer = setTimeout(attempt, this._reconnectDelayMs)
+    }
+    this._reconnectTimer = setTimeout(attempt, 0)
+  }
+
+  /** Stop the issue #204 reconnect loop (success, teardown, or pool change). */
+  _stopReconnectLoop() {
+    if (this._reconnectTimer) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null }
+    this._reconnectDelayMs = 0
   }
 
   /**
@@ -982,25 +1111,44 @@ export class WebAttach {
     // the whole host process (issue #54: every page refresh after the pooled
     // connection dropped took the session, the browser and the remote orphan
     // down with it). A dead tunnel is a UI state, not a reason to exit.
+    //
+    // That guard covers the window BEFORE ssh2 is called. The window AFTER it
+    // ends at the same fatal destination, and the issue #54 fix did not cover
+    // it: a LIVE forwardOut answers on a later turn (a real round-trip to the
+    // remote sshd), and the socket used to get its 'error' listener only INSIDE
+    // that callback. A client that reset in between (tab closed mid-request,
+    // TCP RST) emitted 'error' with no listener, which Node raises from
+    // TCP.onconnection as an uncaught exception — the same host-killing stack
+    // as the throw above, from a connection that was perfectly healthy. So the
+    // socket is tracked and wired the moment it is accepted, before ssh2 is
+    // touched, and `kill` is idempotent so the callback's later channel wiring
+    // can neither double-register nor resurrect a pair that already died.
+    this.sockets.add(socket)
+    let dead = false
+    let channel = null
+    const kill = () => {
+      dead = true
+      try { socket.destroy() } catch { /* already gone */ }
+      try { if (channel) channel.close() } catch { /* already closed */ }
+      this.sockets.delete(socket)
+    }
+    socket.on('error', kill)
+    socket.on('close', kill)
     try {
-      this.client.forwardOut('127.0.0.1', 0, '127.0.0.1', this.remotePort, (err, channel) => {
-        if (err) { try { socket.destroy() } catch { /* already gone */ } return }
-        this.sockets.add(socket)
-        socket.pipe(channel)
-        channel.pipe(socket)
-        const kill = () => {
-          try { socket.destroy() } catch { /* already gone */ }
-          try { channel.close() } catch { /* already closed */ }
-          this.sockets.delete(socket)
-        }
-        socket.on('error', kill)
-        channel.on('error', kill)
-        socket.on('close', kill)
-        channel.on('close', kill)
+      this.client.forwardOut('127.0.0.1', 0, '127.0.0.1', this.remotePort, (err, ch) => {
+        // The round-trip can land after the client already reset: close the
+        // fresh channel rather than pipe it into a destroyed socket, or every
+        // mid-window reset leaks one remote channel.
+        channel = ch || null
+        if (err || dead) { kill(); return }
+        socket.pipe(ch)
+        ch.pipe(socket)
+        ch.on('error', kill)
+        ch.on('close', kill)
       })
     } catch (err) {
       this._clientLost(String((err && err.message) || err))
-      try { socket.destroy() } catch { /* already gone */ }
+      kill()
     }
   }
 
@@ -1046,13 +1194,26 @@ export class WebAttach {
    * user may be using that DSH elsewhere, and silently killing a process we did
    * not start is worse than a leftover one. `stopRemote` opts in.
    *
+   * `stopRemote` used to be reported as a REQUEST: the caller answered
+   * `stoppedRemote: true` from the flag alone, while the command always exited
+   * 0, refused to signal non-dsh argvs, was skipped entirely on remotes without
+   * /proc, and an exec failure was swallowed — every shape read as success. The
+   * stop command now prints markers for what it PROVED, and this method returns
+   * the classification so the caller can claim only that (#271/#272
+   * honest-reporting line).
+   *
    * @param {object} [opts] - close options.
    * @param {boolean} [opts.stopRemote] - also terminate the remote process.
    * @param {(cmd: string) => Promise<unknown>} [opts.exec] - remote exec.
+   * @returns {Promise<{stopOutcome: 'verified'|'unverified'|'failed'|'refused'|'error'|null}>}
+   *   what the stop could prove; null when nothing was attempted (no
+   *   `stopRemote`, no exec, or no PID of ours to signal).
    */
   async close({ stopRemote = false, exec } = {}) {
     // Stop following the pool BEFORE any await: a reconnect landing mid-teardown
-    // must not re-arm the tunnel this call is in the middle of closing.
+    // must not re-arm the tunnel this call is in the middle of closing. The
+    // reconnect loop (issue #204) dies with the same stroke.
+    this._stopReconnectLoop()
     this._detachPool()
     if (this.attachedClient && this.onClientClose) {
       try { this.attachedClient.removeListener('close', this.onClientClose) } catch { /* already gone */ }
@@ -1069,13 +1230,21 @@ export class WebAttach {
     if (server) await new Promise((resolve) => server.close(() => resolve()))
     // Only a process we started has a recorded PID; an attach to the user's own
     // running instance must never signal anything.
+    let stopOutcome = null
     if (stopRemote && exec && this.remotePid) {
-      await Promise.resolve(execPosix(exec, buildStopCommand(this.remotePid, this.logPath))).catch(() => {})
+      try {
+        stopOutcome = parseStopOutcome(await execPosix(exec, buildStopCommand(this.remotePid, this.logPath)))
+      } catch {
+        // The transport failed, so the stop is UNPROVEN. The old
+        // .catch(() => {}) swallowed exactly this shape into a silent success.
+        stopOutcome = 'error'
+      }
     }
     this.client = null
     // The recorded PID and log path are FACTS about this session (the UI shows
     // them, and `stopRemote` addresses them), so they survive; `closed` is what
     // stops recovery work from being re-armed after teardown.
     this.closed = true
+    return { stopOutcome }
   }
 }

@@ -24,6 +24,7 @@ import { createHostKeyGuard } from './hostkey.js'
  * @param {(remotePath: string, host: string, user: string, port: number, extra?: object) => string} deps.ensureMirror
  * @param {(m: object) => string} deps.aliasOf
  * @param {() => object|null} deps.activeMachine
+ * @param {() => object} deps.activeMirrorOrigin
  * @param {(localDir: string) => void} deps.startAutoPush
  * @param {(body: object, res: object) => Promise<boolean>} deps.applyRequestedMachine - picker re-assertion (replies on mismatch).
  * @param {(localDir: string, remotePath: string, machine: object) => Promise<void>} deps.registerMirroredWorkspace
@@ -35,7 +36,7 @@ import { createHostKeyGuard } from './hostkey.js'
  * @param {() => string} deps.knownHostsFile
  * @returns {Array<object>} route descriptors for registerHttpTransports.
  */
-export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, config, pool, backendFor, status, isRemoteDir, persistWorkspace, ensureMirror, aliasOf, activeMachine, startAutoPush, applyRequestedMachine, registerMirroredWorkspace, localPickCapability, pickLocalNative, listLocalDrives, probeMachineRecord, setCurrent, knownHostsFile, prepareMirrorTarget, machineForId }) {
+export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, config, pool, backendFor, status, isRemoteDir, persistWorkspace, ensureMirror, aliasOf, activeMachine, activeMirrorOrigin, startAutoPush, applyRequestedMachine, registerMirroredWorkspace, localPickCapability, pickLocalNative, listLocalDrives, probeMachineRecord, setCurrent, knownHostsFile, prepareMirrorTarget, machineForId }) {
   return [
     {
       kind: 'exact',
@@ -91,8 +92,9 @@ export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, con
           const p = normalizeRemotePath(rawPath)
           const okDir = await isRemoteDir(p)
           if (!okDir) return sendJson(res, 400, { ok: false, error: `not a directory: ${p}` })
+          const { host, username, port, alias } = activeMirrorOrigin()
+          const local = ensureMirror(p, host, username, port, { alias })
           persistWorkspace(p)
-          const local = ensureMirror(p, config.host, config.username, config.port, { alias: aliasOf(activeMachine()) })
           startAutoPush(local)
           return sendJson(res, 200, { ok: true, workspace: p, localMirror: local, ...status() })
         } catch (err) {
@@ -106,11 +108,15 @@ export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, con
       handler: async (req, res) => {
         if (req.method !== 'POST') return sendJson(res, 405, { error: 'method not allowed' })
         const controller = new AbortController()
+        const signal = req.signal ? AbortSignal.any([req.signal, controller.signal]) : controller.signal
         const cancel = () => { if (!res.writableEnded) controller.abort() }
         res.once?.('close', cancel)
         req.once?.('aborted', cancel)
         try {
-          const payload = JSON.parse((await readBody(req)) || '{}')
+          if (signal.aborted) return
+          const raw = await readBody(req)
+          if (signal.aborted) return
+          const payload = JSON.parse(raw || '{}')
           // Blank-only guard: a filesystem root is a legal workspace (issue
           // #60); the real directory probe below answers everything else.
           const rawPath = String(payload.path || '').trim()
@@ -120,13 +126,13 @@ export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, con
           // switch made elsewhere between the listing and this commit cannot
           // mirror onto a machine the user never looked at (the picker sends
           // /current only once per machine now, so nothing else re-applies it).
-          if (!(await applyRequestedMachine(payload, res))) return
+          if (!(await applyRequestedMachine(payload, res)) || signal.aborted) return
           if (!config.host) return sendJson(res, 400, { ok: false, error: 'no remote host configured/connected — connect first' })
           const selected = payload.machineId && machineForId ? machineForId(String(payload.machineId)) : activeMachine()
           const prepared = prepareMirrorTarget
-            ? await prepareMirrorTarget(p, selected, controller.signal)
+            ? await prepareMirrorTarget(p, selected, signal)
             : { ok: await isRemoteDir(p), machine: selected, identity: { host: config.host, username: config.username, port: config.port } }
-          if (controller.signal.aborted) return
+          if (signal.aborted) return
           if (!prepared.ok) return sendJson(res, 400, { ok: false, error: prepared.error || `not a directory (or unreachable): ${p}` })
           const { machine, identity } = prepared
           const local = ensureMirror(p, identity.host, identity.username, identity.port, { alias: aliasOf(machine) })
@@ -139,11 +145,11 @@ export function createWorkspaceRoutes({ sendJson, readBody, parseJsonObject, con
           // last segment. Callers that only pick a folder (settings page, Remote
           // Files explorer) opt out with registerWorkspace:false, so no stray
           // workspace appears in their flow.
-          if (payload.registerWorkspace !== false) await registerMirroredWorkspace(local, p, machine, controller.signal)
-          if (controller.signal.aborted) return
+          if (payload.registerWorkspace !== false) await registerMirroredWorkspace(local, p, machine, signal)
+          if (signal.aborted) return
           return sendJson(res, 200, { ok: true, ...status(), path: p, localMirror: local, machine: identity })
         } catch (err) {
-          if (!controller.signal.aborted) return sendJson(res, 500, { ok: false, error: friendlyMessage(err) })
+          if (!signal.aborted) return sendJson(res, 500, { ok: false, error: friendlyMessage(err) })
         } finally {
           res.removeListener?.('close', cancel)
           req.removeListener?.('aborted', cancel)

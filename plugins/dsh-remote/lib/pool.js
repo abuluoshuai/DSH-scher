@@ -6,7 +6,9 @@ import path from 'node:path'
 import { truncate } from './paths.js'
 import { createHostKeyGuard } from './hostkey.js'
 import { buildSftpSurface } from './sftp-surface.js'
+import { detectPlatform } from './detect-platform.js'
 import { friendlyMessage } from './errors.js'
+import { setTimeout as delay } from 'node:timers/promises'
 import { SystemOpenSshPool, isSystemOpenSshBackend } from './openssh.js'
 
 const { Client } = ssh2
@@ -270,7 +272,7 @@ export class SshPool {
     return p
   }
 
-  setTarget({ host, port, username, password, privateKeyPath, passphrase, workspace, useAgent, keyboardInteractive, proxy, hostKeyMode, backend, sshBinary }, previous) {
+  setTarget({ host, port, username, password, privateKeyPath, passphrase, workspace, useAgent, keyboardInteractive, proxy, hostKeyMode, backend, sshBinary, shell }, previous) {
     // Collect the requested changes first: an UNCHANGED target is a no-op. The
     // old behavior closed the live connection and re-ran platform detection
     // even for an identical target, so every picker keystroke
@@ -301,6 +303,10 @@ export class SshPool {
     // it must close the live connection exactly like changing the host does.
     if (backend !== undefined) wanted.push(['backend', String(backend)])
     if (sshBinary !== undefined) wanted.push(['sshBinary', String(sshBinary)])
+    // Issue #206: the shell participates in the target identity so a machine
+    // switch that only changes it still resets detection (gitBashPath/shellMode
+    // are cached per target and would otherwise outlive the switch).
+    if (shell !== undefined) wanted.push(['shell', String(shell)])
     const differs = ([k, v]) => (k === 'proxy'
       ? JSON.stringify(base[k] ?? null) !== JSON.stringify(v ?? null)
       : base[k] !== v)
@@ -323,7 +329,7 @@ export class SshPool {
     if (this.client) return Promise.resolve(this.client)
     if (this.connecting) return this.connecting
     const epoch = this.epoch
-    const pending = this._doConnect(epoch)
+    const pending = this._connectWithRetry(epoch)
     this.connecting = pending
     const clear = () => {
       if (this.epoch === epoch && this.connecting === pending) this.connecting = null
@@ -332,22 +338,48 @@ export class SshPool {
     return pending
   }
 
+  async _connectWithRetry(epoch) {
+    try { return await this._doConnect(epoch) }
+    catch (error) {
+      if (error.code !== 'SSH_HANDSHAKE_CLOSED' || this.epoch !== epoch) throw error
+      // MaxStartups / middlebox resets may be transient. Share ONE bounded
+      // retry across all callers; never replay an authenticated command.
+      await delay(350)
+      if (this.epoch !== epoch) throw new Error('ssh target changed during handshake retry')
+      return this._doConnect(epoch)
+    }
+  }
+
   async _doConnect(epoch) {
     const isCurrent = () => this.epoch === epoch
+    const target = { host: this.config.host, port: this.config.port }
     const knownHostsFile = typeof this._knownHostsFile === 'function' ? this._knownHostsFile() : this._knownHostsFile
     const guard = createHostKeyGuard(this.config, knownHostsFile)
     const client = new Client()
-    let settled = false
+    this._connectingClient = client
+    let settled = false, handshakeCompleted = false
+    client.on('handshake', () => { handshakeCompleted = true })
     // Every connect-stage failure is classified HERE, at the layer that knows
     // which machine was being dialed: a bare ssh2 errno ("Timed out while
     // waiting for handshake") names no host, and on a multi-machine plugin the
     // user cannot tell WHICH box failed. friendlyMessage is idempotent, so
     // callers that classify again (rw_connect, routes) do not double-wrap.
-    const classify = (err) => new Error(friendlyMessage(err, { host: this.config.host, port: this.config.port }))
+    const classify = (err) => {
+      const error = new Error(friendlyMessage(err, target))
+      error.cause = err
+      if (!handshakeCompleted && /^(?:Connection lost before handshake|ssh connection closed|read ECONNRESET)$/i.test(String(err.message || err))) error.code = 'SSH_HANDSHAKE_CLOSED'
+      return error
+    }
     const fail = (err) => {
       if (settled) return
       settled = true
       if (isCurrent() && this.client === client) this.client = null
+      if (this._connectingClient === client) this._connectingClient = null
+      try { client.destroy() } catch {}
+      if (isCurrent() && this.proxyPool) {
+        try { this.proxyPool.close() } catch {}
+        this.proxyPool = null
+      }
       throw classify(guard.lastError ? new Error(guard.lastError) : err)
     }
 
@@ -408,9 +440,17 @@ export class SshPool {
         if (settled) return
         settled = true
         if (isCurrent() && this.client === client) this.client = null
-        reject(classify(guard.lastError ? new Error(guard.lastError) : err))
+        if (this._connectingClient === client) this._connectingClient = null
+        const failure = classify(guard.lastError ? new Error(guard.lastError) : err)
+        if (isCurrent() && this.proxyPool) {
+          try { this.proxyPool.close() } catch {}
+          this.proxyPool = null
+        }
+        try { client.destroy() } catch {}
+        reject(failure)
       }
       client.on('ready', () => {
+        if (this._connectingClient === client) this._connectingClient = null
         if (settled) return
         settled = true
         if (!isCurrent()) {
@@ -420,6 +460,15 @@ export class SshPool {
         }
         this.client = client
         this._sftpTimeouts = 0
+        // Issue #211: ssh2 writes each SSH packet's length/payload/padding as
+        // separate socket writes; with Nagle on, every burst waits for the
+        // previous ACK (plus delayed-ACK) — on a 72ms WireGuard link that made
+        // every command take ~6x (measured: `echo ok` 370ms → 146ms). Called
+        // from 'ready' because the socket only exists once connected (an
+        // earlier call is a silent no-op on a null _sock). It is a no-op for
+        // non-socket transports (a proxied channel), and the system-OpenSSH
+        // backend runs its own `ssh`, which sets NODELAY itself.
+        if (typeof client.setNoDelay === 'function') { try { client.setNoDelay(true) } catch { /* best effort */ } }
         resolve(client)
         if (this.onReady) { try { this.onReady(client) } catch {} }
       })
@@ -521,6 +570,7 @@ export class SshPool {
           // Convert it into a normal rejection so every caller's try/catch —
           // boot restore, test-connect, rw_connect — sees a regular failure.
           try {
+            if (!isCurrent() || settled) throw new Error('ssh target changed during connect')
             client.connect(opts)
           } catch (err) {
             rejectOnce(err)
@@ -542,84 +592,16 @@ export class SshPool {
   }
 
   async _detect() {
-    let res
-    try {
-      // `cmd /c ver` works under cmd.exe, PowerShell AND Git Bash (all print
-      // "Microsoft Windows …"); on POSIX hosts `cmd` simply doesn't exist.
-      res = await this._execRaw('cmd /c ver', { timeoutMs: Math.min(this.config.commandTimeoutMs, 8000) })
-    } catch (err) {
-      this.platform = 'unknown'
-      this.shellMode = 'native'
-      return
-    }
-    const out = String(res.stdout || '') + '\n' + String(res.stderr || '')
-    if (res.code === 0 && /microsoft windows/i.test(out)) {
-      this.platform = 'windows'
-      await this._resolveGitBash()
-      return
-    }
-    // inconclusive — probe for a Git-Bash/MSYS remote (uname prints MINGW64_NT…)
-    try {
-      const u = await this._execRaw('uname -s', { timeoutMs: Math.min(this.config.commandTimeoutMs, 8000) })
-      if (/mingw|msys|cygwin/i.test(String(u.stdout || ''))) {
-        this.platform = 'windows'
-        await this._resolveGitBash()
-        return
-      }
-    } catch {}
-    this.platform = 'posix'
-    this.shellMode = 'native'
-    this.gitBashPath = ''
-  }
-
-  /** On a Windows remote, locate Git Bash (config path → PATH → common installs). */
-  async _resolveGitBash() {
-    const cfg = String(this.config.shell || '').trim()
-    if (cfg && cfg !== 'git-bash' && cfg !== 'native') {
-      if (await this._cmdExists(cfg)) {
-        this.gitBashPath = cfg
-        this.shellMode = 'git-bash'
-        return
-      }
-    }
-    if (cfg === 'native') {
-      this.shellMode = 'native'
-      this.gitBashPath = ''
-      return
-    }
-    try {
-      const r = await this._execRaw('cmd /c where bash', { timeoutMs: 8000 })
-      const first = String(r.stdout || '').trim().split(/\r?\n/)[0].trim()
-      if (first) {
-        this.gitBashPath = first
-        this.shellMode = 'git-bash'
-        return
-      }
-    } catch {}
-    const candidates = [
-      'C:\\Program Files\\Git\\bin\\bash.exe',
-      'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
-      ...(process.env.LOCALAPPDATA ? [process.env.LOCALAPPDATA + '\\Programs\\Git\\bin\\bash.exe'] : []),
-      '%LOCALAPPDATA%\\Programs\\Git\\bin\\bash.exe',
-    ]
-    for (const c of candidates) {
-      if (await this._cmdExists(c)) {
-        this.gitBashPath = c
-        this.shellMode = 'git-bash'
-        return
-      }
-    }
-    this.shellMode = 'git-bash' // wanted but not found — commands fall back to raw
-    this.gitBashPath = ''
-  }
-
-  async _cmdExists(p) {
-    try {
-      const r = await this._execRaw(`cmd /c if exist "${p}" (echo Y) else (echo N)`, { timeoutMs: 8000 })
-      return /Y/.test(String(r.stdout || ''))
-    } catch {
-      return false
-    }
+    // The probes live in lib/detect-platform.js — the single implementation
+    // shared with the system-OpenSSH backend (see the header comment there for
+    // the issue #197 / #199 probe-order and quoting rules).
+    const r = await detectPlatform(
+      (cmd, timeoutMs) => this._execRaw(cmd, { timeoutMs }),
+      { commandTimeoutMs: this.config.commandTimeoutMs, shell: this.config.shell },
+    )
+    this.platform = r.platform
+    this.shellMode = r.shellMode
+    this.gitBashPath = r.gitBashPath
   }
 
   /** Run one remote command; resolves { code, signal, stdout, stderr }.
@@ -664,6 +646,15 @@ export class SshPool {
           let onAbort = null
           const cleanupAbort = () => { if (signal && onAbort) signal.removeEventListener('abort', onAbort) }
           const runOn = (c) => {
+            // A pre-aborted signal must stop BEFORE the exec request leaves:
+            // the old code only noticed inside the callback below — after the
+            // dispatch had already gone out. Every (re)connect attempt enters
+            // here, so a cancel that lands during the retry window below is
+            // caught by this same check too.
+            if (signal?.aborted) {
+              cleanupAbort()
+              return resolve({ code: -1, signal: 'ABORTED', stdout: '', stderr: '' })
+            }
             const execOpts = {}
             if (opts && opts.pty) execOpts.pty = true
             if (opts && opts.env && typeof opts.env === 'object') execOpts.env = opts.env
@@ -685,6 +676,11 @@ export class SshPool {
               }
               let stdout = ''
               let stderr = ''
+              // A stream chunk is byte framing, not a UTF-8 boundary. Decode
+              // incrementally so `stdout += d` cannot split a CJK/emoji
+              // character into U+FFFD replacement characters.
+              const stdoutDecoder = new TextDecoder('utf-8')
+              const stderrDecoder = new TextDecoder('utf-8')
               let settled = false
               let exitCode = null
               let exitSignal = null
@@ -694,6 +690,8 @@ export class SshPool {
                 settled = true
                 clearTimeout(timer)
                 cleanupAbort()
+                stdout += stdoutDecoder.decode()
+                stderr += stderrDecoder.decode()
                 resolve({
                   code: exitCode,
                   signal: exitSignal,
@@ -750,11 +748,11 @@ export class SshPool {
                 settle()
               })
               stream.on('data', (d) => {
-                if (stdout.length < hardCap) stdout += d
+                if (stdout.length < hardCap) stdout += stdoutDecoder.decode(d, { stream: true })
                 if (onData) { try { onData('stdout', d) } catch { /* tap errors are not command errors */ } }
               })
               stream.stderr.on('data', (d) => {
-                if (stderr.length < hardCap) stderr += d
+                if (stderr.length < hardCap) stderr += stderrDecoder.decode(d, { stream: true })
                 if (onData) { try { onData('stderr', d) } catch { /* tap errors are not command errors */ } }
               })
               stream.on('error', (e) => {
@@ -982,6 +980,9 @@ export class SshPool {
     const client = this.client
     this.client = null
     this._dropSftpSession()
+    const pendingClient = this._connectingClient
+    this._connectingClient = null
+    if (pendingClient) { try { pendingClient.destroy() } catch {} }
     const pending = this.connecting
     this.connecting = null
     if (pending && typeof pending.catch === 'function') {
@@ -1008,6 +1009,9 @@ export class SshPool {
     const client = this.client
     this.client = null
     this._dropSftpSession()
+    const pendingClient = this._connectingClient
+    this._connectingClient = null
+    if (pendingClient) { try { pendingClient.destroy() } catch {} }
     const pending = this.connecting
     this.connecting = null
     if (pending && typeof pending.catch === 'function') {

@@ -6,7 +6,7 @@
 // same mirror binding as rw_* tools and never fall back to the active machine.
 // URLSearchParams already decodes query paths. Another decoding pass corrupts
 // literal percent characters and names containing sequences such as `%2F`.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { mirrorDownloadTarget, assertDownloadHasNoSymlinks } from './mirror-paths.js'
 export { mirrorDownloadTarget } from './mirror-paths.js'
@@ -18,6 +18,67 @@ import { requestSessionHint } from './binding.js'
 import { captureRemoteFile, atomicRemoteWrite, remoteRevision, missingRemoteFile } from './remote-write.js'
 import { listDirStructured, listRemoteDrives, removeRemoteTree, previewRemoteFile } from './remote-fs.js'
 
+/**
+ * RFC 6266/5987 attachment header: an ASCII fallback plus the UTF-8 name, so a
+ * file called `报告 2026.pdf` keeps its name in every browser while a quote or a
+ * CR/LF inside the path can never break out of the header.
+ */
+function contentDisposition(name) {
+  const raw = String(name || 'download')
+  const ascii = raw.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_')
+  const encoded = encodeURIComponent(raw).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`
+}
+
+/** Resolve once the response can take more bytes, or reject when the client left. */
+function responseDrained(res) {
+  return new Promise((resolve, reject) => {
+    const done = (err) => {
+      res.removeListener('drain', ok)
+      res.removeListener('close', closed)
+      res.removeListener('error', fail)
+      if (err) reject(err)
+      else resolve()
+    }
+    const ok = () => done()
+    const closed = () => done(Object.assign(new Error('download aborted by the client'), { code: 'CLIENT_GONE' }))
+    const fail = (err) => done(err)
+    res.once('drain', ok)
+    res.once('close', closed)
+    res.once('error', fail)
+  })
+}
+
+// The SFTP surface exposes no read stream. Read one 1 MiB range at a time
+// so both response transports can drive reads with their own backpressure.
+async function* downloadChunks(sftp, remotePath, size, verifySize) {
+  const CHUNK = 1024 * 1024
+  if (typeof sftp.readPartial !== 'function') {
+    // Surface without bounded reads (tests, older adapters): one full read is
+    // still better than fastGet, which would park the bytes on the host's disk.
+    const buf = await sftp.readFile(remotePath)
+    if (verifySize && (buf?.length || 0) !== size) throw new Error('file size changed during download')
+    if (buf && buf.length) yield buf
+    return
+  }
+  let offset = 0
+  while (offset < size) {
+    const buf = await sftp.readPartial(remotePath, offset, Math.min(CHUNK, size - offset))
+    if (!buf || !buf.length) break
+    offset += buf.length
+    yield buf
+  }
+  if (verifySize && offset !== size) throw new Error('file size changed during download')
+}
+
+async function streamFileToResponse(sftp, remotePath, size, res) {
+  const waitForDrain = typeof sftp.readPartial === 'function'
+  for await (const buf of downloadChunks(sftp, remotePath, size, false)) {
+    if (!res.write(buf) && waitForDrain) await responseDrained(res)
+  }
+  res.end()
+}
+
 export function createFsRoutes({
   sendJson,
   readBody,
@@ -27,7 +88,10 @@ export function createFsRoutes({
   audit,
   config,
   mirrorDirFor,
+  ensureBoundMirror,
   onRemoteMutation = () => {},
+  openLocalPath,
+  mirrorRoot,
 }) {
   const bindOrReply = async (req, res, body = {}) => {
     try {
@@ -120,6 +184,65 @@ export function createFsRoutes({
       },
     },
     {
+      // Bytes for the machine running the BROWSER, not for the harness host.
+      //
+      // `fs op=download` writes the file into the DSH host's local mirror, which
+      // is the wrong machine as soon as the page is opened from another desktop:
+      // the file lands next to the harness and the browser is handed a path. This
+      // route answers the bytes themselves — GET, so the browser's own download
+      // manager owns progress, resume and cancel.
+      //
+      // The binding is the usual session one (query `sessionId`, plus
+      // `workspace=local` for a local workspace) and resolveWorkbenchBinding
+      // fences this route like /read, so a click in one session's explorer can
+      // never pull a file from another session's host, nor read outside a local
+      // workspace's root.
+      kind: 'exact',
+      path: '/dsh-remote/download',
+      handler: async (req, res) => {
+        if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'method not allowed' })
+        let streaming = false
+        try {
+          const q = new URL(req.url, 'http://localhost').searchParams
+          const requested = q.get('path') || ''
+          if (!requested) return sendJson(res, 400, { ok: false, error: 'path is required' })
+          const b = await bindOrReply(req, res, {})
+          if (!b) return
+          const p = normalizeRemotePath(requested)
+          if (!p || p === '/') return sendJson(res, 400, { ok: false, error: 'path is required' })
+          const sftp = await b.pool.sftp()
+          const st = await sftp.stat(p).catch((error) => {
+            if (missingRemoteFile(error)) return null
+            throw error
+          })
+          if (!st) return sendJson(res, 404, { ok: false, error: 'not found' })
+          if (st.isDirectory?.()) return sendJson(res, 400, { ok: false, error: 'download requires a file' })
+          const size = Number(st.size) || 0
+          if (config.maxFileBytes > 0 && size > config.maxFileBytes) {
+            return sendJson(res, 400, { ok: false, error: `file is ${size} bytes (over ${config.maxFileBytes} cap)` })
+          }
+          const name = String(p).split(/[\\/]/).filter(Boolean).pop() || 'download'
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/octet-stream')
+          res.setHeader('Content-Disposition', contentDisposition(name))
+          res.setHeader('Content-Length', String(size))
+          res.setHeader('Cache-Control', 'no-store')
+          // Read by the UI to name the saved file: Content-Disposition parsing
+          // differs per browser, a plain field does not.
+          res.setHeader('X-Dsh-Download-Name', encodeURIComponent(name))
+          if (!b.local) audit('download', `download ${p} (to browser)`, 0, b)
+          // Fetch consumers can receive a body without Content-Length after
+          // carrier forwarding. Explicitly fail if the file ends early.
+          if (typeof res.stream === 'function') return res.stream(downloadChunks(sftp, p, size, true))
+          streaming = true
+          await streamFileToResponse(sftp, p, size, res)
+        } catch (err) {
+          if (streaming) { try { res.destroy(err) } catch { /* already gone */ } return }
+          return sendJson(res, err.httpStatus || 500, { ok: false, error: String((err && err.message) || err) })
+        }
+      },
+    },
+    {
       kind: 'exact',
       path: '/dsh-remote/read',
       handler: async (req, res) => {
@@ -208,6 +331,26 @@ export function createFsRoutes({
           const b = await bindOrReply(req, res, body)
           if (!b) return
           if (b.local && op === 'download') return sendJson(res, 400, { ok: false, error: 'Local files are already on this host; no mirror download is needed' })
+          if (op === 'revealLocal') {
+            // Issue #207: "download to local mirror" used to end in a file the
+            // user could not find — no path picker is involved by design, and
+            // the explorer discarded the response entirely. The UI now offers
+            // "show in folder", backed by this op. The target is ALWAYS fenced
+            // to the plugin's own mirror tree; arbitrary local paths are
+            // refused (this is not a file launcher).
+            if (typeof openLocalPath !== 'function' || typeof mirrorRoot !== 'function') {
+              return sendJson(res, 501, { ok: false, error: 'reveal is not available on this host' })
+            }
+            const resolved = path.resolve(String(body.path || ''))
+            const rootDir = path.resolve(mirrorRoot())
+            if (!resolved.startsWith(rootDir + path.sep)) {
+              return sendJson(res, 400, { ok: false, error: 'revealLocal only accepts paths inside the local mirror tree' })
+            }
+            if (!existsSync(resolved)) return sendJson(res, 404, { ok: false, error: 'not found' })
+            const r = await openLocalPath(resolved, 'reveal')
+            if (!r.ok) return sendJson(res, r.httpStatus || 500, { ok: false, error: r.error, path: resolved })
+            return sendJson(res, 200, { ok: true, path: resolved, how: r.how })
+          }
           const sftp = await b.pool.sftp()
           if (op === 'mkdir') {
             const p = normalizeRemotePath(String(body.path || ''))
@@ -230,11 +373,18 @@ export function createFsRoutes({
           if (op === 'remove') {
             const p = normalizeRemotePath(String(body.path || ''))
             if (!p || p === '/') return sendJson(res, 400, { ok: false, error: 'path required' })
-            const st = await sftp.stat(p).catch(() => null)
+            const st = await sftp.lstat(p).catch(error => { if (missingRemoteFile(error)) return null; throw error })
             if (!st) return sendJson(res, 404, { ok: false, error: 'not found' })
-            if (st.isDirectory && st.isDirectory()) {
+            if (st.isDirectory?.()) {
               if (b.local) await b.pool.removeTree(p)
-              else await removeRemoteTree(sftp, p)
+              else {
+                const result = await removeRemoteTree(sftp, p)
+                if (result.error) {
+                  audit('remove', result.error, 1, b)
+                  if (result.removed) onRemoteMutation()
+                  return sendJson(res, result.failed ? 500 : 409, { ok: false, code: 'REMOTE_REMOVE_INCOMPLETE', ...result })
+                }
+              }
             } else {
               await sftp.unlink(p)
             }
@@ -263,15 +413,17 @@ export function createFsRoutes({
             const ws = b.ws
             if (!p || p === '/') return sendJson(res, 400, { ok: false, error: 'path required' })
             if (!ws) return sendJson(res, 400, { ok: false, error: 'no remote workspace set' })
-            const base = b.mirrorDir || mirrorDirFor(ws, b.host, b.username, b.port)
-            const local = mirrorDownloadTarget(base, ws, p)
+            const base = b.mirrorDir || mirrorDirFor(ws, b.host, b.username, b.port, b.alias)
+            const target = mirrorDownloadTarget(base, ws, p)
             const st = await sftp.stat(p).catch(error => { if (missingRemoteFile(error)) return null; throw error })
             if (!st) return sendJson(res, 404, { ok: false, error: 'not found' })
             if (st.isDirectory?.()) return sendJson(res, 400, { ok: false, error: 'download requires a file' })
             if (config.maxFileBytes > 0 && st.size > config.maxFileBytes) {
               return sendJson(res, 400, { ok: false, error: `file is ${st.size} bytes (over ${config.maxFileBytes} cap)` })
             }
-            assertDownloadHasNoSymlinks(base, local)
+            const mirror = b.bound ? base : ensureBoundMirror(ws, b)
+            const local = mirror === base ? target : mirrorDownloadTarget(mirror, ws, p)
+            assertDownloadHasNoSymlinks(mirror, local)
             mkdirSync(path.dirname(local), { recursive: true })
             await sftp.fastGet(p, local)
             if (!b.local) audit('download', `download ${p}`, 0, b)

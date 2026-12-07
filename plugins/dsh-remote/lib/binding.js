@@ -11,16 +11,31 @@
 // `username`/`remotePath`) when the workspace is picked, so a session's cwd
 // alone identifies both the machine to connect to and the workspace root.
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-/** Strip trailing separators so a mirror root and a path inside it compare cleanly. */
-const norm = (p) => path.resolve(String(p || '')).replace(/[\\/]+$/, '') || ''
+/** Separator-aware containment, with Windows drive and case handling from path.relative. */
+const isUnder = (base, dir) => {
+  const rel = path.relative(dir, base)
+  return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)
+}
 
-/** Whether `base` is `dir` itself or nested under it (separator-aware, so
- *  `/a/mirror-2` is NOT treated as living inside `/a/mirror`). */
-const isUnder = (base, dir) => base === dir || base.startsWith(dir + path.sep) || base.startsWith(dir + '/')
+const tryRealpath = (p) => { try { return realpathSync.native(p) } catch { return null } }
+
+/** Path depth, used to pick the deepest matching physical mirror. */
+const depth = (p) => p.split(path.sep).filter(Boolean).length
+
+/** Keep the cwd's spelling when its matching ancestor is the registered mirror. */
+function mirrorSpelling(base, baseReal, dir, dirReal) {
+  if (isUnder(base, dir)) return dir
+  const levels = depth(path.relative(dirReal, baseReal))
+  let candidate = base
+  for (let i = 0; i < levels; i++) candidate = path.dirname(candidate)
+  // A nested link can change the depth below the mirror between spellings.
+  const candidateReal = tryRealpath(candidate)
+  return candidateReal && path.relative(dirReal, candidateReal) === '' ? candidate : dir
+}
 
 /**
  * Resolve which remote workspace a LOCAL path belongs to by scanning the mirror
@@ -48,13 +63,55 @@ export function resolveMirror(local, root) {
   let mirrorDir = null
   let remotePath = ''
   let machine = null
-  if (!local || !root || !existsSync(root)) return { mirrorDir, remotePath, machine }
-  const base = norm(local)
+  if (!local || !root) return { mirrorDir, remotePath, machine }
+  const base = path.resolve(local)
+  let realBase
+  try {
+    // Resolve the original spelling before any lexical normalization.
+    realBase = realpathSync.native(local)
+  } catch (error) {
+    // Keep lexical matching for a cwd that has not been created yet.
+    if (error.code !== 'ENOENT') return { mirrorDir, remotePath, machine }
+  }
+  let bestDepth = -1
+  for (const { dir, metaPath } of mirrorsUnder(path.resolve(root))) {
+    const realDir = tryRealpath(dir)
+    if (!realDir) continue
+    // A registry symlink or junction may give the same mirror two spellings.
+    // For an existing cwd, only the physical paths determine containment.
+    const containsCwd = realBase ? isUnder(realBase, realDir) : isUnder(base, dir) || isUnder(base, realDir)
+    if (!containsCwd) continue
+    const candidateDepth = depth(realDir)
+    if (candidateDepth <= bestDepth) continue
+    let meta
+    try {
+      meta = JSON.parse(readFileSync(metaPath, 'utf8'))
+    } catch { continue /* unparsable meta → not a usable binding */ }
+    if (!meta || !meta.host) continue
+    mirrorDir = mirrorSpelling(base, realBase || base, dir, realDir)
+    bestDepth = candidateDepth
+    remotePath = String(meta.remotePath || '')
+    machine = {
+      host: String(meta.host),
+      port: Number(meta.port) || 22,
+      username: String(meta.username || ''),
+      // The ~/.ssh/config alias this mirror was created through, when the
+      // machine was saved as one (issue #38): it keeps the mirror bound to
+      // its machine even if that alias's HostName/port later change.
+      alias: String(meta.alias || ''),
+    }
+  }
+  return { mirrorDir, remotePath, machine }
+}
+
+/** Every mirror directory (one that carries a meta file) directly under `root`. */
+function mirrorsUnder(root) {
+  const found = []
   let hostDirs
   try {
     hostDirs = readdirSync(root)
   } catch {
-    return { mirrorDir, remotePath, machine }
+    return found
   }
   for (const hostDir of hostDirs) {
     const hostPath = path.join(root, hostDir)
@@ -66,30 +123,12 @@ export function resolveMirror(local, root) {
       continue
     }
     for (const entry of entries) {
-      const metaPath = path.join(hostPath, entry, '.dsh-remote-meta.json')
-      if (!existsSync(metaPath)) continue
-      const mirrorAbs = norm(path.join(hostPath, entry))
-      if (!isUnder(base, mirrorAbs)) continue
-      // Deepest match wins; an equal-length path cannot occur twice.
-      if (mirrorDir && mirrorAbs.length <= mirrorDir.length) continue
-      try {
-        const meta = JSON.parse(readFileSync(metaPath, 'utf8'))
-        if (!meta || !meta.host) continue
-        mirrorDir = mirrorAbs
-        remotePath = String(meta.remotePath || '')
-        machine = {
-          host: String(meta.host),
-          port: Number(meta.port) || 22,
-          username: String(meta.username || ''),
-          // The ~/.ssh/config alias this mirror was created through, when the
-          // machine was saved as one (issue #38): it keeps the mirror bound to
-          // its machine even if that alias's HostName/port later change.
-          alias: String(meta.alias || ''),
-        }
-      } catch { /* unparsable meta → not a usable binding */ }
+      const dir = path.join(hostPath, entry)
+      const metaPath = path.join(dir, '.dsh-remote-meta.json')
+      if (existsSync(metaPath)) found.push({ dir, metaPath })
     }
   }
-  return { mirrorDir, remotePath, machine }
+  return found
 }
 
 /**
@@ -109,19 +148,42 @@ export function encodeSegmentSafe(id) {
   return s || 'session'
 }
 
+function sessionHeaderLine(file, buf, partial = false) {
+  if (/\.z(?:st|std)$/.test(file)) buf = zlib.zstdDecompressSync(buf)
+  else if (/\.gz$/.test(file)) {
+    buf = zlib.gunzipSync(buf, partial ? { finishFlush: zlib.constants.Z_SYNC_FLUSH } : undefined)
+  }
+  const nl = buf.indexOf(10)
+  return nl < 0 ? '' : buf.subarray(0, nl).toString('utf8')
+}
+
+function readSessionHeader(file) {
+  try {
+    const fd = openSync(file, 'r')
+    try {
+      // The first JSONL line or compressed frame usually fits in the prefix.
+      const prefix = Buffer.allocUnsafe(8192)
+      const size = readSync(fd, prefix, 0, prefix.length, 0)
+      let line
+      if (size < prefix.length) {
+        line = sessionHeaderLine(file, prefix.subarray(0, size))
+      } else {
+        try { line = sessionHeaderLine(file, prefix, true) } catch { /* frame extends past the prefix */ }
+        if (!line) line = sessionHeaderLine(file, readFileSync(fd))
+      }
+      return line ? JSON.parse(line) : undefined
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    return undefined
+  }
+}
+
 /** Read the cwd from a session log header (JSONL / .gz / zstd first frame). */
 export function readSessionHeaderCwd(file) {
-  try {
-    let buf = readFileSync(file)
-    if (/\.zstd$/.test(file)) buf = zlib.zstdDecompressSync(buf)
-    else if (/\.gz$/.test(file)) buf = zlib.gunzipSync(buf)
-    const nl = buf.indexOf(10)
-    if (nl < 0) return ''
-    const head = JSON.parse(buf.subarray(0, nl).toString('utf8'))
-    return typeof head.cwd === 'string' ? head.cwd : ''
-  } catch {
-    return ''
-  }
+  const header = readSessionHeader(file)
+  return typeof header?.cwd === 'string' ? header.cwd : ''
 }
 
 /** Read session logs written by any DSH release: `session.<format>.jsonl[.zst|.gz]`.
@@ -147,6 +209,20 @@ function sessionLogFile(sessDir) {
     })
     return names.map((n) => path.join(sessDir, n)).find((p) => existsSync(p)) || ''
   } catch { return '' }
+}
+
+/** Read a persisted session's cwd for ownership checks in its own directory. */
+export function readStoredSessionCwd(dir, id) {
+  const file = sessionLogFile(dir)
+  if (!file) return ''
+  try {
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return ''
+    const header = readSessionHeader(file)
+    if (header?.type !== 'session' || header.id !== id) return ''
+    return typeof header.cwd === 'string' ? header.cwd : ''
+  } catch {
+    return ''
+  }
 }
 
 /**

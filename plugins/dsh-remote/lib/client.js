@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
 
     const React = require('react')
     const name = 'dsh-remote'
-    const CLIENT_VERSION = '1.2.1'
+    const CLIENT_VERSION = '1.6.8'
 
     // ── optional host primitives ────────────────────────────────────────────
     // Issue #74: a remote session's .md link must open over SFTP, NOT via the
@@ -82,6 +82,18 @@ window.__ModuleLoader__.load({
     const HostSwitch = (Primitives && typeof Primitives.Switch === 'function') ? Primitives.Switch : null
     const HostSegmentedTabs = (Primitives && typeof Primitives.SegmentedTabs === 'function') ? Primitives.SegmentedTabs : null
     const HostFileTypeIcon = (Primitives && typeof Primitives.FileTypeIcon === 'function') ? Primitives.FileTypeIcon : null
+    const HostCheckbox = (Primitives && typeof Primitives.Checkbox === 'function') ? Primitives.Checkbox : null
+    const HostChevronDownIcon = (Primitives && typeof Primitives.IconChevronDownOutlineRegular === 'function') ? Primitives.IconChevronDownOutlineRegular : null
+    const HostChevronRightIcon = (Primitives && typeof Primitives.IconChevronRightOutlineRegular === 'function') ? Primitives.IconChevronRightOutlineRegular : null
+    const HostChevronLeftIcon = (Primitives && typeof Primitives.IconChevronLeftOutlineRegular === 'function') ? Primitives.IconChevronLeftOutlineRegular : null
+    const HostChevronUpIcon = (Primitives && typeof Primitives.IconChevronUpOutlineRegular === 'function') ? Primitives.IconChevronUpOutlineRegular : null
+    const HostEllipsisIcon = (Primitives && typeof Primitives.IconEllipsisOutlineRegular === 'function') ? Primitives.IconEllipsisOutlineRegular : null
+    const HostCloseIcon = (Primitives && typeof Primitives.IconCloseOutlineRegular === 'function') ? Primitives.IconCloseOutlineRegular : null
+    const HostGlobeIcon = (Primitives && typeof Primitives.IconGlobeOutlineRegular === 'function') ? Primitives.IconGlobeOutlineRegular : null
+    const HostForwardIcon = (Primitives && typeof Primitives.IconRightUpOutlineRegular === 'function') ? Primitives.IconRightUpOutlineRegular : null
+    const HostLogIcon = (Primitives && typeof Primitives.IconListPenOutlineRegular === 'function') ? Primitives.IconListPenOutlineRegular : null
+    const HostCleanupIcon = (Primitives && typeof Primitives.IconTrashOutlineRegular === 'function') ? Primitives.IconTrashOutlineRegular : null
+    const HostSlidersIcon = (Primitives && typeof Primitives.IconSlidersTwoOutlineRegular === 'function') ? Primitives.IconSlidersTwoOutlineRegular : null
 
     // Issue #93: floating layers must PORTAL to document.body, exactly like the
     // host's own Modal/Menu (and like our context menu already does with an
@@ -133,6 +145,8 @@ window.__ModuleLoader__.load({
         'changes.openLine': "打开文件第 {line} 行",
         'changes.detached': "分离 HEAD",
         'changes.readOnly': "查看远端仓库，不自动提交或更改暂存区。",
+        'changes.checkout': "选择 checkout",
+        'changes.graph': "提交图",
         'changes.staged': "已暂存",
         'changes.working': "工作区",
         'changes.filter': "筛选改动文件",
@@ -211,7 +225,6 @@ window.__ModuleLoader__.load({
       'ide.unsupported': '当前宿主未提供原生编辑区，无法启用 IDE 模式。',
 
         'workspaceSearch.options': '搜索选项',
-        'workspaceSearch.details': '扫描详情',
         'workspaceSearch.matches': '{n} 个结果',
         'workspaceSearch.scanned': '已扫描 {n} 项',
         'workspaceSearch.activeOptions': '搜索选项 · {n}',
@@ -382,6 +395,8 @@ window.__ModuleLoader__.load({
                 'settings.edit': '编辑',
         'settings.delete': '删除',
         'settings.editMachine': '编辑机器',
+        'settings.addMachine': '新增机器',
+        'settings.adoptAliasHint': '把 {alias} 保存为机器，可在这里填写登录密码（保存后即可继续编辑）',
         'settings.badgeSshConfig': 'ssh cfg',
         // Issue #51 — transport backend (GSSAPI/Kerberos via system OpenSSH).
         'settings.badgeOpenssh': 'openssh',
@@ -392,6 +407,16 @@ window.__ModuleLoader__.load({
         'settings.backendOpensshAliasOk': '已勾选「使用 ssh_config 别名」：主机名原样交给 ssh，端口/用户/私钥/跳板机一律由 ~/.ssh/config 的 Host 块决定，对应的输入框在 openssh 后端下填了也不生效（这就是「配置唯一来源」，issue #50）。密码/Passphrase 仍会通过 askpass 交给 ssh，仅当 Host 块里没有可用认证时才用得上。',
         'settings.sshBinary': 'ssh 路径',
         'settings.sshBinaryPlaceholder': '留空 = 用 PATH 里的 ssh',
+        // Issue #206: the per-machine shell was only reachable by hand-editing
+        // machines.json — and applyMachine dropped it anyway. It is an ordinary
+        // machine field with an input now.
+        'settings.shell': '远端 Shell',
+        'settings.shellPlaceholder': '留空 = 自动探测（where bash）',
+        'settings.shellHint': 'Windows 远端专用：指定 bash.exe 的路径或包装脚本，覆盖自动探测。例如自动探测到的是 WSL 启动器 stub、或 Git Bash 需要包装才能在 sshd 的 stdio 下存活时使用。POSIX 远端留空即可。',
+        // Issue #212: JumpServer 类网关对带命令的会话不分配远端 PTY。
+        'settings.terminalNoCommand': '终端纯登录',
+        'settings.terminalNoCommandLabel': '终端用纯登录（堡垒机 / 网关适用）',
+        'settings.terminalNoCommandHint': 'JumpServer 类网关只给「不带命令的登录」分配远端 PTY：带命令时（即使 -tt）没有行纪律，回车不生效、按键看似无响应。勾选后生成的终端 launcher 只发纯登录，不再自动 cd 到工作区，但拿到真 PTY（zsh 行编辑、窗口缩放正常）。直连普通 sshd 的机器不要勾。',
         // Issue #54: the README told users to point `webAttachCommand` at a
         // private-prefix dsh, but the settings UI offered nowhere to type it —
         // it could only be written by the deploy flow or by hand-editing
@@ -432,6 +457,7 @@ window.__ModuleLoader__.load({
         // 灰按钮必须能解释自己：用户「点了没反应」时唯一能拿到的线索就是 hover 提示。
         'settings.saveNeedsHost': '先填写主机地址才能保存',
         'settings.saveHint': '保存这台机器（留空的密码/私钥/passphrase 沿用已保存的值）',
+        'settings.poolRepointFailed': '机器已保存，但切换当前连接失败：{msg}。请重新选择这台机器，或重启 DSH。',
         'settings.fwdNeedsPort': '先填写监听端口才能添加转发',
         'settings.fwdAddHint': '添加一条端口转发',
         'settings.advCollapse': '收起高级配置',
@@ -482,6 +508,20 @@ window.__ModuleLoader__.load({
         'settings.fwdAutoNoticeCancel': '取消',
         'settings.fwdAutoNoticeDontShow': '不再提示',
         'settings.fwdAdd': '添加转发',
+        'settings.fwdHost': '主机',
+        'settings.fwdHostHint': '这条转发属于哪台主机；只有连上该主机时才能启动。可以给还没连接的主机先存下转发。',
+        'settings.fwdHostCurrent': '当前',
+        'settings.fwdHostEmpty': '（暂无主机）',
+        'settings.fwdHostNeeds': '先选择一台主机才能添加转发',
+        'settings.fwdAddedOther': '已添加：连上 {name} 后即可启动这条转发',
+        'settings.fwdHostStale': '当前运行的插件宿主端还是旧版本，不认识“主机”字段；已撤销这条转发。请重启 DSH 后再添加。',
+        'settings.fwdEdit': '编辑',
+        'settings.fwdEditHint': '修改方向、监听端口、目标或所属主机；运行中的转发会先停止，保存后按新配置重新启动',
+        'settings.fwdSaveChanges': '保存修改',
+        'settings.fwdCancelEdit': '取消',
+        'settings.fwdUpdated': '已保存修改',
+        'settings.fwdEditingBadge': '编辑中',
+        'settings.fwdUpdateStale': '当前运行的插件宿主端还是旧版本，没能保存这些修改；已恢复原来的转发。请重启 DSH 后再编辑。',
         'settings.cleanup': '工作区清理（本地镜像与对话）',
         'settings.cleanupRefresh': '刷新',
         'settings.cleanupEmpty': '没有本地镜像。选定一个远程工作区后它会出现在这里。',
@@ -531,8 +571,6 @@ window.__ModuleLoader__.load({
         'settings.badgePwd': '密码',
         'settings.badgeKeychain': '钥匙串',
         'settings.badgeProxy': '跳板',
-        'settings.sectionHide': '收起此栏',
-        'settings.sectionShow': '展开此栏',
         'settings.update': '更新',
         'settings.updateChecking': '版本信息加载中…',
         'settings.checking': '检查中…',
@@ -551,6 +589,8 @@ window.__ModuleLoader__.load({
         'settings.updateNow': '立即更新',
         'settings.updateMode': '更新模式：',
         'settings.explorerAutoOpen': '打开远程工作区时，自动在侧边栏展开「远程文件」',
+        // Issue #279: hide the IDE-mode button for users who prefer the plain layout.
+        'settings.ideToggleVisible': '显示「IDE 模式」按钮',
         'settings.updateManual': '手动',
         'settings.updateAuto': '自动',
         'settings.updateOff': '关闭',
@@ -577,7 +617,7 @@ window.__ModuleLoader__.load({
 'settings.updateAppliedNoReload': '✅ 已更新到 v{to}（{from} → {to}）。重启 Harness 生效。',
 'settings.updatePendingReload': '磁盘已是 v{disk}，运行中仍是 v{loaded}。请完全重启 DSH 并刷新页面。',
 'settings.selfUpdateBlocked': 'ℹ️ 当前是 link:/开发模式安装（不在 node_modules 下），已禁止自动更新以免覆盖源码——请在你的源码仓库里更新。',
-'settings.updateRegistryError': 'npm registry 查询失败：{msg}',
+'settings.updateRegistryError': '更新来源查询失败：{msg}',
         'settings.updateFailed': '更新失败',
         'settings.updateFailedMsg': '更新失败: {msg}',
         'settings.registryUnreachable': '无法连接 npm registry',
@@ -590,13 +630,13 @@ window.__ModuleLoader__.load({
         'settings.modeOff': '关闭',
         'settings.modeManual': '手动',
         'picker.title': '选择工作目录',
-        'picker.close': '关闭 ✕',
+        'picker.close': '关闭',
         'picker.tabLocal': '本机',
         'picker.tabRemote': '远程',
         'picker.localIntro': '弹出系统文件夹对话框选择；不可用时用内置目录浏览，也可直接输入本机目录。',
         'picker.localPlaceholder': '本机目录，如 C:\\Users\\you\\project',
         'picker.useLocalPath': '选用此本地路径',
-        'picker.openSysPicker': '浏览文件夹',
+        'picker.openSysPicker': '打开系统文件夹选择器',
         'picker.opening': '打开中…',
         'picker.remoteMachine': '远程机器:',
         'picker.chooseMachine': '— 选择机器 —',
@@ -611,11 +651,6 @@ window.__ModuleLoader__.load({
         'picker.setRemoteWs': '设为远程工作区',
         'picker.mirroring': '镜像中…',
         'picker.cancel': '取消',
-      'picker.up': '上一级',
-      'picker.homeDir': '主目录',
-      'picker.refresh': '刷新',
-      'picker.openDir': '打开',
-      'picker.hintTree': '点击文件夹展开/收起 · 上一级/主目录/刷新 · Esc 关闭',
         'confirm.title': '请确认',
         'picker.selectDir': '选择工作目录',
         'picker.selected': '所选: {path}',
@@ -623,8 +658,8 @@ window.__ModuleLoader__.load({
         'picker.emptyDir': '（空目录）',
         'picker.loading': '加载中…',
         'picker.readingRoot': '正在读取根目录…',
-        'picker.back': '回上一级 ▴',
-        'picker.closeBtn': '关闭 ✕',
+        'picker.back': '回上一级',
+        'picker.closeBtn': '关闭',
         'picker.newDir': '新建目录',
         'picker.newFolder': '新建文件夹',
         'picker.create': '新建',
@@ -654,6 +689,10 @@ window.__ModuleLoader__.load({
         'explorer.refresh': '刷新',
         'explorer.newDir': '新建目录',
         'explorer.more': '…',
+        'explorer.pickRemote': '选择远程工作区',
+        'explorer.pickRemoteHint': '在远程主机上选择要浏览的目录（只影响这个会话的文件面板，不改动会话的工作区绑定）',
+        'explorer.retry': '重试',
+        'explorer.registryUnavailable': '暂时无法读取远程工作区列表，因此无法判断这个会话是不是远程会话。请重试。',
         'explorer.remoteWs': '远程工作区: {path}{host}',
         'explorer.hostTag': '  ({user}@{host})',
         'explorer.noRemoteWs': '未设置远程工作区',
@@ -670,6 +709,13 @@ window.__ModuleLoader__.load({
         'explorer.menuExpand': '📂 展开/收起',
         'explorer.menuOpen': '📄 打开文件',
         'explorer.menuDownload': '⬇ 下载到本地镜像',
+        'explorer.menuDownloadLocal': '⬇ 下载到本机',
+        'explorer.downloadLocal': '下载到本机',
+        // Issue #207: mirror downloads are invisible without a picker — say
+        // where the file landed and offer to reveal it.
+        'explorer.downloadedNote': '已下载到本地镜像：{path}',
+        'explorer.showInFolder': '在文件夹中显示',
+        'explorer.dismissNote': '关闭提示',
         'explorer.menuCopyRel': '📋 复制相对地址',
         'explorer.menuCopyAbs': '📋 复制绝对地址',
         'explorer.menuRename': '✏ 重命名',
@@ -699,6 +745,7 @@ window.__ModuleLoader__.load({
         'file.dirty': '未保存',
         'file.saveHint': 'Ctrl/⌘+S 保存',
         'file.downloaded': '已下载到本地镜像{local}',
+        'file.downloadedToComputer': '已开始下载到本机',
         'file.downloadedAt': ': {path}',
         'file.localCopyMissing': '远端没有此文件，但本地镜像中有同名副本。',
         'file.localCopyHelp': '可先只读查看，确认后上传到远端。上传仅创建新文件，不覆盖已有文件。',
@@ -750,6 +797,8 @@ window.__ModuleLoader__.load({
         'changes.openLine': "Open file at line {line}",
         'changes.detached': "Detached HEAD",
         'changes.readOnly': "Inspect the remote repository without changing commits or the index.",
+        'changes.checkout': "Choose a checkout",
+        'changes.graph': "Commit graph",
         'changes.staged': "Staged",
         'changes.working': "Working tree",
         'changes.filter': "Filter changed files",
@@ -828,7 +877,6 @@ window.__ModuleLoader__.load({
       'ide.unsupported': 'This host does not expose the native editor area required by IDE mode.',
 
         'workspaceSearch.options': 'Search options',
-        'workspaceSearch.details': 'Scan details',
         'workspaceSearch.matches': '{n} results',
         'workspaceSearch.scanned': '{n} scanned',
         'workspaceSearch.activeOptions': 'Search options · {n}',
@@ -997,6 +1045,8 @@ window.__ModuleLoader__.load({
                 'settings.edit': 'Edit',
         'settings.delete': 'Delete',
         'settings.editMachine': 'Edit machine',
+        'settings.addMachine': 'New machine',
+        'settings.adoptAliasHint': 'Save {alias} as a machine so you can set its login password here (it stays editable afterwards)',
         'settings.badgeSshConfig': 'ssh cfg',
         // Issue #51 — transport backend (GSSAPI/Kerberos via system OpenSSH).
         'settings.badgeOpenssh': 'openssh',
@@ -1007,6 +1057,14 @@ window.__ModuleLoader__.load({
         'settings.backendOpensshAliasOk': '"Use a ~/.ssh/config alias" is on: the name is handed to ssh verbatim, and Port/User/IdentityFile/ProxyJump come from that Host block — the matching fields below have no effect (this is the "one source of truth" case, issue #50). A password/passphrase is still offered to ssh through askpass, and is only used if the Host block has no usable authentication.',
         'settings.sshBinary': 'ssh path',
         'settings.sshBinaryPlaceholder': 'Empty = the ssh on PATH',
+        // Issue #206: the per-machine shell gets a settings input.
+        'settings.shell': 'Remote shell',
+        'settings.shellPlaceholder': 'Empty = auto-detect (where bash)',
+        'settings.shellHint': 'Windows remotes only: the bash.exe path (or a wrapper script) to use as the remote shell, overriding auto-detection — e.g. when auto-detect finds the WSL launcher stub, or your Git Bash needs a wrapper to survive sshd. Leave empty on POSIX remotes.',
+        // Issue #212: gateways that allocate a remote PTY only for plain logins.
+        'settings.terminalNoCommand': 'Plain-login terminal',
+        'settings.terminalNoCommandLabel': 'Terminal dials a plain login (bastion / gateway hosts)',
+        'settings.terminalNoCommandHint': 'JumpServer-class gateways allocate a remote PTY only for logins WITHOUT a command: with one (even with -tt) there is no line discipline — Return does nothing and keys look dead. When checked, the generated terminal launcher sends a plain login instead of the cd-and-exec line: you get a real PTY (zsh line editing, window resize) at the cost of the automatic cd into the workspace. Leave unchecked for direct sshd hosts.',
         // Issue #54: the README documented `webAttachCommand` but the settings
         // UI had no field for it.
         'settings.webAttachCmd': 'Remote dsh command',
@@ -1041,6 +1099,7 @@ window.__ModuleLoader__.load({
         'settings.testNeedsHost': 'Fill in the host before testing',
         'settings.saveNeedsHost': 'Fill in the host before saving',
         'settings.saveHint': 'Save this machine (a blank password/key/passphrase keeps the saved one)',
+        'settings.poolRepointFailed': 'The machine was saved, but re-pointing the active connection failed: {msg}. Select the machine again or restart DSH.',
         'settings.fwdNeedsPort': 'Fill in the listen port before adding a forward',
         'settings.fwdAddHint': 'Add a port forward',
         'settings.advCollapse': 'Hide advanced options',
@@ -1091,6 +1150,20 @@ window.__ModuleLoader__.load({
         'settings.fwdAutoNoticeCancel': 'Cancel',
         'settings.fwdAutoNoticeDontShow': "Don't show again",
         'settings.fwdAdd': 'Add forward',
+        'settings.fwdHost': 'Host',
+        'settings.fwdHostHint': 'Which host this tunnel belongs to. It can start only while that host is connected; you can still define it for a host that is not connected yet.',
+        'settings.fwdHostCurrent': 'current',
+        'settings.fwdHostEmpty': '(no hosts yet)',
+        'settings.fwdHostNeeds': 'Pick a host before adding a forward',
+        'settings.fwdAddedOther': 'Added — start it once {name} is connected',
+        'settings.fwdHostStale': 'The running host half predates the host field and would have attached this tunnel to the connected machine. The forward was removed — restart DSH and add it again.',
+        'settings.fwdEdit': 'Edit',
+        'settings.fwdEditHint': 'Change the direction, listen port, target or host; a running forward is stopped first and then restarted with the new settings',
+        'settings.fwdSaveChanges': 'Save changes',
+        'settings.fwdCancelEdit': 'Cancel',
+        'settings.fwdUpdated': 'Changes saved',
+        'settings.fwdEditingBadge': 'Editing',
+        'settings.fwdUpdateStale': 'The running host half predates forward editing and could not store these changes; the previous forward was restored. Restart DSH and edit again.',
         'settings.cleanup': 'Workspace cleanup (local mirrors & chats)',
         'settings.cleanupRefresh': 'Refresh',
         'settings.cleanupEmpty': 'No local mirrors yet. Pick a remote workspace and it shows up here.',
@@ -1140,8 +1213,6 @@ window.__ModuleLoader__.load({
         'settings.badgePwd': 'password',
         'settings.badgeKeychain': 'keychain',
         'settings.badgeProxy': 'jump',
-        'settings.sectionHide': 'Collapse section',
-        'settings.sectionShow': 'Expand section',
         'settings.update': 'Update',
         'settings.updateChecking': 'Loading version info…',
         'settings.checking': 'Checking…',
@@ -1160,6 +1231,8 @@ window.__ModuleLoader__.load({
         'settings.updateNow': 'Update now',
         'settings.updateMode': 'Update mode:',
         'settings.explorerAutoOpen': 'Auto-open the Remote Files sidebar tab for remote workspaces',
+        // Issue #279: hide the IDE-mode button for users who prefer the plain layout.
+        'settings.ideToggleVisible': 'Show the IDE mode button',
 
         'settings.updateManual': 'Manual',
         'settings.updateAuto': 'Auto',
@@ -1187,7 +1260,7 @@ window.__ModuleLoader__.load({
 'settings.updateAppliedNoReload': '✅ Updated to v{to} ({from} → {to}). Restart Harness to apply.',
 'settings.updatePendingReload': 'v{disk} is on disk; v{loaded} is still running. Restart DSH and refresh this page.',
 'settings.selfUpdateBlocked': 'ℹ️ This is a link:/dev install (not under node_modules), so self-update is disabled to avoid overwriting source — update it from its source repo.',
-        'settings.updateRegistryError': 'npm registry query failed: {msg}',
+        'settings.updateRegistryError': 'Update sources unavailable: {msg}',
         'settings.updateFailed': 'Update failed',
         'settings.updateFailedMsg': 'Update failed: {msg}',
         'settings.registryUnreachable': 'Cannot reach the npm registry',
@@ -1200,13 +1273,13 @@ window.__ModuleLoader__.load({
         'settings.modeOff': 'Off',
         'settings.modeManual': 'Manual',
         'picker.title': 'Select working directory',
-        'picker.close': 'Close ✕',
+        'picker.close': 'Close',
         'picker.tabLocal': 'Local',
         'picker.tabRemote': 'Remote',
         'picker.localIntro': 'Opens the system folder dialog; when unavailable, uses the built-in directory browser. You can also type a local path directly.',
         'picker.localPlaceholder': 'Local directory, e.g. C:\\Users\\you\\project',
         'picker.useLocalPath': 'Use this local path',
-        'picker.openSysPicker': 'Browse folder',
+        'picker.openSysPicker': 'Open system folder picker',
         'picker.opening': 'Opening…',
         'picker.remoteMachine': 'Remote machine:',
         'picker.chooseMachine': '— choose a machine —',
@@ -1221,11 +1294,6 @@ window.__ModuleLoader__.load({
         'picker.setRemoteWs': 'Set as remote workspace',
         'picker.mirroring': 'Mirroring…',
         'picker.cancel': 'Cancel',
-      'picker.up': 'Up',
-      'picker.homeDir': 'Home',
-      'picker.refresh': 'Refresh',
-      'picker.openDir': 'Open',
-      'picker.hintTree': 'Click a folder to expand/collapse · Up / Home / Refresh · Esc closes',
         'confirm.title': 'Please confirm',
         'picker.selectDir': 'Select working directory',
         'picker.selected': 'Selected: {path}',
@@ -1233,8 +1301,8 @@ window.__ModuleLoader__.load({
         'picker.emptyDir': ' (empty directory)',
         'picker.loading': 'Loading…',
         'picker.readingRoot': 'Reading root directory…',
-        'picker.back': 'Back ▴',
-        'picker.closeBtn': 'Close ✕',
+        'picker.back': 'Back',
+        'picker.closeBtn': 'Close',
         'picker.newDir': 'New directory',
         'picker.newFolder': 'New folder',
         'picker.create': 'Create',
@@ -1264,6 +1332,10 @@ window.__ModuleLoader__.load({
         'explorer.refresh': 'Refresh',
         'explorer.newDir': 'New directory',
         'explorer.more': '…',
+        'explorer.pickRemote': 'Pick a remote workspace',
+        'explorer.pickRemoteHint': 'Pick a directory on the remote host (affects only this session’s file panel; the session’s workspace binding is untouched)',
+        'explorer.retry': 'Retry',
+        'explorer.registryUnavailable': 'Could not read the remote workspace list, so this session cannot be classified as local or remote. Please retry.',
         'explorer.remoteWs': 'Remote workspace: {path}{host}',
         'explorer.hostTag': '  ({user}@{host})',
         'explorer.noRemoteWs': 'No remote workspace set',
@@ -1280,6 +1352,13 @@ window.__ModuleLoader__.load({
         'explorer.menuExpand': '📂 Expand/collapse',
         'explorer.menuOpen': '📄 Open file',
         'explorer.menuDownload': '⬇ Download to local mirror',
+        'explorer.menuDownloadLocal': '⬇ Download to this computer',
+        'explorer.downloadLocal': 'Download to this computer',
+        // Issue #207: mirror downloads are invisible without a picker — say
+        // where the file landed and offer to reveal it.
+        'explorer.downloadedNote': 'Downloaded to the local mirror: {path}',
+        'explorer.showInFolder': 'Show in folder',
+        'explorer.dismissNote': 'Dismiss',
         'explorer.menuCopyRel': '📋 Copy relative path',
         'explorer.menuCopyAbs': '📋 Copy absolute path',
         'explorer.menuRename': '✏ Rename',
@@ -1309,6 +1388,7 @@ window.__ModuleLoader__.load({
         'file.dirty': 'unsaved',
         'file.saveHint': 'Ctrl/⌘+S to save',
         'file.downloaded': 'Downloaded to local mirror{local}',
+        'file.downloadedToComputer': 'Download started on this computer',
         'file.downloadedAt': ': {path}',
         'file.localCopyMissing': 'This file is missing remotely. A copy exists in the local mirror.',
         'file.localCopyHelp': 'Preview the local copy, then upload it. Upload creates a new remote file and never replaces an existing file.',
@@ -1454,6 +1534,55 @@ window.__ModuleLoader__.load({
       return Object.assign({}, body || {}, { sessionId }, localWorkspaceSession(sessionId) ? { workspace: 'local' } : {})
     }
 
+    /**
+     * Save a remote (or local-workspace) file on the machine running the BROWSER.
+     *
+     * The mirror download (POST /dsh-remote/fs op=download) only writes on the
+     * DSH host, so a user who opens the page from their own desktop had no way to
+     * get the file. The host streams it from /dsh-remote/download.
+     */
+    async function downloadRemoteFileToClient(sessionId, filePath) {
+      const url = withSessionQuery(apiPath('/dsh-remote/download') + '?path=' + encodeURIComponent(filePath), sessionId)
+      const { protocol, origin } = window.location || {}
+      if (protocol === 'http:' || protocol === 'https:') {
+        const anchor = document.createElement('a')
+        anchor.href = origin + url
+        // No `target=_blank`: the response is a Content-Disposition attachment
+        // from the SAME origin, so the browser downloads it without leaving the
+        // workspace. A new tab only flashed open and closed for nothing.
+        anchor.rel = 'noopener'
+        anchor.style.display = 'none'
+        document.body.appendChild(anchor)
+        try { anchor.click() } finally { anchor.remove() }
+        // The click is fire-and-forget (the browser owns the transfer), but the
+        // callers show their "downloaded" note from this value — returning
+        // undefined here silently turned that note into dead code.
+        return String(filePath).split(/[\\/]/).filter(Boolean).pop() || 'download'
+      }
+      return fetch(url, { credentials: 'same-origin' }).then(async (res) => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(trHostError((data && (data.error || data.message))) || 'HTTP ' + res.status)
+        }
+        const named = res.headers.get('X-Dsh-Download-Name') || ''
+        let name = String(filePath).split(/[\\/]/).filter(Boolean).pop() || 'download'
+        if (named) { try { name = decodeURIComponent(named) } catch { /* keep the basename */ } }
+        const blob = await res.blob()
+        const href = URL.createObjectURL(blob)
+        try {
+          const anchor = document.createElement('a')
+          anchor.href = href
+          anchor.download = name
+          anchor.rel = 'noopener'
+          anchor.style.display = 'none'
+          document.body.appendChild(anchor)
+          anchor.click()
+          window.setTimeout(() => { try { anchor.remove(); URL.revokeObjectURL(href) } catch { /* ignore */ } }, 1000)
+        } catch (err) { URL.revokeObjectURL(href); throw err }
+        return name
+      })
+    }
+
     async function api(method, path, body, signal) {
       const opts = { method, headers: {}, ...(signal ? { signal } : {}) }
       if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body) }
@@ -1482,7 +1611,7 @@ window.__ModuleLoader__.load({
     // Theme via DSH design tokens so this follows the harness light/dark theme.
     const v = (name, fb) => `var(${name}, ${fb})`
     const T = {
-      bg: v('--dsw-alias-bg-layer-1', 'rgba(128,128,128,0.07)'),
+      bg: v('--dsw-alias-bg-layer-2', 'rgba(128,128,128,0.07)'),
       bg2: v('--dsw-alias-interactive-bg-hover', 'rgba(128,128,128,0.10)'),
       border: v('--dsw-alias-border-l2', 'rgba(128,128,128,0.35)'),
       borderStrong: v('--dsw-alias-border-l3', 'rgba(128,128,128,0.5)'),
@@ -1517,10 +1646,10 @@ window.__ModuleLoader__.load({
     const CHROME_CSS_ID = 'dsh-remote-chrome'
     const CHROME_CSS_TEXT = [
           '[data-rw-settings-legacy-icon]{position:relative}[data-rw-settings-legacy-icon]>svg{opacity:0}[data-rw-settings-legacy-icon]::before{content:"";position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h18v12H3zM8%2020h8M12%2016v4M7%208l3%202-3%202M13%2012h4%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%204h18v12H3zM8%2020h8M12%2016v4M7%208l3%202-3%202M13%2012h4%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;pointer-events:none}',
-          '.dsh-rw-search-scope{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px}.dsh-rw-search-options{position:relative;flex-shrink:0}.dsh-rw-search-options>summary{cursor:pointer;padding:4px 0;color:var(--dsw-alias-label-tertiary,#777);white-space:nowrap}.dsh-rw-search-option-body{position:absolute;right:0;top:100%;z-index:45;width:220px;max-width:calc(100vw - 40px);box-sizing:border-box;padding:12px;background:var(--dsw-alias-bg-base,#fff);border:1px solid var(--dsw-alias-border-l2,#ddd);border-radius:8px;box-shadow:0 4px 16px #0002}.dsh-rw-search-option-body label{display:flex;gap:7px;align-items:center;padding:5px 0}.dsh-rw-search-option-body p{font-size:10px;color:var(--dsw-alias-label-tertiary,#777);line-height:1.6;margin:8px 0 0}.dsh-rw-search-details{flex:1;min-width:0;font-size:11px}.dsh-rw-search-details>summary{cursor:pointer;padding:4px 0;list-style-position:inside}.dsh-rw-search-status{display:inline;line-height:1.6}.dsh-rw-search-status>span+span:before{content:" · ";color:var(--dsw-alias-label-tertiary,#777)}.dsh-rw-search-detail-body{padding:7px 0 2px;line-height:1.7;color:var(--dsw-alias-label-tertiary,#777)}',
+          '.dsh-rw-search-scope{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:11px}.dsh-rw-search-detail-body{padding:7px 0 2px;line-height:1.7;color:var(--dsw-alias-label-tertiary,#777)}',
           '.dsh-rw-search-controls{margin-top:8px;min-width:0}.dsh-rw-search-panel{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}.dsh-rw-search-progress{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.2));font-size:12px}.dsh-rw-search-progress button{flex-shrink:0;white-space:nowrap}.dsh-rw-search-indicator{width:100%;height:3px;flex-shrink:0;border:0}.dsh-rw-search-results{overflow:auto;flex:1;min-height:0}.dsh-rw-search-result{width:100%;box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid rgba(128,128,128,.12);background:transparent;color:inherit;padding:9px 10px;cursor:pointer}.dsh-rw-search-result:hover{background:rgba(128,128,128,.08)}.dsh-rw-search-result:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:-2px}',
           '.dsh-rw-git{height:100%;min-height:0;display:flex;flex-direction:column;font-size:12px;overflow:hidden;color:inherit}.dsh-rw-git-header{padding:10px;display:flex;flex-direction:column;gap:7px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.2));flex-shrink:0}.dsh-rw-git-title{display:flex;align-items:center;gap:7px}.dsh-rw-git-title>strong{flex:1}.dsh-rw-git-repo{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-rw-git-hint{font-size:11px;opacity:.7;line-height:1.5}.dsh-rw-git-mode{display:flex;gap:6px}.dsh-rw-git-mode button{padding:4px 8px;white-space:nowrap}.dsh-rw-git-mode button[aria-pressed=true]{font-weight:600;background:rgba(128,128,128,.14)}.dsh-rw-git-header input{box-sizing:border-box;width:100%;font-size:12px}.dsh-rw-git-message{padding:10px;line-height:1.6;overflow-wrap:anywhere}.dsh-rw-git-message button{margin-left:8px}.dsh-rw-git-files{flex:0 1 auto;max-height:34%;overflow:auto;padding:4px;min-height:40px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.2))}.dsh-rw-git-file{display:flex;gap:7px;align-items:center;width:100%;min-height:30px;padding:5px 8px;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer;text-align:left}.dsh-rw-git-file:hover,.dsh-rw-git-file[aria-selected=true]{background:rgba(128,128,128,.13)}.dsh-rw-git-file:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:-2px}.dsh-rw-git-file-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-rw-git-status{flex-shrink:0;font-size:11px;font-family:monospace}.dsh-rw-git-preview{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}.dsh-rw-git-preview-title{display:flex;align-items:center;gap:8px;padding:8px 10px}.dsh-rw-git-preview-title>strong{font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-rw-git-preview>.dsh-rw-git-hint{padding:0 10px 7px}.dsh-rw-git-diff{flex:1;min-height:0;overflow:auto;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4;padding:4px 0}.dsh-rw-git-diff-line{display:flex;min-width:max-content;white-space:pre}.dsh-rw-git-diff-line>span:last-child{padding-right:12px}.dsh-rw-git-diff-line[data-rw-diff-kind=added]{background:rgba(34,197,94,.11)}.dsh-rw-git-diff-line[data-rw-diff-kind=removed]{background:rgba(239,68,68,.11)}.dsh-rw-git-diff-line[data-rw-diff-kind=hunk]{background:rgba(59,130,246,.1)}.dsh-rw-git-line-number{box-sizing:border-box;flex:0 0 48px;width:48px;padding:0 7px;border:0;background:transparent;color:inherit;opacity:.6;font:inherit;text-align:right;user-select:none}.dsh-rw-git-diff button.dsh-rw-git-line-number{cursor:pointer}.dsh-rw-git-diff button.dsh-rw-git-line-number:hover{opacity:1;text-decoration:underline}',
-          '.dsh-rw-applied-change{border-top:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.2));min-width:0;overflow:hidden}.dsh-rw-change-heading{display:flex;gap:8px;align-items:center;padding:7px 10px;font-size:11px}.dsh-rw-change-heading strong{font-weight:500}.dsh-rw-change-hunk{margin:0 8px 6px}.dsh-rw-change-hunk>summary{font-size:11px;cursor:pointer;padding:4px 2px}',
+          '.dsh-rw-applied-change{border-top:1px solid var(--dsw-alias-border-l2,rgba(128,128,128,.2));min-width:0;overflow:hidden}.dsh-rw-change-heading{display:flex;gap:8px;align-items:center;padding:7px 10px;font-size:11px}.dsh-rw-change-heading strong{font-weight:500}.dsh-rw-change-hunk{margin:0 8px 6px}',
           '.dsh-rw-btn{transition:background .12s ease,opacity .12s ease,border-color .12s ease}',
           '.dsh-rw-btn:hover:not(:disabled){background:rgba(128,128,128,.18)}',
           '.dsh-rw-btn:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:1px}',
@@ -1538,10 +1667,14 @@ window.__ModuleLoader__.load({
           '.dsh-rw-row{border-radius:8px;margin:0 -6px;padding-left:8px;padding-right:8px;transition:background .12s ease}',
           '.dsh-rw-row:hover{background:rgba(128,128,128,.14)}',
           '.dsh-rw-list-item{transition:background .1s ease}',
-          '.dsh-rw-action{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-secondary,#929298);cursor:pointer}',
+          '.dsh-rw-action{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0;border:0;border-radius:var(--dsw-radius-sm,5px);background:transparent;color:var(--dsw-alias-label-secondary,#929298);cursor:pointer}',
           '.dsh-rw-action:hover:not(:disabled),.dsh-rw-action[aria-pressed=true]{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.12));color:var(--dsw-alias-label-primary,#e4e4e7)}',
           '.dsh-rw-action:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:-2px}',
           '.dsh-rw-action:disabled{opacity:.4;cursor:default}',
+          '.dsh-rw-select{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;max-width:100%;box-sizing:border-box;border:0;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,rgba(128,128,128,.12));color:var(--dsw-alias-label-primary,#e4e4e7);font:inherit;line-height:1.35;cursor:pointer;text-align:left;transition:background .12s ease}.dsh-rw-select:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.18))}.dsh-rw-select:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:1px}.dsh-rw-select:disabled{opacity:.5;cursor:default}.dsh-rw-select-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-rw-select-chevron{flex:none;color:var(--dsw-alias-label-secondary,#929298)}',
+          '.dsh-rw-select-anchor{min-width:0;max-width:100%}.dsh-rw-search-scope>.dsh-rw-select-anchor{flex:1;min-width:0}.dsh-rw-search-scope>.dsh-rw-select-anchor>.dsh-rw-select{width:100%}.dsh-rw-settings-field>.dsh-rw-select-anchor,.dsh-rw-settings-field>select{justify-self:start;min-width:0}.dsh-rw-settings-field>.dsh-rw-check{justify-self:start}',
+          '.dsh-rw-disclosure{width:100%;min-width:0}.dsh-rw-disclosure-head{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.dsh-rw-disclosure-head[data-open]{margin-bottom:8px}.dsh-rw-disclosure-head>*:not(.dsh-rw-disclosure-row){flex-shrink:0;white-space:nowrap}.dsh-rw-disclosure-row{flex:1 1 auto;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.dsh-rw-disclosure-row:hover{opacity:.78}.dsh-rw-disclosure-row:focus-visible{outline:2px solid var(--dsw-alias-button-primary-fill,#2563eb);outline-offset:2px;border-radius:4px}.dsh-rw-disclosure-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary,#e4e4e7)}.dsh-rw-disclosure-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-rw-disclosure-chevron,.dsh-rw-disclosure-icon{flex:none;color:var(--dsw-alias-label-tertiary,#929298)}.dsh-rw-disclosure-icon{display:inline-flex}',
+          '.dsh-rw-check{display:inline-flex;align-items:center;gap:8px;font-size:12px;line-height:20px;color:inherit;cursor:pointer}.dsh-rw-check input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--dsw-alias-button-primary-fill,#2563eb);cursor:inherit}',
           '.dsh-rw-tree-row:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.10))!important}',
           '.dsh-rw-tree-row[aria-selected=true]{background:color-mix(in srgb,var(--dsw-alias-button-primary-fill,#2563eb) 10%,transparent)!important}',
           '.dsh-rw-tree-row .dsh-rw-row-meta{opacity:0;transition:opacity .1s}',
@@ -1578,7 +1711,7 @@ window.__ModuleLoader__.load({
           '.dsh-rw-settings-tabs{display:flex;gap:20px;position:sticky;top:0;z-index:4;background:var(--dsw-alias-background-primary,#fff);border-bottom:1px solid var(--dsw-alias-border-primary,#ddd);padding-top:6px}',
           '.dsh-rw-settings-tabs [role=tab]{background:none;border:0;border-bottom:2px solid transparent;padding:8px 0 12px;cursor:pointer;font:inherit;font-size:12px;color:inherit;opacity:.6;white-space:nowrap}',
           '.dsh-rw-settings-tabs [aria-selected=true]{opacity:1;border-bottom-color:currentColor;font-weight:600}',
-          '.dsh-rw-settings-tabs button:focus-visible,.dsh-rw-settings-menu summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}',
+          '[data-rw-settings] button:focus-visible,.dsh-rw-settings-tabs button:focus-visible{outline:2px solid currentColor;outline-offset:3px}',
           '.dsh-rw-settings-panel{flex-direction:column;gap:16px;min-width:0}',
           '.dsh-rw-settings-card{min-width:0}',
           '.dsh-rw-settings-hosts{border:0!important;padding:0!important}',
@@ -1608,20 +1741,15 @@ window.__ModuleLoader__.load({
           '.dsh-rw-settings-menu-items button{border:0!important;text-align:left;background:transparent!important;padding:8px 10px!important}',
           '.dsh-rw-settings-menu-items button:hover{background:rgba(128,128,128,.1)!important}',
           '.dsh-rw-settings .dsh-rw-pill{border-color:transparent!important;background:rgba(128,128,128,.07);color:inherit!important;font-size:10px}',
-          '.dsh-rw-settings-advanced{display:flex;gap:6px;align-items:center;border:0!important;background:transparent!important;text-align:left;padding:8px 0!important}',
           '.dsh-rw-settings-editor{border:0!important;padding:0!important}',
           '.dsh-rw-settings-editor-heading{display:flex;gap:12px;align-items:center;padding:0 0 4px}',
           '.dsh-rw-settings-editor-heading>button{display:flex;gap:4px;align-items:center;border:0!important;padding:4px 0!important;font-size:11px;opacity:.7}',
           '.dsh-rw-settings-editor-actions{position:sticky;top:47px;z-index:3;display:flex;justify-content:flex-end;gap:8px;padding:10px 0 14px;border-bottom:1px solid;margin-bottom:16px}',
           '.dsh-rw-settings-field{display:grid;grid-template-columns:108px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:14px}',
           '.dsh-rw-settings-field input:not([type=checkbox]),.dsh-rw-settings-field select{min-width:0;max-width:100%;box-sizing:border-box}',
-          '.dsh-rw-settings-field input[type=checkbox]{justify-self:start}',
           '.dsh-rw-settings-message{padding:9px 12px;border-radius:6px;background:rgba(128,128,128,.06);overflow-wrap:anywhere}',
-          '.dsh-rw-settings-section-heading{flex-wrap:wrap}.dsh-rw-settings-section-heading>.dsh-rw-section-btn{flex:1;min-width:150px;width:auto;line-height:1.6}.dsh-rw-settings-section-heading>.dsh-rw-btn{white-space:nowrap;flex-shrink:0}',
           '@media(max-width:600px){[data-shortcut-modal=settings]:has([data-rw-settings]){display:flex!important;flex-direction:column!important;overflow:hidden!important}[data-shortcut-modal=settings]:has([data-rw-settings])>nav{flex:0 0 auto!important;width:100%!important;max-width:none!important;padding:16px 16px 0!important;box-sizing:border-box}[data-shortcut-modal=settings]:has([data-rw-settings])>nav>div:first-child{padding:0!important;margin:0 0 10px!important;min-height:32px}[data-shortcut-modal=settings]:has([data-rw-settings])>nav>div:last-child{display:flex!important;flex-direction:row!important;overflow-x:auto!important;gap:4px;padding-bottom:8px}[data-shortcut-modal=settings]:has([data-rw-settings]) nav button{flex:0 0 auto!important;white-space:nowrap;padding:8px 10px!important}[data-shortcut-modal=settings]:has([data-rw-settings])>nav+div{flex:1!important;min-width:0!important;min-height:0!important;width:100%!important;overflow:auto}[data-shortcut-modal=settings]:has([data-rw-settings])>nav+div>div:first-child{position:absolute!important;top:16px;right:16px;padding:0!important;min-height:30px;z-index:1}[data-shortcut-modal=settings]:has([data-rw-settings])>nav+div>div:last-child{padding:0 16px 16px!important;min-width:0!important}[data-rw-settings]{box-sizing:border-box}.dsh-rw-settings{padding:16px 0!important}}',
-          '@media(max-width:600px){.dsh-rw-settings-section-heading>.dsh-rw-section-btn{flex-basis:100%}}',
           '@media(max-width:600px){.dsh-rw-settings{padding:16px;gap:14px}.dsh-rw-settings-tabs{gap:18px}.dsh-rw-settings-field{grid-template-columns:1fr;gap:5px}.dsh-rw-settings-editor [style*="margin-left"]{margin-left:0!important}.dsh-rw-settings-editor [style*="padding-left"]{padding-left:0!important}.dsh-rw-settings-editor-actions{flex-wrap:wrap;top:47px}.dsh-rw-settings-panel>div{min-width:0}.dsh-rw-settings-panel [style*="min-width: 260px"]{min-width:0!important}}',
-          '.dsh-rw-section-btn{width:100%;text-align:left;display:flex;align-items:center;gap:8px;background:transparent;border:none;cursor:pointer;padding:0;color:inherit}',
           '@keyframes dsh-rw-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}',
           '.dsh-rw-modal-panel{animation:dsh-rw-in .14s ease-out}',
         ].join('')
@@ -1713,7 +1841,7 @@ window.__ModuleLoader__.load({
       },
         React.createElement('div', {
           className: 'dsh-rw-modal-panel',
-          style: { background: v('--dsw-alias-bg-overlay', '#1e1e1e'), border: '1px solid ' + T.borderStrong, borderRadius: 10, padding: 14, width: 'min(420px, 92vw)', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 12px 40px rgba(0,0,0,0.4)' },
+          style: { background: v('--dsw-alias-bg-layer-2', '#1e1e1e'), border: '1px solid ' + T.borderStrong, borderRadius: 10, padding: 14, width: 'min(420px, 92vw)', display: 'flex', flexDirection: 'column', gap: 10, boxShadow: '0 12px 40px rgba(0,0,0,0.4)' },
           onClick: (e) => e.stopPropagation(),
         },
           React.createElement('div', { style: { fontSize: 13, fontWeight: 600, color: T.label } }, title),
@@ -1954,7 +2082,14 @@ window.__ModuleLoader__.load({
       const formBaseline = React.useRef(settingsEditorDraft?.baseline || null)
       const probeRevision = React.useRef(0)
       const [machines, setMachines] = React.useState([])
+      // Which machine the pool is on: the forwards form defaults its host select
+      // to it, marks it as 当前, and uses it to tell the user when a newly added
+      // forward belongs to a different host.
+      const [currentId, setCurrentId] = React.useState('')
       const [hostsLoaded, setHostsLoaded] = React.useState(false)
+      // The machine editor also serves NEW records (adopting a ~/.ssh/config
+      // host or a manual machine), so it cannot be keyed on `form.id`.
+      const [formOpen, setFormOpen] = React.useState(() => !!settingsEditorDraft)
       const [form, setForm] = React.useState(() => settingsEditorDraft?.form || {
         name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '',
         passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false,
@@ -1968,8 +2103,8 @@ window.__ModuleLoader__.load({
         // between "the plugin remembered my password" and "the plugin lost it".
         passwordSet: false, passphraseSet: false, proxyPasswordSet: false,
       })
-      React.useEffect(() => { if (form.id) document.getElementById(settingsId + '-field-n')?.focus?.() }, [form.id])
-      const formDirty = !!form.id && formBaseline.current !== null && JSON.stringify(form) !== formBaseline.current
+      React.useEffect(() => { if (formOpen) document.getElementById(settingsId + '-field-n')?.focus?.() }, [formOpen])
+      const formDirty = formOpen && formBaseline.current !== null && JSON.stringify(form) !== formBaseline.current
       React.useEffect(() => {
         settingsEditorDraft = formDirty ? { form, baseline: formBaseline.current } : null
       }, [form, formDirty])
@@ -1978,7 +2113,9 @@ window.__ModuleLoader__.load({
       const [err, setErr] = React.useState('')
       const [tst, setTst] = React.useState('') // idle | testing | ok | failing
       const [forwards, setForwards] = React.useState([])
-      const [fwdForm, setFwdForm] = React.useState({ listenPort: '', targetHost: '127.0.0.1', targetPort: '', direction: 'local', autoStart: false })
+      const [fwdForm, setFwdForm] = React.useState({ listenPort: '', targetHost: '127.0.0.1', targetPort: '', direction: 'local', autoStart: false, machineId: '' })
+      // Which saved definition the form is editing ('' = the form adds a new one).
+      const [fwdEditId, setFwdEditId] = React.useState('')
       const [auditLines, setAuditLines] = React.useState([])
       // The audit LOG FILE on the host machine: its path plus the outcome of the last
       // 打开/显示 attempt. The browser cannot open a file that lives on the host, so
@@ -2143,7 +2280,7 @@ window.__ModuleLoader__.load({
       }
 
       const refresh = () => api('GET', '/dsh-remote/machines').then((r) => {
-        setMachines(r.machines || []); setHostsLoaded(true)
+        setMachines(r.machines || []); setCurrentId(String((r && r.currentId) || '')); setHostsLoaded(true)
       })
       React.useEffect(() => { refresh().catch(error => setErr(String(error.message || error))) }, [])
 
@@ -2163,6 +2300,15 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      React.useEffect(() => {
+        setFwdForm((prev) => {
+          if (!machines.length) return prev.machineId ? { ...prev, machineId: '' } : prev
+          if (prev.machineId && machines.some((m) => m.id === prev.machineId)) return prev
+          const next = machines.some((m) => m.id === currentId) ? currentId : machines[0].id
+          return next === prev.machineId ? prev : { ...prev, machineId: next }
+        })
+      }, [machines, currentId])
+
       // ── update state ────────────────────────────────────────────────────────
       const [upd, setUpd] = React.useState(null) // { current, latest, updateAvailable, updateMode, updatedMarker }
       const [updBusy, setUpdBusy] = React.useState(false)
@@ -2179,6 +2325,10 @@ window.__ModuleLoader__.load({
         explorerAutoOpenPreference().then((on) => { if (!cancelled) setExplorerAuto(on) })
         return () => { cancelled = true }
       }, [])
+      // Issue #279: the IDE-button visibility is the same kind of preference as
+      // the auto-open toggle, so it renders with the same control. Read once per
+      // render (it is a hook); both branches of that row reuse this value.
+      const ideVisible = useIdeToggleVisible()
       // One applier per toggle, shared by the native-checkbox fallback (event
       // semantics) and the host Switch (bare-boolean callback), so both paths
       // behave identically.
@@ -2272,7 +2422,8 @@ window.__ModuleLoader__.load({
       }
 
       const setF = (k) => (ev) => { probeRevision.current++; setTst(''); setForm({ ...form, [k]: ev.target.value }) }
-      const setFb = (k) => (ev) => { probeRevision.current++; setTst(''); setForm({ ...form, [k]: ev.target.checked }) }
+      const setV = (k) => (value) => { probeRevision.current++; setTst(''); setForm({ ...form, [k]: value }) }
+      const setB = (k) => (checked) => { probeRevision.current++; setTst(''); setForm({ ...form, [k]: checked === true }) }
       // Issue #125: attach rows relay WHY a tunnel is a fresh spawn (or that it
       // reuses the resident instance). Declared as a table so the i18n dead-key
       // guard sees each status string referenced.
@@ -2294,6 +2445,10 @@ window.__ModuleLoader__.load({
           proxyUser: (m.proxy && m.proxy.username) || '', proxyPassword: '', proxyKey: (m.proxy && m.proxy.privateKeyPath) || '',
           // Issue #51: the transport backend is per machine.
           backend: m.backend === 'openssh' ? 'openssh' : 'native', sshBinary: m.sshBinary || '',
+          // Issue #206: the per-machine remote shell (Windows remotes).
+          shell: m.shell || '',
+          // Issue #212: plain-login terminal for PTY-stingy gateways.
+          terminalNoCommand: !!m.terminalNoCommand,
           // Issue #54: the per-machine remote-dsh command for Web UI attach.
           webAttachCommand: m.webAttachCommand || '',
           // Issue #125: its resident-instance discover sibling.
@@ -2308,8 +2463,9 @@ window.__ModuleLoader__.load({
         }
         formBaseline.current = JSON.stringify(next)
         setForm(next)
+        setFormOpen(true)
         // 编辑时若该机器用了高级配置(私钥/agent/跳板/钥匙串/系统 OpenSSH 后端),自动展开折叠区
-        setAdvOpen(!!(m.privateKeyPath || m.useAgent || m.keyboardInteractive || (m.proxy && m.proxy.host) || m.backend === 'openssh' || m.webAttachCommand || m.webAttachDiscoverCommand || (m.credentialBackend && m.credentialBackend !== 'plain')))
+        setAdvOpen(!!(m.privateKeyPath || m.useAgent || m.keyboardInteractive || (m.proxy && m.proxy.host) || m.backend === 'openssh' || m.shell || m.webAttachCommand || m.webAttachDiscoverCommand || (m.credentialBackend && m.credentialBackend !== 'plain')))
       }
       const startEdit = (machine) => {
         if (busy) return
@@ -2324,7 +2480,10 @@ window.__ModuleLoader__.load({
         setProbeGeneration(value => value + 1)
         window.setTimeout(() => document.getElementById(focusId)?.focus?.(), 0)
       }
-      const clearForm = () => setForm({ name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '', passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false, encryptPassword: false, proxyHost: '', proxyPort: '22', proxyUser: '', proxyPassword: '', proxyKey: '', backend: 'native', sshBinary: '', webAttachCommand: '', webAttachDiscoverCommand: '', id: '', useSshConfig: false, passwordSet: false, passphraseSet: false, proxyPasswordSet: false })
+      const clearForm = () => {
+        setFormOpen(false)
+        setForm({ name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '', passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false, encryptPassword: false, proxyHost: '', proxyPort: '22', proxyUser: '', proxyPassword: '', proxyKey: '', backend: 'native', sshBinary: '', shell: '', terminalNoCommand: false, webAttachCommand: '', webAttachDiscoverCommand: '', id: '', useSshConfig: false, passwordSet: false, passphraseSet: false, proxyPasswordSet: false })
+      }
       const save = (action) => {
         if (busy) return
         probeRevision.current++
@@ -2340,6 +2499,10 @@ window.__ModuleLoader__.load({
           encryptPassword: form.encryptPassword, useSshConfig: !!form.useSshConfig,
           // Issue #51: the transport backend (and, for `openssh`, the executable).
           backend: form.backend || 'native', sshBinary: form.sshBinary || '',
+          // Issue #206: the per-machine remote shell (Windows remotes).
+          shell: form.shell || '',
+          // Issue #212: plain-login terminal for PTY-stingy gateways.
+          terminalNoCommand: !!form.terminalNoCommand,
           // Issue #54: the per-machine remote-dsh command for Web UI attach.
           webAttachCommand: form.webAttachCommand || '',
           // Issue #125: the per-machine resident-instance discover command.
@@ -2384,6 +2547,9 @@ window.__ModuleLoader__.load({
           // say so, or the user cannot tell their workspaces came along.
           else if (r && r.reboundMirrors) setMsg(tr('settings.saved') + ' — ' + tr('settings.rebound', { n: r.reboundMirrors }))
           else setMsg(form.id ? tr('settings.saved') : tr('settings.added'))
+          // The record is saved, but the LIVE pool could not be re-pointed at
+          // the new address — say so, or the next 启动 still dials the old host.
+          if (r && r.poolWarning) setErr(tr('settings.poolRepointFailed', { msg: r.poolWarning }))
           setProbeGeneration(value => value + 1)
         }).catch((e) => setErr(String((e && e.message) || e))).finally(() => setBusy(false))
       }
@@ -2401,6 +2567,33 @@ window.__ModuleLoader__.load({
       // are deduped, and explicit saved records (including GitHub) stay visible.
       const uniqueMachines = machines
       const discovered = dedupeDiscoveredForSaved(sshHosts || [], machines)
+
+      // A discovered ~/.ssh/config entry is not a registry record yet; the menu
+      // edits it through the SAME machine form, prefilled as an alias.
+      const discoveredMachine = (h) => {
+        const alias = String(h.alias || h.host)
+        return {
+          name: alias, host: alias, port: Number(h.port) || 22, username: h.user || '',
+          useSshConfig: true, backend: 'openssh',
+        }
+      }
+
+      // Open the shared host menu ATTACHED to the `...` button that was pressed.
+      //
+      // DSH 0.2.2-alpha.2 replaced `getAnchorRect` with CSS anchors
+      // (`anchorRef` / `anchorPoint`). An older host ignores the new props, a
+      // newer host ignores the old one, so pass BOTH: before the refactor the
+      // rect was the only way to anchor a body-portaled menu to a host-owned
+      // trigger, and after it the ref is. Passing only the rect (the old code)
+      // left the menu unattached on a current host.
+      const openHostMenu = (event, key, machine, discovered) => {
+        const el = event.currentTarget
+        setSettingsMenu({
+          key, machine, discovered: !!discovered, el,
+          anchorRef: { current: el },
+          getAnchorRect: () => el.getBoundingClientRect(),
+        })
+      }
 
       // Keep row order stable while connectivity results arrive.
       const sortedMachines = [...uniqueMachines].sort((a, b) => String(a.name || a.host).localeCompare(String(b.name || b.host)))
@@ -2513,31 +2706,113 @@ window.__ModuleLoader__.load({
         applyFwdAutoStart(fwdNotice.target, true)
         setFwdNotice(null)
       }
+      const resetFwdForm = () => setFwdForm((form) => ({ listenPort: '', targetHost: '127.0.0.1', targetPort: '', direction: 'local', autoStart: false, machineId: form.machineId }))
+      const fwdFields = () => ({
+        direction: fwdForm.direction,
+        listenPort: Number(fwdForm.listenPort),
+        targetHost: fwdForm.targetHost || '127.0.0.1',
+        targetPort: Number(fwdForm.targetPort) || Number(fwdForm.listenPort),
+        autoStart: !!fwdForm.autoStart,
+        machineId: fwdForm.machineId,
+      })
+      const beginFwdEdit = (f) => {
+        setFwdEditId(f.id); setErr(''); setMsg('')
+        setFwdForm({
+          listenPort: String(f.listenPort ?? ''), targetHost: String(f.targetHost || '127.0.0.1'),
+          targetPort: String(f.targetPort ?? ''), direction: f.direction === 'reverse' ? 'reverse' : 'local',
+          autoStart: !!f.autoStart, machineId: f.machineId || '',
+        })
+        setFwdOpen(true)
+        // With several forwards the form sits below all rows; bring it into view
+        // so the click visibly lands somewhere.
+        window.setTimeout(() => {
+          document.getElementById(settingsId + '-fwd-form')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+        }, 0)
+      }
+      const cancelFwdEdit = () => { setFwdEditId(''); setErr(''); resetFwdForm() }
       const fwdDefine = () => {
         if (!fwdForm.listenPort) return
-        api('POST', '/dsh-remote/forwards', { action: 'define', listenPort: Number(fwdForm.listenPort), targetHost: fwdForm.targetHost || '127.0.0.1', targetPort: Number(fwdForm.targetPort) || Number(fwdForm.listenPort), direction: fwdForm.direction, autoStart: fwdForm.autoStart })
-          .then((r) => { setForwards(r.forwards || []); setFwdForm({ listenPort: '', targetHost: '127.0.0.1', targetPort: '', direction: 'local', autoStart: false }) })
+        if (!fwdForm.machineId) { setErr(tr('settings.fwdHostNeeds')); return }
+        const machineId = fwdForm.machineId
+        api('POST', '/dsh-remote/forwards', { action: 'define', ...fwdFields() })
+          .then((r) => {
+            const added = r && r.forward
+            // A running HOST half that predates this field ignores `machineId` and
+            // tags the ACTIVE machine instead — the tunnel would silently belong to
+            // the wrong host. Detect it, undo the definition and say what to do.
+            if (added && added.machineId !== machineId) {
+              api('POST', '/dsh-remote/forwards', { action: 'remove', id: added.id }).then(refreshForwards).catch(() => {})
+              setErr(tr('settings.fwdHostStale'))
+              return
+            }
+            setForwards(r.forwards || [])
+            resetFwdForm()
+            // Defining for a host that is not connected is legitimate (it becomes
+            // startable once that host is), but the row gives no other clue — say
+            // which host the tunnel now belongs to.
+            if (added && added.machineId && added.machineId !== currentId) {
+              const target = machines.find((m) => m.id === added.machineId)
+              setMsg(tr('settings.fwdAddedOther', { name: (target && (target.name || target.host)) || added.machineId }))
+            }
+          })
           .catch((e) => setErr(String((e && e.message) || e)))
+      }
+      // Editing an EXISTING definition, including one that is running. A live
+      // tunnel keeps its old bind until it is torn down, so the client stops it,
+      // patches the record and starts it again — "adjust it and keep it running"
+      // is what the button promises.
+      const fwdSaveEdit = async () => {
+        const id = fwdEditId
+        const target = forwards.find((f) => f.id === id)
+        if (!id || !target) { setFwdEditId(''); resetFwdForm(); return }
+        if (!fwdForm.listenPort) return
+        if (!fwdForm.machineId) { setErr(tr('settings.fwdHostNeeds')); return }
+        const wasActive = !!target.active
+        setFwdBusy((m) => ({ ...m, [id]: true })); setErr(''); setMsg('')
+        const fields = fwdFields()
+        try {
+          if (wasActive) await api('POST', '/dsh-remote/forwards', { action: 'stop', id })
+          const r = await api('POST', '/dsh-remote/forwards', { action: 'update', id, ...fields })
+          const saved = r && r.forward
+          // An older HOST half only knows `autoStart` and ignores the bind
+          // fields — it would answer "ok" while nothing changed. Compare what it
+          // stored with what was asked, put the tunnel back and say so.
+          const applied = saved && saved.direction === fields.direction
+            && saved.listenPort === fields.listenPort && saved.targetHost === fields.targetHost
+            && saved.targetPort === fields.targetPort
+            && (saved.machineId || null) === (fields.machineId || null)
+          if (saved && !applied) {
+            setErr(tr('settings.fwdUpdateStale'))
+            refreshForwards()
+            if (wasActive) api('POST', '/dsh-remote/forwards', { action: 'start', id }).catch(() => {})
+            return
+          }
+          if (Array.isArray(r.forwards)) setForwards(r.forwards)
+          setFwdEditId(''); resetFwdForm(); setMsg(tr('settings.fwdUpdated'))
+          if (wasActive) {
+            const s = await api('POST', '/dsh-remote/forwards', { action: 'start', id })
+            if (Array.isArray(s.forwards)) setForwards(s.forwards)
+          }
+        } catch (e) {
+          setErr(String((e && e.message) || e))
+          refreshForwards()
+        } finally {
+          setFwdBusy((m) => { const next = { ...m }; delete next[id]; return next })
+        }
       }
 
       const fieldNote = text => React.createElement('div', { className: 'dsh-rw-settings-field-note', style: { color: T.muted } }, text)
       const row = (label, ctrl, k) => {
         const id = ctrl.props.id || settingsId + '-field-' + k
-        if (ctrl.props.type === 'checkbox') return React.createElement('div', { key: k, className: 'dsh-rw-settings-field is-toggle' }, React.createElement('span', { 'aria-hidden': true }), React.createElement('label', { htmlFor: id, className: 'dsh-rw-settings-check' }, React.cloneElement(ctrl, { id }), label))
+        if (ctrl.type === RwSelect) return React.createElement('div', { key: k, className: 'dsh-rw-settings-field' }, React.createElement('span', { style: { fontSize: 12, color: T.muted } }, label), React.cloneElement(ctrl, { id, label }))
+        if (ctrl.type === RwCheckbox) return React.createElement('div', { key: k, className: 'dsh-rw-settings-field is-toggle' }, React.createElement('span', { 'aria-hidden': true }), React.cloneElement(ctrl, { id, label }))
         return React.createElement('div', { key: k, className: 'dsh-rw-settings-field' },
           React.createElement('label', { htmlFor: id, style: { fontSize: 12, color: T.muted } }, label),
           React.cloneElement(ctrl, { id }))
       }
       const pill = (cls, text) => React.createElement('span', { className: 'dsh-rw-pill' + (cls ? ' ' + cls : ''), style: { marginLeft: 4 } }, text)
-      const sectionToggle = (open, setOpen, title, extra) => React.createElement('div', { className: 'dsh-rw-settings-section-heading', style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: open ? 8 : 0 } },
-        React.createElement('button', {
-          type: 'button', className: 'dsh-rw-section-btn',
-          title: open ? tr('settings.sectionHide') : tr('settings.sectionShow'), 'aria-expanded': open,
-          onClick: () => setOpen(!open),
-          style: { fontSize: 13, fontWeight: 600 },
-        }, React.createElement('span', { style: { opacity: 0.7, width: 12 } }, open ? '▾' : '▸'), title),
-        extra || null,
-      )
+      const sectionIcon = (Icon) => Icon ? React.createElement(Icon, { size: 14 }) : null
+      const sectionToggle = (open, setOpen, title, extra, icon) => disclosureRow({ open, onToggle: () => setOpen(!open), title, icon, accessory: extra || null, titleClassName: 'dsh-rw-disclosure-title' })
 
       // Issue #73: hosts from ~/.ssh/config that are NOT saved yet — they are the
       // first thing the page shows, because that is the whole list a VSCode
@@ -2559,7 +2834,7 @@ window.__ModuleLoader__.load({
           style: { color: pending ? T.muted : result.ok ? 'var(--dsw-alias-state-success-primary,#25845b)' : 'var(--dsw-alias-state-error-primary,#c44b4b)' },
         }, pending ? tr('settings.testing') : result.ok ? tr('settings.reachable') + (result.latencyMs != null ? ' · ' + result.latencyMs + ' ms' : '') : tr('settings.unreachable'))
       }
-      const rowResult = key => rowState[key]?.ok === false ? React.createElement('details', { className: 'dsh-rw-settings-probe-error', style: { fontSize: 11, color: T.muted, lineHeight: 1.6, marginTop: 3, overflowWrap: 'anywhere' } }, React.createElement('summary', { style: { cursor: 'pointer' } }, tr('settings.probeDetails')), React.createElement('div', { style: { paddingTop: 5 } }, rowState[key].text)) : null
+      const rowResult = key => rowState[key]?.ok === false ? React.createElement(RwDetails, { className: 'dsh-rw-settings-probe-error', title: tr('settings.probeDetails') }, React.createElement('div', { style: { fontSize: 11, color: T.muted, lineHeight: 1.6, overflowWrap: 'anywhere', paddingTop: 2 } }, rowState[key].text)) : null
 
       return React.createElement('div',
         { className: 'dsh-rw-settings', 'data-rw-settings': true, 'aria-label': tr('settings.title'), style: { color: T.label } },
@@ -2579,9 +2854,7 @@ window.__ModuleLoader__.load({
             key: index,
             style: { fontSize: 12.5, lineHeight: 1.6, color: index === 0 ? T.label : T.muted },
           }, paragraph))),
-        React.createElement('label', { style: { display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginTop: 16 } },
-          React.createElement('input', { type: 'checkbox', checked: fwdNoticeDontShow, onChange: (e) => setFwdNoticeDontShow(!!e.target.checked) }),
-          tr('settings.fwdAutoNoticeDontShow')),
+        React.createElement('div', { style: { marginTop: 16 } }, React.createElement(RwCheckbox, { checked: fwdNoticeDontShow, onChange: (next) => setFwdNoticeDontShow(next === true), label: tr('settings.fwdAutoNoticeDontShow') })),
         React.createElement('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 } },
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '4px 14px' }, onClick: () => setFwdNotice(null) }, tr('settings.fwdAutoNoticeCancel')),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: { ...primaryBtnS, padding: '4px 14px' }, onClick: confirmFwdNotice }, tr('settings.fwdAutoNoticeConfirm'))))) : null,
@@ -2594,7 +2867,7 @@ window.__ModuleLoader__.load({
         msg ? React.createElement('div', { role: 'status', 'aria-live': 'polite', className: 'dsh-rw-settings-message', style: { color: T.muted, fontSize: 12, lineHeight: 1.5 } }, msg) : null,
         err ? React.createElement('div', { role: 'alert', className: 'dsh-rw-settings-message', style: { color: T.danger, fontSize: 13, lineHeight: 1.5 } }, err) : null,
         React.createElement('div', { id: settingsId + '-hosts', role: 'tabpanel', 'aria-labelledby': settingsId + '-tab-hosts', hidden: settingsTab !== 'hosts', className: 'dsh-rw-settings-panel', style: { display: settingsTab === 'hosts' ? 'flex' : 'none' } },
-        React.createElement('div', { className: 'dsh-rw-settings-card dsh-rw-settings-hosts', hidden: !!form.id || !!sshEditor, style: { ...boxS, display: form.id || sshEditor ? 'none' : undefined } },
+        React.createElement('div', { className: 'dsh-rw-settings-card dsh-rw-settings-hosts', hidden: formOpen || !!sshEditor, style: { ...boxS, display: formOpen || sshEditor ? 'none' : undefined } },
           React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' } },
             React.createElement('div', { style: { fontSize: 13, fontWeight: 600 } }, tr('settings.pickHost')),
             React.createElement('span', { style: { fontSize: 11, opacity: 0.6 } }, tr('settings.hostListSource')),
@@ -2631,7 +2904,24 @@ window.__ModuleLoader__.load({
                   React.createElement('div', { style: { flex: 1, fontSize: 13, minWidth: 180 } },
                     React.createElement('div', { className: 'dsh-rw-settings-identity' }, React.createElement('span', { style: { fontWeight: 600 } }, alias), React.createElement('code', { style: { fontSize: 12, opacity: 0.75 } }, target), React.createElement('div', { className: 'dsh-rw-settings-host-flags' }, h.proxyJump ? pill('', tr('settings.badgeProxy')) : null, h.identityFile ? pill('', tr('settings.badgeKey')) : null)),
                     rowResult(key)),
-                  React.createElement('div', { className: 'dsh-rw-settings-host-actions' }, hostProbe(key), React.createElement('span', { className: 'dsh-rw-settings-menu-spacer', 'aria-hidden': true })))
+                  React.createElement('div', { className: 'dsh-rw-settings-host-actions' },
+                    hostProbe(key),
+                    // Same `...` entry as a saved machine, so the row does not
+                    // change shape the moment it is adopted. The menu only holds
+                    // 编辑 (there is no registry record to delete — the alias
+                    // lives in ~/.ssh/config).
+                    HostMenu ? React.createElement('button', {
+                      type: 'button', className: 'dsh-rw-action',
+                      title: tr('settings.adoptAliasHint', { alias }), 'aria-label': tr('settings.adoptAliasHint', { alias }),
+                      id: settingsId + '-actions-ssh-' + alias, 'aria-haspopup': 'menu',
+                      'aria-expanded': settingsMenu?.key === key,
+                      onClick: event => openHostMenu(event, key, discoveredMachine(h), true),
+                    }, React.createElement(WorkbenchIcon, { name: 'more' }))
+                      : React.createElement('details', { className: 'dsh-rw-settings-menu' },
+                        React.createElement('summary', { 'aria-label': tr('settings.adoptAliasHint', { alias }) }, React.createElement(WorkbenchIcon, { name: 'more', size: 16 })),
+                        React.createElement('div', { className: 'dsh-rw-settings-menu-items', style: { background: T.bg, borderColor: T.border } },
+                          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => startEdit(discoveredMachine(h)) }, tr('settings.edit')))),
+                    React.createElement('span', { className: 'dsh-rw-settings-menu-spacer', 'aria-hidden': true })))
               })
               : (sshError
                 ? React.createElement('div', { style: { fontSize: 11, color: T.danger, lineHeight: 1.6, marginBottom: 6, wordBreak: 'break-all' } },
@@ -2654,7 +2944,7 @@ window.__ModuleLoader__.load({
               rowResult('machine:' + m.id)),
             React.createElement('div', { className: 'dsh-rw-settings-host-actions' },
               hostProbe('machine:' + m.id),
-              HostMenu ? React.createElement('button', { type: 'button', className: 'dsh-rw-action', title: tr('settings.hostActions', { name: m.name || m.host }), 'aria-label': tr('settings.hostActions', { name: m.name || m.host }), id: settingsId + '-actions-' + m.id, 'aria-haspopup': 'menu', 'aria-expanded': settingsMenu?.machine.id === m.id, onClick: event => setSettingsMenu({ machine: m, anchor: event.currentTarget.getBoundingClientRect() }) }, React.createElement(WorkbenchIcon, { name: 'more' }))
+              HostMenu ? React.createElement('button', { type: 'button', className: 'dsh-rw-action', title: tr('settings.hostActions', { name: m.name || m.host }), 'aria-label': tr('settings.hostActions', { name: m.name || m.host }), id: settingsId + '-actions-' + m.id, 'aria-haspopup': 'menu', 'aria-expanded': settingsMenu?.key === 'machine:' + m.id, onClick: event => openHostMenu(event, 'machine:' + m.id, m, false) }, HostEllipsisIcon ? React.createElement(HostEllipsisIcon, { size: 16 }) : React.createElement(WorkbenchIcon, { name: 'more' }))
                 : React.createElement('details', { className: 'dsh-rw-settings-menu' },
                   React.createElement('summary', { 'aria-label': tr('settings.hostActions', { name: m.name || m.host }) }, React.createElement(WorkbenchIcon, { name: 'more', size: 16 })),
                   React.createElement('div', { className: 'dsh-rw-settings-menu-items', style: { background: T.bg, borderColor: T.border } },
@@ -2663,7 +2953,7 @@ window.__ModuleLoader__.load({
           !shownMachines.length && !shownDiscovered.length && !hostFilter ? React.createElement('div', { style: { fontSize: 12, color: T.muted } }, tr('settings.noMachines')) : null),
         sshEditor ? React.createElement('div', { className: 'dsh-rw-settings-editor', 'data-rw-ssh-editor': true },
           React.createElement('div', { className: 'dsh-rw-settings-editor-heading' },
-            React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, disabled: sshEditorBusy, onClick: closeSshConfig }, React.createElement(WorkbenchIcon, { name: 'left', size: 14 }), tr('settings.backHosts')),
+            React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, disabled: sshEditorBusy, onClick: closeSshConfig }, React.createElement(Chevron, { dir: 'left', size: 14 }), tr('settings.backHosts')),
             React.createElement('div', null, React.createElement('strong', null, tr('settings.sshConfigEditorTitle')), React.createElement('div', { style: { fontSize: 11, color: T.muted, overflowWrap: 'anywhere' } }, sshEditor.file))),
           React.createElement('div', { className: 'dsh-rw-settings-editor-actions', style: { background: T.bg, borderColor: T.border } },
             React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, disabled: sshEditorBusy, onClick: closeSshConfig }, tr('settings.cancelEdit')),
@@ -2672,10 +2962,10 @@ window.__ModuleLoader__.load({
           React.createElement('label', { htmlFor: settingsId + '-ssh-text', style: { fontSize: 12, color: T.muted } }, tr('settings.sshConfigEditorHint')),
           React.createElement('textarea', { id: settingsId + '-ssh-text', 'aria-label': tr('settings.sshConfigEditorTitle'), spellCheck: false, autoCapitalize: 'off', readOnly: sshEditorBusy, value: sshEditor.text, onChange: event => setSshEditor({ ...sshEditor, text: event.target.value }), onKeyDown: event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveSshConfig() } }, style: { ...inputS, width: '100%', boxSizing: 'border-box', minHeight: 320, resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', fontSize: 12, lineHeight: 1.7, whiteSpace: 'pre', tabSize: 2, marginTop: 8 } }),
           React.createElement('div', { role: 'status', style: { fontSize: 11, color: T.muted, marginTop: 6 } }, sshEditorDirty ? tr('settings.unsaved') : tr('settings.sshConfigClean'))) : null,
-        form.id ? React.createElement('div', { className: 'dsh-rw-settings-card dsh-rw-settings-editor', style: boxS },
+        formOpen ? React.createElement('div', { className: 'dsh-rw-settings-card dsh-rw-settings-editor', style: boxS },
           React.createElement('div', { className: 'dsh-rw-settings-editor-heading' },
-        React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: closeEditor, disabled: busy, 'aria-label': tr('settings.backHosts') }, React.createElement(WorkbenchIcon, { name: 'left', size: 14 }), tr('settings.backHosts')),
-        React.createElement('div', { style: { minWidth: 0, flex: 1 } }, React.createElement('strong', {}, form.name || form.host), React.createElement('div', { style: { color: formDirty ? T.warn : T.muted, fontSize: 11 } }, formDirty ? tr('settings.unsaved') : tr('settings.editMachine')))),
+        React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: closeEditor, disabled: busy, 'aria-label': tr('settings.backHosts') }, React.createElement(Chevron, { dir: 'left', size: 14 }), tr('settings.backHosts')),
+        React.createElement('div', { style: { minWidth: 0, flex: 1 } }, React.createElement('strong', {}, form.name || form.host), React.createElement('div', { style: { color: formDirty ? T.warn : T.muted, fontSize: 11 } }, formDirty ? tr('settings.unsaved') : (form.id ? tr('settings.editMachine') : tr('settings.addMachine'))))),
           React.createElement('div', { className: 'dsh-rw-settings-editor-actions', style: { background: T.bg, borderColor: T.border } },
         React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: closeEditor, disabled: busy }, tr('settings.cancelEdit')),
         React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: testConn, disabled: busy || !form.host.trim() || tst === 'testing', title: form.host.trim() ? tr('settings.testHint') : tr('settings.testNeedsHost') }, tst === 'testing' ? tr('settings.testing') : tst === 'ok' ? tr('settings.testOk') : tr('settings.testConn')),
@@ -2683,7 +2973,7 @@ window.__ModuleLoader__.load({
         React.createElement(React.Fragment, null,
           row(tr('settings.name'), React.createElement('input', { className: 'dsh-rw-input', value: form.name, onChange: setF('name'), placeholder: tr('settings.name') + ' (e.g. build-server)', style: inputS }), 'n'),
           row(tr('settings.host'), React.createElement('input', { className: 'dsh-rw-input', value: form.host, onChange: setF('host'), placeholder: form.useSshConfig ? tr('settings.sshImport') + ' Host 别名' : 'IP or hostname', style: inputS }), 'h'),
-          row(tr('settings.useSshConfig'), React.createElement('input', { type: 'checkbox', checked: !!form.useSshConfig, onChange: setFb('useSshConfig') }), 'sshc'),
+          row(tr('settings.useSshConfig'), React.createElement(RwCheckbox, { checked: !!form.useSshConfig, onChange: setB('useSshConfig') }), 'sshc'),
           form.useSshConfig ? fieldNote(tr('settings.useSshConfigHint')) : null,
           // Issue #50: a literal save also touches ~/.ssh/config (managed
           // block) — say so where the choice is made.
@@ -2728,20 +3018,13 @@ window.__ModuleLoader__.load({
                 tr('settings.noCredentialHint'))
             : null,
           // 高级配置折叠开关
-          React.createElement('button', {
-            type: 'button',
-            className: 'dsh-rw-btn dsh-rw-settings-advanced', 'aria-expanded': advOpen,
-            onClick: () => setAdvOpen(!advOpen),
-            style: { ...buttonS, width: '100%', marginBottom: advOpen ? 10 : 0, color: advOpen ? T.primary : 'inherit', fontWeight: advOpen ? 600 : 400, borderStyle: 'dashed' },
-          }, React.createElement(WorkbenchIcon, { name: advOpen ? 'down' : 'right', size: 14 }), advOpen ? tr('settings.advCollapse') : tr('settings.advExpand')),
+          React.createElement('div', { style: { marginBottom: advOpen ? 0 : 6 } }, disclosureRow({ open: advOpen, onToggle: () => setAdvOpen(!advOpen), title: advOpen ? tr('settings.advCollapse') : tr('settings.advExpand'), icon: sectionIcon(HostSlidersIcon) })),
           advOpen ? React.createElement('div', { key: 'adv', style: { paddingTop: 2 } },
             // Issue #51 — transport backend. Placed FIRST in the advanced block
             // because it changes what the fields below even mean: with the
             // system-OpenSSH backend, host/user/port/key all come from
             // ~/.ssh/config and only the machine name (an alias) matters.
-            row(tr('settings.backend'), React.createElement('select', { value: form.backend || 'native', onChange: setF('backend'), style: { ...inputS, maxWidth: 260 } },
-              React.createElement('option', { value: 'native' }, tr('settings.backendNative')),
-              React.createElement('option', { value: 'openssh' }, tr('settings.backendOpenssh'))), 'be'),
+            row(tr('settings.backend'), React.createElement(RwSelect, { value: form.backend || 'native', options: [{ value: 'native', label: tr('settings.backendNative') }, { value: 'openssh', label: tr('settings.backendOpenssh') }], onChange: setV('backend'), label: tr('settings.backend'), style: { maxWidth: 260 } }), 'be'),
             (form.backend === 'openssh')
               ? React.createElement('div', { style: { fontSize: 11, opacity: 0.85, marginBottom: 8, marginLeft: LABEL_W + 12, lineHeight: 1.55 } },
                   React.createElement('div', null, tr('settings.backendOpensshHint')),
@@ -2752,23 +3035,27 @@ window.__ModuleLoader__.load({
             (form.backend === 'openssh')
               ? row(tr('settings.sshBinary'), React.createElement('input', { value: form.sshBinary || '', onChange: setF('sshBinary'), placeholder: tr('settings.sshBinaryPlaceholder'), style: inputS }), 'sb')
               : null,
+            // Issue #206: where the Git Bash wrapper comes from on Windows
+            // remotes (empty = auto-detect). Both backends' detection reads it,
+            // so it renders for either backend, right after sshBinary.
+            row(tr('settings.shell'), React.createElement('input', { 'data-testid': 'machine-shell', value: form.shell || '', onChange: setF('shell'), placeholder: tr('settings.shellPlaceholder'), style: inputS }), 'msh'),
+            React.createElement('div', { style: { paddingLeft: LABEL_W + 12, marginBottom: 8, fontSize: 11, lineHeight: 1.5, opacity: 0.7 } }, tr('settings.shellHint')),
             row(tr('settings.privateKey'), React.createElement('input', { value: form.privateKeyPath, onChange: setF('privateKeyPath'), placeholder: 'Empty = password or agent', style: inputS }), 'k'),
             row(tr('settings.passphrase'), React.createElement('input', { type: 'password', value: form.passphrase, onChange: setF('passphrase'), placeholder: form.passphraseSet ? tr('settings.secretSavedPlaceholder') : 'Encrypted private key passphrase', style: inputS, title: form.passphraseSet ? tr('settings.secretSavedHint') : '' }), 'pp'),
             form.passphraseSet
               ? React.createElement('div', { style: { marginLeft: LABEL_W + 12, marginBottom: 8, fontSize: 11, lineHeight: 1.5, color: T.muted } }, tr('settings.passphraseSavedHint'))
               : null,
-            row(tr('settings.hostKeyMode'), React.createElement('select', { value: form.hostKeyMode, onChange: setF('hostKeyMode'), style: { ...inputS, maxWidth: 220 } },
-              React.createElement('option', { value: '' }, tr('settings.hkDefault')),
-              React.createElement('option', { value: 'accept-new' }, tr('settings.hkAccept')),
-              React.createElement('option', { value: 'verify' }, tr('settings.hkVerify')),
-              React.createElement('option', { value: 'off' }, tr('settings.hkOff'))), 'hkm'),
+            row(tr('settings.hostKeyMode'), React.createElement(RwSelect, { value: form.hostKeyMode || '', options: [{ value: '', label: tr('settings.hkDefault') }, { value: 'accept-new', label: tr('settings.hkAccept') }, { value: 'verify', label: tr('settings.hkVerify') }, { value: 'off', label: tr('settings.hkOff') }], onChange: setV('hostKeyMode'), label: tr('settings.hostKeyMode'), style: { maxWidth: 220 } }), 'hkm'),
             React.createElement('div', { style: { display: 'flex', gap: 16, paddingLeft: LABEL_W + 12, flexWrap: 'wrap', marginBottom: 8 } },
-              React.createElement('label', { style: { fontSize: 12, display: 'flex', gap: 4, alignItems: 'center' } },
-                React.createElement('input', { type: 'checkbox', checked: form.useAgent, onChange: setFb('useAgent') }), tr('settings.agent')),
-              React.createElement('label', { style: { fontSize: 12, display: 'flex', gap: 4, alignItems: 'center' } },
-                React.createElement('input', { type: 'checkbox', checked: form.keyboardInteractive, onChange: setFb('keyboardInteractive') }), tr('settings.keyboardInteractive')),
-              React.createElement('label', { style: { fontSize: 12, display: 'flex', gap: 4, alignItems: 'center' } },
-                React.createElement('input', { type: 'checkbox', checked: form.encryptPassword, onChange: setFb('encryptPassword') }), tr('settings.encryptPassword'))),
+              React.createElement(RwCheckbox, { checked: form.useAgent, onChange: setB('useAgent'), label: tr('settings.agent') }),
+              React.createElement(RwCheckbox, { checked: form.keyboardInteractive, onChange: setB('keyboardInteractive'), label: tr('settings.keyboardInteractive') }),
+              React.createElement(RwCheckbox, { checked: form.encryptPassword, onChange: setB('encryptPassword'), label: tr('settings.encryptPassword') })),
+            // Issue #212: gateways (JumpServer-class bastions) that allocate a
+            // remote PTY only for plain logins need the terminal launcher to
+            // dial WITHOUT the cd-and-exec command; otherwise the shell has no
+            // line discipline and keys look dead.
+            row(tr('settings.terminalNoCommand'), React.createElement(RwCheckbox, { 'data-testid': 'terminal-no-command', checked: !!form.terminalNoCommand, onChange: () => setForm((f) => ({ ...f, terminalNoCommand: !f.terminalNoCommand })), label: tr('settings.terminalNoCommandLabel') }), 'tnc'),
+            React.createElement('div', { style: { paddingLeft: LABEL_W + 12, marginBottom: 8, fontSize: 11, lineHeight: 1.5, opacity: 0.7 } }, tr('settings.terminalNoCommandHint')),
             row(tr('settings.proxyHost'), React.createElement('input', { value: form.proxyHost, onChange: setF('proxyHost'), placeholder: 'Route through this host (optional)', style: inputS }), 'ph'),
             row(tr('settings.proxyPortUser'), React.createElement('div', { style: { display: 'flex', gap: 6, flex: 1, flexWrap: 'wrap' } },
               React.createElement('input', { value: form.proxyPort, onChange: setF('proxyPort'), placeholder: 'Port (22)', style: { ...inputS, minWidth: 90, maxWidth: 120 } }),
@@ -2790,7 +3077,7 @@ window.__ModuleLoader__.load({
         ) : null),
         React.createElement('div', { id: settingsId + '-tools', role: 'tabpanel', 'aria-labelledby': settingsId + '-tab-tools', hidden: settingsTab !== 'tools', className: 'dsh-rw-settings-panel', style: { display: settingsTab === 'tools' ? 'flex' : 'none' } },
         React.createElement('div', { style: boxS },
-          sectionToggle(webAttachOpen, setWebAttachOpen, tr('settings.webAttach')),
+          sectionToggle(webAttachOpen, setWebAttachOpen, tr('settings.webAttach'), null, sectionIcon(HostGlobeIcon)),
           webAttachOpen ? React.createElement(React.Fragment, null,
             React.createElement('div', { style: { opacity: 0.65, fontSize: 11, lineHeight: 1.5, marginBottom: 6 } }, tr('settings.webAttachHint')),
             // The URL below carries a one-time login token. It stays on loopback,
@@ -2832,9 +3119,7 @@ window.__ModuleLoader__.load({
                     disabled: !!webAttachBusy, onClick: () => webAttachAction('close', a.machineId, { stopRemote: true }) }, tr('settings.webAttachCloseStop'))
                 : null)) : React.createElement('div', { style: { opacity: 0.6, fontSize: 12 } }, tr('settings.webAttachNone')),
             React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
-              React.createElement('select', { className: 'dsh-rw-input', value: webAttachMachine, onChange: (e) => setWebAttachMachine(e.target.value), style: { ...inputS, maxWidth: 200 } },
-                React.createElement('option', { value: '' }, tr('settings.webAttachMachine') + '…'),
-                machines.map((m) => React.createElement('option', { key: m.id, value: m.id }, `${m.name || m.host} (${m.username}@${m.host})`))),
+              React.createElement(RwSelect, { value: webAttachMachine, options: [{ value: '', label: tr('settings.webAttachMachine') + '…' }, ...machines.map((m) => ({ value: m.id, label: `${m.name || m.host} (${m.username}@${m.host})` }))], onChange: (next) => setWebAttachMachine(next), label: tr('settings.webAttachMachine'), style: { maxWidth: 200 } }),
               React.createElement('button', {
                 type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: primaryBtnS,
                 disabled: !!webAttachBusy || !webAttachMachine,
@@ -2851,17 +3136,30 @@ window.__ModuleLoader__.load({
           ) : null,
         ),
         React.createElement('div', { style: boxS },
-          sectionToggle(fwdOpen, setFwdOpen, tr('settings.forwards')),
+          sectionToggle(fwdOpen, setFwdOpen, tr('settings.forwards'), null, sectionIcon(HostForwardIcon)),
           fwdOpen ? React.createElement(React.Fragment, null,
             React.createElement('div', { style: { opacity: 0.65, fontSize: 11, lineHeight: 1.5, marginBottom: 8 } }, tr('settings.forwardsHint')),
             forwards.length ? forwards.map((f) => {
               const busy = !!fwdBusy[f.id]
-              return React.createElement('div', { key: f.id, className: 'dsh-rw-row', style: { display: 'flex', gap: 8, alignItems: 'center', padding: '6px 0', fontSize: 12, fontFamily: 'monospace' } },
+              const editing = fwdEditId === f.id
+              return React.createElement('div', {
+                key: f.id, className: 'dsh-rw-row', 'data-fwd-editing': editing ? 'true' : undefined,
+                'aria-current': editing ? 'true' : undefined,
+                style: {
+                  display: 'flex', gap: 8, rowGap: 4, alignItems: 'center', flexWrap: 'wrap', padding: '6px 8px', margin: '0 -8px', fontSize: 12, fontFamily: 'monospace',
+                  // The row the form below is editing must stay identifiable while
+                  // the user is typing in fields that hide the original values.
+                  borderRadius: 6, transition: 'background .12s ease, box-shadow .12s ease',
+                  background: editing ? T.bg2 : undefined,
+                  boxShadow: editing ? 'inset 3px 0 0 ' + T.primary : undefined,
+                },
+              },
                 React.createElement('span', { style: { color: f.active ? T.ok : T.muted } }, f.active ? '●' : '○'),
                 React.createElement('span', {
                   title: f.direction === 'reverse' ? tr('settings.fwdDirReverse') : tr('settings.fwdDirLocal'),
                   style: { flex: '0 0 auto', color: T.muted, opacity: 0.85 },
                 }, f.direction === 'reverse' ? '-R' : '-L'),
+                editing ? React.createElement('span', { style: { flex: '0 0 auto', fontSize: 10, fontWeight: 600, color: T.onPrimary, background: T.primary, borderRadius: 4, padding: '0 5px', whiteSpace: 'nowrap' } }, tr('settings.fwdEditingBadge')) : null,
                 React.createElement('span', {
                   title: tr(f.direction === 'reverse' ? 'settings.fwdReverseHint' : 'settings.fwdLocalHint'),
                   style: { flex: 1 },
@@ -2870,24 +3168,18 @@ window.__ModuleLoader__.load({
                   title: tr('settings.fwdLegacyHint'),
                   style: { fontSize: 10, color: T.warn, border: '1px solid ' + T.border, borderRadius: 4, padding: '0 4px', whiteSpace: 'nowrap' },
                 }, tr('settings.fwdLegacyBadge')) : null,
-                React.createElement('label', {
-                  style: { display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: T.muted, whiteSpace: 'nowrap' },
-                  title: tr('settings.fwdAutoHint'),
-                },
-                React.createElement('input', {
-                  type: 'checkbox',
-                  checked: !!f.autoStart,
-                  disabled: busy,
-                  'aria-label': tr('settings.fwdAuto'),
-                  onChange: (e) => requestFwdAutoStart({ kind: 'row', id: f.id }, !!e.target.checked, f.direction),
-                }),
-                tr('settings.fwdAuto')),
+                React.createElement(RwCheckbox, { checked: !!f.autoStart, disabled: busy, title: tr('settings.fwdAutoHint'), label: tr('settings.fwdAuto'), onChange: (next) => requestFwdAutoStart({ kind: 'row', id: f.id }, next === true, f.direction) }),
+                React.createElement('button', { type: 'button', className: 'dsh-rw-btn', 'data-testid': 'fwd-edit', style: { ...buttonS, padding: '2px 8px' }, disabled: busy, title: tr('settings.fwdEditHint'), onClick: () => beginFwdEdit(f) }, tr('settings.fwdEdit')),
                 f.active
                   ? React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, disabled: busy, onClick: () => fwdAction('stop', f.id) }, tr('settings.fwdStop'))
                   : React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, disabled: busy, onClick: () => fwdAction('start', f.id) }, busy ? tr('settings.fwdStarting') : tr('settings.fwdStart')),
                 React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, disabled: busy, onClick: () => fwdAction('remove', f.id) }, tr('settings.fwdRemove')))
             }) : null,
-            React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
+            React.createElement('div', {
+              // Scroll anchor for 编辑: the form can sit below a long row list.
+              id: settingsId + '-fwd-form',
+              style: { display: 'flex', gap: 6, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' },
+            },
               React.createElement('div', {
                 role: 'group', 'aria-label': tr('settings.forwards'),
                 style: { display: 'flex', alignItems: 'stretch', flex: '0 0 auto', height: 30, border: '1px solid ' + T.border, borderRadius: T.radius, overflow: 'hidden' },
@@ -2911,10 +3203,34 @@ window.__ModuleLoader__.load({
             // the plugin's existing form pattern (.dsh-rw-settings-editor-actions
             // right-aligns its primary button), and it keeps 添加转发 from sitting
             // alone on a wrapped third line.
-            React.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 } },
-              React.createElement('label', { style: { fontSize: 12, display: 'flex', gap: 4, alignItems: 'center', whiteSpace: 'nowrap' } },
-                React.createElement('input', { type: 'checkbox', checked: fwdForm.autoStart, onChange: (e) => requestFwdAutoStart({ kind: 'form' }, !!e.target.checked, fwdForm.direction) }), tr('settings.fwdAuto')),
-              React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: primaryBtnS, onClick: fwdDefine, disabled: !fwdForm.listenPort, title: fwdForm.listenPort ? tr('settings.fwdAddHint') : tr('settings.fwdNeedsPort') }, tr('settings.fwdAdd'))),
+            React.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8, flexWrap: 'wrap' } },
+              React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 } },
+                // Which host this tunnel belongs to. Without it the form silently
+                // attached the forward to whatever machine happened to be
+                // connected, so a host that was not connected yet could never be
+                // given one.
+                React.createElement('label', { htmlFor: settingsId + '-fwd-host', style: { fontSize: 12, display: 'flex', gap: 4, alignItems: 'center', whiteSpace: 'nowrap', color: T.muted } }, tr('settings.fwdHost')),
+                React.createElement('select', {
+                  id: settingsId + '-fwd-host', className: 'dsh-rw-input', 'data-testid': 'fwd-host',
+                  value: fwdForm.machineId,
+                  onChange: (e) => setFwdForm({ ...fwdForm, machineId: e.target.value }),
+                  disabled: !machines.length,
+                  title: tr('settings.fwdHostHint'),
+                  'aria-label': tr('settings.fwdHost'),
+                  style: { ...inputS, maxWidth: 260, minWidth: 130, padding: '6px 8px' },
+                },
+                !machines.length ? React.createElement('option', { value: '' }, tr('settings.fwdHostEmpty')) : null,
+                machines.map((m) => React.createElement('option', { key: m.id, value: m.id },
+                  `${m.name || m.host} (${m.username || 'root'}@${m.host})` + (m.id === currentId ? ' · ' + tr('settings.fwdHostCurrent') : '')))),
+                React.createElement(RwCheckbox, { checked: fwdForm.autoStart, label: tr('settings.fwdAuto'), onChange: (next) => requestFwdAutoStart({ kind: 'form' }, next === true, fwdForm.direction) })),
+              React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
+                fwdEditId ? React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: cancelFwdEdit, disabled: !!fwdBusy[fwdEditId] }, tr('settings.fwdCancelEdit')) : null,
+                React.createElement('button', {
+                  type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: primaryBtnS,
+                  onClick: () => (fwdEditId ? fwdSaveEdit() : fwdDefine()),
+                  disabled: !fwdForm.listenPort || !fwdForm.machineId || !!fwdBusy[fwdEditId],
+                  title: !fwdForm.listenPort ? tr('settings.fwdNeedsPort') : !fwdForm.machineId ? tr('settings.fwdHostNeeds') : (fwdEditId ? tr('settings.fwdEditHint') : tr('settings.fwdAddHint')),
+                }, fwdEditId ? tr('settings.fwdSaveChanges') : tr('settings.fwdAdd')))),
             React.createElement('div', { style: { opacity: 0.6, fontSize: 11, lineHeight: 1.5, marginTop: 6 } },
               tr(fwdForm.direction === 'reverse' ? 'settings.fwdReverseHint' : 'settings.fwdLocalHint')),
           ) : null,
@@ -2944,7 +3260,8 @@ window.__ModuleLoader__.load({
                     .then((r) => { if (r && r.file) setAuditFile(String(r.file)); setAuditMsg(tr('settings.auditRevealed', { file: (r && r.file) || auditFile })) })
                     .catch((err) => setAuditMsg(tr('settings.auditOpenFailed', { msg: String((err && err.message) || err) })))
                 },
-              }, tr('settings.auditReveal')))),
+              }, tr('settings.auditReveal'))),
+            sectionIcon(HostLogIcon)),
           auditOpen
             ? React.createElement(React.Fragment, null,
               // The path is always shown: even where the OS cannot open it (headless
@@ -2964,7 +3281,8 @@ window.__ModuleLoader__.load({
             React.createElement('button', {
               type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px', fontSize: 12, marginLeft: 'auto' },
               onClick: (e) => { e.stopPropagation(); loadCleanup() },
-            }, tr('settings.cleanupRefresh'))),
+            }, tr('settings.cleanupRefresh')),
+            sectionIcon(HostCleanupIcon)),
           cleanupOpen
             ? (cleanupRows.length
               ? React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
@@ -3032,9 +3350,8 @@ window.__ModuleLoader__.load({
             // Host Switch when shipped: its onChange hands back a bare boolean
             // and it does not forward unknown props, so the stable test id lives
             // on the tight wrapper span. The caption keeps label-like behaviour
-            // (click toggles) so the swap is purely visual. Older hosts keep the
-            // native checkbox — which then OWNS the data-testid: exactly one
-            // element carries each id on either path.
+            // (click toggles) so the swap is purely visual. Every other host gets
+            // the unified checkbox under the same wrapper: one id on either path.
             HostSwitch
               ? React.createElement('span', { style: { display: 'inline-flex', gap: 6, alignItems: 'center', opacity: 0.85 } },
                   React.createElement('span', { 'data-testid': 'explorer-auto-open', style: { display: 'inline-flex' } },
@@ -3045,13 +3362,24 @@ window.__ModuleLoader__.load({
                     })),
                   React.createElement('span', { style: { cursor: 'pointer' }, onClick: () => applyExplorerAutoOpen(!explorerAuto) }, tr('settings.explorerAutoOpen')),
                 )
-              : React.createElement('label', { style: { display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer', opacity: 0.85 } },
-                  React.createElement('input', {
-                    type: 'checkbox', checked: explorerAuto, 'data-testid': 'explorer-auto-open',
-                    onChange: (e) => applyExplorerAutoOpen(!!(e && e.target && e.target.checked)),
-                  }),
-                  tr('settings.explorerAutoOpen'),
-                ),
+              : React.createElement('span', { 'data-testid': 'explorer-auto-open', style: { display: 'inline-flex', opacity: 0.85 } }, React.createElement(RwCheckbox, { checked: explorerAuto, label: tr('settings.explorerAutoOpen'), onChange: (on) => applyExplorerAutoOpen(on === true) })),
+          ),
+          React.createElement('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, fontSize: 12 } },
+            // Issue #279: offer the IDE-mode button only when the user wants it
+            // — the layout itself keeps working for those who already use it.
+            // Branch structure follows the auto-open row above: host Switch when
+            // shipped, the unified checkbox under the same wrapper otherwise.
+            HostSwitch
+              ? React.createElement('span', { style: { display: 'inline-flex', gap: 6, alignItems: 'center', opacity: 0.85 } },
+                  React.createElement('span', { 'data-testid': 'ide-toggle-visible', style: { display: 'inline-flex' } },
+                    React.createElement(HostSwitch, {
+                      checked: ideVisible,
+                      label: tr('settings.ideToggleVisible'),
+                      onChange: (on) => ideToggleSetVisible(on === true),
+                    })),
+                  React.createElement('span', { style: { cursor: 'pointer' }, onClick: () => ideToggleSetVisible(!ideVisible) }, tr('settings.ideToggleVisible')),
+                )
+              : React.createElement('span', { 'data-testid': 'ide-toggle-visible', style: { display: 'inline-flex', opacity: 0.85 } }, React.createElement(RwCheckbox, { checked: ideVisible, label: tr('settings.ideToggleVisible'), onChange: (on) => ideToggleSetVisible(on === true) })),
           ),
           upd?.lastReload?.ok === false
             ? React.createElement('div', { role: 'status', style: { marginTop: 8, fontSize: 12, lineHeight: 1.6, color: T.warn } }, tr('settings.updateReloadFailed', { reason: upd.lastReload.reason || '' }))
@@ -3073,7 +3401,22 @@ window.__ModuleLoader__.load({
           React.createElement('a', { href: 'https://github.com/flymysql/dsh-remote/issues/new', target: '_blank', rel: 'noopener noreferrer', style: { color: 'inherit' } }, tr('settings.feedback')),
           React.createElement('span', { style: { marginLeft: 'auto', opacity: 0.5 } }, 'dsh-remote v' + CLIENT_VERSION),
         ),
-        settingsMenu && HostMenu ? React.createElement(HostMenu, { open: true, portal: true, getAnchorRect: () => settingsMenu.anchor, items: [ { id: 'edit', label: tr('settings.edit') }, { id: 'delete', label: tr('settings.delete'), danger: true } ], onClose: () => setSettingsMenu(null), onSelect: id => { const machine = settingsMenu.machine; setSettingsMenu(null); if (id === 'edit') startEdit(machine); else if (id === 'delete') del(machine.id) } }) : null)
+        settingsMenu && HostMenu ? React.createElement(HostMenu, {
+          open: true, portal: true,
+          // Anchor the popup to the `...` button itself, right-aligned under it,
+          // and hand focus back to that button when the menu closes.
+          anchor: null, anchorRef: settingsMenu.anchorRef,
+          getAnchorRect: settingsMenu.getAnchorRect,
+          returnFocus: () => settingsMenu.el,
+          align: 'end', side: 'bottom',
+          // A discovered alias has no registry record to delete: 编辑 is the only
+          // action it can offer, exactly like the saved rows' first item.
+          items: settingsMenu.discovered
+            ? [ { id: 'edit', label: tr('settings.edit') } ]
+            : [ { id: 'edit', label: tr('settings.edit') }, { id: 'delete', label: tr('settings.delete'), danger: true } ],
+          onClose: () => setSettingsMenu(null),
+          onSelect: id => { const menu = settingsMenu; setSettingsMenu(null); if (id === 'edit') startEdit(menu.machine); else if (id === 'delete') del(menu.machine.id) },
+        }) : null)
     }
 
     // ── Unified picker (fill the directory-flow holes) ───────────────────
@@ -3118,10 +3461,12 @@ window.__ModuleLoader__.load({
       } else if (!isWinPath && raw !== '' && raw !== '/') {
         const segs = raw.replace(/\/+$/, '').split('/')
         let acc = ''
+        let firstSeg = true
         for (const s of segs) {
           if (!s) continue
           acc += '/' + s
-          crumbs.push(React.createElement('span', { key: s + '|' + acc, style: { color: T.muted } }, '/'))
+          if (!firstSeg) crumbs.push(React.createElement('span', { key: 'sep|' + acc, style: { color: T.muted } }, '/'))
+          firstSeg = false
           crumbs.push(React.createElement('span', { key: acc, style: { cursor: active ? 'pointer' : 'default', color: active ? T.label : T.muted, fontWeight: acc === raw ? 700 : 400, whiteSpace: 'nowrap' }, onClick: active ? () => jumpTo(acc) : undefined }, s))
         }
       }
@@ -3140,7 +3485,7 @@ window.__ModuleLoader__.load({
         React.createElement('div', { style: { fontWeight: 600 } }, cancelled ? error : tr('project.failed')),
         !cancelled ? React.createElement(React.Fragment, null,
           React.createElement('div', {}, tr(key)),
-          React.createElement('details', { style: { marginTop: 4 } }, React.createElement('summary', { style: { cursor: 'pointer' } }, tr('project.details')), React.createElement('div', { style: { whiteSpace: 'pre-wrap', fontFamily: 'monospace', paddingTop: 6 } }, error))) : null)
+          React.createElement('div', { style: { marginTop: 4 } }, React.createElement(RwDetails, { title: tr('project.details') }, React.createElement('div', { style: { whiteSpace: 'pre-wrap', fontFamily: 'monospace', paddingTop: 6 } }, error)))) : null)
     }
 
     // Shared project-first entry inside both native directory-flow seats.
@@ -3165,7 +3510,6 @@ window.__ModuleLoader__.load({
       const needle = query.trim().toLowerCase()
       const matches = (...fields) => !needle || fields.some((f) => String(f || '').toLowerCase().includes(needle))
       const sorted = machines.slice().sort((a, b) => (Date.parse(b.lastConnectedAt) || 0) - (Date.parse(a.lastConnectedAt) || 0))
-      const recentProjects = sorted.flatMap((m) => (m.recentWorkspaces || []).filter((p) => matches(m.name, m.host, p)).map((path) => ({ machine: m, path })))
       // The picker keeps every saved record too; only discovered aliases are
       // deduped or hidden behind a saved SSH identity / exact alias.
       const discovered = dedupeDiscoveredForSaved(hosts || [], sorted).filter((h) => matches(h.alias, h.hostName, h.host, h.user))
@@ -3193,298 +3537,29 @@ window.__ModuleLoader__.load({
         React.createElement('span', { style: { display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1 } },
           React.createElement('span', { style: { fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, title),
           React.createElement('span', { style: { fontSize: 11, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, subtitle)),
-        React.createElement('span', { 'aria-hidden': true, style: { color: T.muted } }, '›'))
+        React.createElement('span', { 'aria-hidden': true, style: { color: T.muted, display: 'inline-flex', flexShrink: 0 } }, React.createElement(Chevron, { dir: 'right', size: 12 })))
       const heading = (text) => React.createElement('div', { style: { padding: '10px 12px 4px', fontSize: 11, fontWeight: 600, color: T.muted } }, text)
       return React.createElement('div', { style: { display: 'flex', flexDirection: 'column', minHeight: 0, gap: 8 } },
-        React.createElement('input', { className: 'dsh-rw-input', 'data-modal-autofocus': true, 'aria-label': tr('project.search'), placeholder: tr('project.search'), value: query, disabled: busy || !!opening,
-          onChange: (e) => setQuery(e.target.value), onKeyDown: (e) => { if (e.key === 'ArrowDown' && !e.isComposing) { e.preventDefault(); listRef.current && listRef.current.querySelector('button:not(:disabled)')?.focus() } }, style: { ...inputS, width: '100%', boxSizing: 'border-box' } }),
-        React.createElement('div', { ref: listRef, style: { overflowY: 'auto', minHeight: 180, maxHeight: 'min(340px, 48vh)', border: '1px solid ' + T.border, borderRadius: 8 },
-          onKeyDown: (e) => {
-            if (e.isComposing || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-            const rows = Array.from(e.currentTarget.querySelectorAll('button:not(:disabled)'))
-            const at = rows.indexOf(document.activeElement)
-            if (at < 0 || !rows.length) return
-            e.preventDefault()
-            const next = e.key === 'Home' ? 0 : e.key === 'End' ? rows.length - 1 : (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length
-            rows[next].focus()
-          },
-        },
-          recentProjects.length ? heading(tr('project.recent')) : null,
-          recentProjects.map(({ machine: m, path }) => result('project:' + m.id + ':' + path, path.split(/[\\/]/).filter(Boolean).pop() || path, (m.name || m.host) + ' · ' + path, () => onProject(m, path))),
-          saved.length || discovered.length ? heading(tr('project.hosts')) : null,
-          saved.map((m) => result('host:' + m.id, m.name || m.host, (m.username ? m.username + '@' : '') + m.host, () => onMachine(m))),
-          discovered.map((h) => result('ssh:' + (h.alias || h.host), h.alias || h.host, (h.user ? h.user + '@' : '') + (h.hostName || h.host || h.alias), () => chooseAlias(h))),
-          hosts === null || registryLoading ? React.createElement('div', { role: 'status', style: { padding: 12, color: T.muted, fontSize: 12 } }, tr('settings.hostListLoading')) : null,
-          hosts !== null && !registryLoading && !error && !saved.length && !discovered.length && !recentProjects.length ? React.createElement('div', { style: { padding: 16, fontSize: 12, color: T.muted } }, tr(needle ? 'project.noMatches' : 'project.noHosts')) : null,
+        React.createElement('div', { role: 'group', 'aria-label': tr('project.hosts'), style: { display: 'flex', flexWrap: 'wrap', gap: 8, minHeight: 44, alignContent: 'flex-start', paddingTop: 4 } },
+          saved.map((m) => React.createElement('button', {
+            key: 'host:' + m.id, type: 'button', className: 'dsh-rw-btn', disabled: busy || !!opening,
+            title: (m.username ? m.username + '@' : '') + m.host,
+            onClick: () => onMachine(m),
+            style: { ...buttonS, borderRadius: 999, padding: '6px 16px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 },
+          }, m.name || m.host)),
+          discovered.map((h) => React.createElement('button', {
+            key: 'ssh:' + (h.alias || h.host), type: 'button', className: 'dsh-rw-btn', disabled: busy || !!opening,
+            title: (h.user ? h.user + '@' : '') + (h.hostName || h.host || h.alias),
+            onClick: () => chooseAlias(h),
+            style: { ...buttonS, borderRadius: 999, padding: '6px 16px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 },
+          }, h.alias || h.host)),
+          hosts === null || registryLoading ? React.createElement('span', { role: 'status', style: { color: T.muted, fontSize: 12, alignSelf: 'center' } }, tr('settings.hostListLoading')) : null,
+          hosts !== null && !registryLoading && !error && !saved.length && !discovered.length ? React.createElement('div', { style: { padding: 16, fontSize: 12, color: T.muted } }, tr('project.noHosts')) : null,
         ),
         error ? React.createElement('div', { role: 'alert', style: { color: T.danger, fontSize: 12, overflowWrap: 'anywhere' } }, error,
           React.createElement('button', { type: 'button', style: buttonS, className: 'dsh-rw-btn', onClick: load }, tr('project.retry'))) : null,
         opening ? React.createElement('div', { role: 'status', style: { fontSize: 12, color: T.muted } }, tr('project.addingHost')) : null,
         React.createElement('div', { style: { fontSize: 11, color: T.muted, lineHeight: 1.6 } }, tr('project.configHint')),
-      )
-    }
-
-    /** Parent of a display-form remote path (both separators); null at a root. */
-    function remoteParentOf(value) {
-      const text = String(value || '')
-      if (!text || text === '/') return null
-      const win = /^[a-zA-Z]:/.test(text)
-      if (win && /^[a-zA-Z]:\\?$/.test(text)) return null // drive root
-      const sep = win ? '\\' : '/'
-      const index = text.lastIndexOf(sep)
-      if (index < 0) return null
-      if (index === 0) return '/'
-      const parent = text.slice(0, index)
-      if (win && /^[a-zA-Z]:$/.test(parent)) return parent + '\\'
-      return parent || '/'
-    }
-
-    /**
-     * Remote directory tree: machine tabs on top, a lazy expandable folder tree
-     * below, and Up / Home / Refresh tools. Replaces the old machine dropdown +
-     * recent workspace chips + single-level browser.
-     */
-    function RemoteTreeBrowser(props) {
-      const { machines, machineId, busy, tr, loadDir, resolveHome, onMachine, onPick, onCancel } = props
-      const [root, setRoot] = React.useState(null)
-      const [children, setChildren] = React.useState({})
-      const [expanded, setExpanded] = React.useState({})
-      const [selected, setSelected] = React.useState('')
-      const [loadingRoot, setLoadingRoot] = React.useState(false)
-      const [err, setErr] = React.useState('')
-      const seqRef = React.useRef(0)
-      const loadDirRef = React.useRef(loadDir)
-      loadDirRef.current = loadDir
-      const expandedRef = React.useRef(expanded)
-      expandedRef.current = expanded
-      const selectedRef = React.useRef(selected)
-      selectedRef.current = selected
-
-      React.useEffect(() => {
-        if (!machineId) {
-          setRoot(null)
-          setChildren({})
-          setExpanded({})
-          setSelected('')
-          return undefined
-        }
-        let alive = true
-        const seq = ++seqRef.current
-        setLoadingRoot(true)
-        setErr('')
-        setRoot(null)
-        setChildren({})
-        setExpanded({})
-        setSelected('')
-        loadDirRef.current(machineId, '', true).then((node) => {
-          if (!alive || seq !== seqRef.current) return
-          const path = node.path || ''
-          setRoot({ path, items: node.all || [] })
-          setSelected(path)
-        }).catch((error) => {
-          if (alive && seq === seqRef.current) setErr(String((error && error.message) || error))
-        }).finally(() => {
-          if (alive && seq === seqRef.current) setLoadingRoot(false)
-        })
-        return () => { alive = false }
-      }, [machineId])
-
-      const loadChildren = (path, fresh) => new Promise((resolve) => {
-        setChildren((previous) => Object.assign({}, previous, { [path]: { loading: true, items: (previous[path] && previous[path].items) || [] } }))
-        loadDirRef.current(machineId, path, fresh).then((node) => {
-          setChildren((previous) => Object.assign({}, previous, { [path]: { loading: false, items: node.all || [] } }))
-          resolve(node)
-        }).catch((error) => {
-          setChildren((previous) => Object.assign({}, previous, { [path]: { loading: false, items: [], error: String((error && error.message) || error) } }))
-          resolve(null)
-        })
-      })
-
-      const toggleDir = (item) => {
-        if (loadingRoot) return
-        setSelected(item.path)
-        const path = item.path
-        if (expandedRef.current[path]) {
-          setExpanded((previous) => {
-            const next = Object.assign({}, previous)
-            delete next[path]
-            return next
-          })
-          return
-        }
-        setExpanded((previous) => Object.assign({}, previous, { [path]: true }))
-        const cached = children[path]
-        if (!cached || cached.error) void loadChildren(path, false)
-      }
-
-      const loadRootAt = (target, fresh) => {
-        if (!machineId) return
-        const seq = ++seqRef.current
-        setLoadingRoot(true)
-        setErr('')
-        loadDirRef.current(machineId, target, fresh === true).then((node) => {
-          if (seq !== seqRef.current) return
-          const path = node.path || target || ''
-          setRoot({ path, items: node.all || [] })
-          setChildren({})
-          setExpanded({})
-          setSelected(path)
-        }).catch((error) => {
-          if (seq === seqRef.current) setErr(String((error && error.message) || error))
-        }).finally(() => {
-          if (seq === seqRef.current) setLoadingRoot(false)
-        })
-      }
-
-      const reloadRoot = () => {
-        if (!root) {
-          loadRootAt('', true)
-          return
-        }
-        loadRootAt(root.path, true)
-      }
-
-      const refresh = () => {
-        if (loadingRoot || !machineId) return
-        if (!root) {
-          reloadRoot()
-          return
-        }
-        loadRootAt(root.path, true)
-      }
-
-      const revealPath = async (target) => {
-        const rootPath = root ? root.path : ''
-        const chain = []
-        let cursor = String(target || '')
-        for (let guard = 0; guard < 64; guard += 1) {
-          const parent = remoteParentOf(cursor)
-          if (parent === null || parent === rootPath) break
-          chain.unshift(parent)
-          cursor = parent
-        }
-        for (const dir of chain) {
-          setExpanded((previous) => Object.assign({}, previous, { [dir]: true }))
-          await loadChildren(dir, false)
-        }
-        setSelected(target)
-      }
-
-      const goHome = () => {
-        if (loadingRoot || !machineId) return
-        setErr('')
-        Promise.resolve().then(() => resolveHome()).then((target) => {
-          if (typeof target !== 'string' || target === '') return undefined
-          loadRootAt(target, false)
-          return undefined
-        }).catch((error) => setErr(String((error && error.message) || error)))
-      }
-
-      const goUp = () => {
-        if (loadingRoot) return
-        const base = (root && root.path) || selectedRef.current || ''
-        const parent = remoteParentOf(base)
-        if (parent !== null && machineId) loadRootAt(parent, false)
-      }
-
-      const rowBase = { display: 'flex', gap: 6, alignItems: 'center', padding: '4px 8px', fontSize: 13, borderRadius: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', cursor: 'pointer' }
-
-      const renderRow = (item, depth, rows) => {
-        const indent = 6 + depth * 16
-        const isOpen = !!expanded[item.path]
-        if (item.dir) {
-          rows.push(React.createElement('div', {
-            key: item.path || item.name,
-            role: 'treeitem',
-            'aria-expanded': isOpen,
-            title: tr('picker.enterDir', { name: item.name }),
-            className: 'dsh-rw-list-item',
-            onClick: () => toggleDir(item),
-            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleDir(item) } },
-            style: Object.assign({}, rowBase, {
-              paddingLeft: indent,
-              background: selected === item.path ? T.hoverBg : undefined,
-              color: selected === item.path ? T.ok : T.label,
-              fontWeight: selected === item.path ? 600 : 400,
-            }),
-          },
-            React.createElement('span', { 'aria-hidden': true, style: { width: 10, flexShrink: 0, color: T.muted, fontSize: 10 } }, isOpen ? '▾' : '▸'),
-            React.createElement('span', { 'aria-hidden': true, style: { flexShrink: 0, display: 'inline-flex', color: T.label } }, IconFolder()),
-            React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, item.name),
-          ))
-        } else {
-          rows.push(React.createElement('div', {
-            key: item.path || item.name,
-            title: tr('picker.fileAt', { name: item.name }),
-            style: Object.assign({}, rowBase, { paddingLeft: indent + 16, opacity: 0.55, cursor: 'default' }),
-          },
-            React.createElement('span', { 'aria-hidden': true, style: { width: 10, flexShrink: 0 } }, ''),
-            React.createElement('span', { 'aria-hidden': true, style: { flexShrink: 0, display: 'inline-flex' } }, IconFile(item.name)),
-            React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, item.name),
-          ))
-        }
-      }
-
-      const renderLevel = (path, depth, rows) => {
-        if (depth > 24) return
-        const items = root && path === root.path
-          ? root.items
-          : ((children[path] && children[path].items) || [])
-        const state = children[path]
-        if (state && state.loading && (!state.items || state.items.length === 0)) {
-          rows.push(React.createElement('div', { key: 'loading:' + path, style: { padding: '3px 8px', paddingLeft: 6 + depth * 16 + 26, fontSize: 11, color: T.muted } }, tr('picker.loading')))
-          return
-        }
-        if (state && state.error) {
-          rows.push(React.createElement('div', { key: 'error:' + path, style: { padding: '3px 8px', paddingLeft: 6 + depth * 16 + 26, fontSize: 11, color: T.danger } }, state.error))
-          return
-        }
-        if (!items.length) {
-          if (depth > 0) rows.push(React.createElement('div', { key: 'empty:' + path, style: { padding: '3px 8px', paddingLeft: 6 + depth * 16 + 26, fontSize: 11, color: T.muted } }, tr('picker.emptyDir')))
-          return
-        }
-        for (const item of items) {
-          renderRow(item, depth, rows)
-          if (item.dir && expanded[item.path]) renderLevel(item.path, depth + 1, rows)
-        }
-      }
-
-      const rows = []
-      if (root) renderLevel(root.path, 0, rows)
-
-      const machineName = (machines.find((machine) => machine.id === machineId) || {}).name || machineId || ''
-      const shownPath = selected || (root ? root.path : '')
-
-      return React.createElement('div', { 'data-rw-tree-browser': true, style: { display: 'flex', flexDirection: 'column', flex: '1 1 0', gap: 8, minHeight: 0 } },
-        React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
-          machines.length
-            ? machines.map((machine) => React.createElement('button', {
-                key: machine.id,
-                type: 'button',
-                className: 'dsh-rw-btn' + (machine.id === machineId ? ' is-active' : ''),
-                disabled: busy,
-                title: machine.name + '  (' + machine.username + '@' + machine.host + ':' + machine.port + ')',
-                onClick: () => { if (machine.id !== machineId) onMachine(machine.id) },
-                style: Object.assign({}, buttonS, { padding: '3px 10px', fontWeight: machine.id === machineId ? 700 : 400, borderColor: machine.id === machineId ? T.ok : T.border, color: machine.id === machineId ? T.ok : T.label }),
-              }, machine.name || machine.host))
-            : React.createElement('span', { style: { fontSize: 12, color: T.muted } }, tr('picker.noMachines')),
-        ),
-        React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, onClick: goUp, disabled: loadingRoot || remoteParentOf((root && root.path) || shownPath) === null }, tr('picker.up')),
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, onClick: goHome, disabled: loadingRoot || !machineId }, tr('picker.homeDir')),
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, onClick: refresh, disabled: !machineId || loadingRoot }, tr('picker.refresh')),
-          React.createElement('span', { title: shownPath, style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 80 } }, machineName + ':' + shownPath),
-        ),
-        React.createElement('div', { role: 'tree', 'aria-label': tr('picker.selectDir'), style: { flex: 1, minHeight: 160, overflowY: 'auto', overflowX: 'hidden', border: '1px solid ' + T.border, borderRadius: 8, background: T.bg, padding: 4 } },
-          loadingRoot
-            ? React.createElement('div', { style: { padding: 12, fontSize: 12, color: T.muted } }, tr('picker.loading'))
-            : (err ? React.createElement('div', { style: { padding: 12, fontSize: 12, color: T.danger } }, err) : rows),
-        ),
-        React.createElement('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center' } },
-          React.createElement('span', { style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, shownPath ? tr('picker.selected', { path: shownPath }) : ''),
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: onCancel, disabled: busy }, tr('picker.cancel')),
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: primaryBtnS, onClick: () => { if (selected) onPick(selected) }, disabled: !selected || loadingRoot }, tr('picker.openDir')),
-        ),
       )
     }
 
@@ -3506,6 +3581,9 @@ window.__ModuleLoader__.load({
       const [loading, setLoading] = React.useState(false)
       const [levels, setLevels] = React.useState(null)
       const [popOpen, setPopOpen] = React.useState(false)
+      const treeListRef = React.useRef(null)
+      const autoOpenedRef = React.useRef('')
+      const treeScrollRef = React.useRef(0)
       const [suggest, setSuggest] = React.useState([])
       const [suggestOpen, setSuggestOpen] = React.useState(false)
       const [recent, setRecent] = React.useState([])
@@ -3727,6 +3805,7 @@ window.__ModuleLoader__.load({
 
       const loadLevels = (id, p, toIndex) => {
         if (!id) return
+        treeScrollRef.current = treeListRef.current ? treeListRef.current.scrollTop : treeScrollRef.current
         const epoch = pickerEpochRef.current
         const request = ++browseSeqRef.current
         const current = () => epoch === pickerEpochRef.current && request === browseSeqRef.current
@@ -3735,6 +3814,7 @@ window.__ModuleLoader__.load({
         .then((node) => {
           if (!current()) return
           setWin(node.platform)
+          setPath(node.path)
           const level = { path: node.path, dirs: node.dirs, all: node.all }
           setLevels((prev) => {
             const base = prev && prev.length ? prev.slice() : []
@@ -3765,7 +3845,7 @@ window.__ModuleLoader__.load({
       React.useEffect(() => { if (open) {
         // Bug fix: the picker must NOT reopen with the previous selection's
         // path — reset the path bar (and the browse state) on every open.
-        setPath(''); setLevels(null); setWin(false); setPopOpen(false); setMOpen(false); killSuggestions()
+        setPath(''); setLevels(null); setWin(false); setPopOpen(false); setMOpen(false); killSuggestions(); autoOpenedRef.current = ''
         setChoosingProject(!initialMachineId)
         if (initialMachineId || initialTab === 'remote') setTab('remote')
         setLocalPop(null); setNewDirName('')
@@ -3840,7 +3920,8 @@ window.__ModuleLoader__.load({
         if (win && /^[a-zA-Z]:\\?$/.test(t)) return null // drive root: no parent
         const sep = win ? '\\' : '/'
         const idx = t.lastIndexOf(sep)
-        if (idx <= 0) return null
+        if (idx < 0) return null
+        if (idx === 0) return '/'
         const par = t.slice(0, idx)
         if (win && /^[a-zA-Z]:$/.test(par)) return par + '\\'
         return par || '/'
@@ -3861,9 +3942,24 @@ window.__ModuleLoader__.load({
         if (loading) return
         const last = levels && levels.length ? levels[levels.length - 1] : null
         if (!last) return
-        if (levels.length > 1) { setLevels((p) => p.slice(0, p.length - 1)); return }
         const par = parentOf(last.path)
-        if (par) loadLevels(machineId, par, 1)
+        if (!par) return
+        setLevels(null)
+        loadLevels(machineId, par, 0)
+      }
+
+      const goHomeTree = (id) => {
+        const mid = id || machineId
+        if (!mid) return
+        const epoch = pickerEpochRef.current
+        ensureCurrent(mid)
+          .then(() => api('POST', '/dsh-remote/home', { machineId: mid }))
+          .then((r) => {
+            if (epoch !== pickerEpochRef.current) return
+            if (r && r.home) { setPath(r.home); setErr(''); setLevels(null); loadLevels(mid, r.home, 0) }
+            else setErr((r && (r.hint || r.error)) || tr('picker.noHome'))
+          })
+          .catch((e) => { if (epoch === pickerEpochRef.current) setErr(String(e.message || e)) })
       }
 
       // Drop any pending suggestion response and close the dropdown.
@@ -3984,16 +4080,6 @@ window.__ModuleLoader__.load({
         setPopOpen(false)
       }
 
-      const resolveHomePath = () => {
-        if (!machineId) return Promise.reject(new Error(tr('picker.chooseMachineFirst')))
-        return ensureCurrent(machineId)
-          .then(() => api('POST', '/dsh-remote/home', { machineId }))
-          .then((response) => {
-            if (response && response.home) return String(response.home)
-            throw new Error((response && (response.hint || response.error)) || tr('picker.noHome'))
-          })
-      }
-
       const pickHome = () => {
         // Same identity contract as commitPath: /home is answered by the active
         // pool, so name the machine this picker is showing.
@@ -4031,7 +4117,7 @@ window.__ModuleLoader__.load({
         if (!crumbs.length) return React.createElement('span', null, '/')
         const out = []
         crumbs.forEach((c, i) => {
-          if (i > 0) out.push(React.createElement('span', { key: 'sep' + i, style: { color: T.muted } }, ' › '))
+          if (i > 0) out.push(React.createElement('span', { key: 'sep' + i, style: { color: T.muted, display: 'inline-flex', flexShrink: 0 } }, React.createElement(Chevron, { dir: 'right', size: 12 })))
           out.push(React.createElement('span', {
             key: c.path || i,
             title: c.path,
@@ -4054,12 +4140,12 @@ window.__ModuleLoader__.load({
           onMouseDown: localBackdrop.onMouseDown,
           onClick: (e) => { if (localBackdrop.onClick(e)) setLocalPop(null) },
         },
-          React.createElement('div', { style: { background: v('--dsw-alias-bg-overlay', '#1e1e1e'), border: '1px solid ' + T.borderStrong, borderRadius: 10, boxShadow: '0 10px 40px rgba(0,0,0,0.5)', width: 'min(560px, 94vw)', minWidth: 320, display: 'flex', flexDirection: 'column', maxHeight: 'min(460px, 84vh)', overflow: 'hidden' }, onClick: (e) => e.stopPropagation() },
+          React.createElement('div', { style: { background: v('--dsw-alias-bg-layer-2', '#1e1e1e'), border: '1px solid ' + T.borderStrong, borderRadius: 10, boxShadow: '0 10px 40px rgba(0,0,0,0.5)', width: 'min(560px, 94vw)', minWidth: 320, display: 'flex', flexDirection: 'column', maxHeight: 'min(460px, 84vh)', overflow: 'hidden' }, onClick: (e) => e.stopPropagation() },
             React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', padding: '8px 12px', borderBottom: '1px solid ' + T.border } },
-              React.createElement('button', { style: { ...buttonS, padding: '3px 10px' }, onClick: () => parent && loadLocal(parent), disabled: !parent || loading, title: parent || '' }, tr('picker.back')),
+              React.createElement('button', { style: { ...buttonS, padding: '3px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }, onClick: () => parent && loadLocal(parent), disabled: !parent || loading, title: parent || '' }, React.createElement(Chevron, { dir: 'up', size: 12 }), tr('picker.back')),
               cur.home ? React.createElement('button', { style: { ...buttonS, padding: '3px 8px' }, onClick: () => loadLocal(cur.home), disabled: loading, title: tr('picker.goHome') }, tr('picker.homeBtn')) : null,
               React.createElement('div', { style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, localCrumbs(cur)),
-              React.createElement('button', { style: { ...buttonS, padding: '3px 10px' }, onClick: () => setLocalPop(null) }, tr('picker.closeBtn')),
+              React.createElement(CloseButton, { label: tr('picker.closeBtn'), onClick: () => setLocalPop(null) }),
             ),
             // 盘符切换行（Windows 无统一根目录，browse 面包屑到不了其他盘）。
             (cur.drives && cur.drives.length > 1) ? React.createElement('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap', padding: '6px 12px', borderBottom: '1px solid ' + T.border } },
@@ -4105,36 +4191,66 @@ window.__ModuleLoader__.load({
           return React.createElement('div', { 'data-rw-directory-browser': true, role: 'status', style: { flex: '1 1 0', minHeight: 120, padding: 16, opacity: 0.6, fontSize: 12 } }, (loading ? tr('picker.loading') : tr('picker.readingRoot')))
         }
         const last = levels[levels.length - 1]
-        const entries = last.all || []
-        return React.createElement('div', { 'data-rw-directory-browser': true, style: { border: '1px solid ' + T.borderStrong, borderRadius: 8, background: v('--dsw-alias-bg-overlay', '#1e1e1e'), display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0, overflow: 'hidden' } },
+        const renderLevel = (idx) => {
+          const level = levels[idx]
+          if (!level) return null
+          const nextPath = levels[idx + 1] ? levels[idx + 1].path : null
+          return level.dirs.map((it) => {
+            const expanded = nextPath === it.path
+            const selected = it.path === path
+            return React.createElement(React.Fragment, { key: it.path },
+              React.createElement('div', {
+                role: 'treeitem', className: 'dsh-rw-tree-row', 'data-rw-tree-row': it.path,
+                'aria-level': idx + 1, 'aria-expanded': expanded, 'aria-selected': selected, tabIndex: 0,
+                title: tr('picker.enterDir', { name: it.name }),
+                onClick: () => { if (loading) return; setPath(it.path); loadLevels(machineId, it.path, idx + 1) },
+                style: { padding: '6px 10px 6px ' + (10 + idx * 18) + 'px', minHeight: 32, boxSizing: 'border-box', cursor: loading ? 'wait' : 'pointer', color: T.label, background: selected ? v('--dsw-alias-interactive-bg-selected', 'rgba(128,128,128,0.18)') : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, borderBottom: '1px solid ' + T.border },
+              },
+                React.createElement('span', { className: 'dsh-rw-tree-chevron', onClick: (e) => { e.stopPropagation(); if (loading) return; if (expanded) setLevels((p) => p.slice(0, idx + 1)); else loadLevels(machineId, it.path, idx + 1) } }, React.createElement(Chevron, { dir: expanded ? 'down' : 'right', size: 12 })),
+                React.createElement('span', { style: { flexShrink: 0, display: 'inline-flex', color: T.label, fontSize: 13 } }, IconFolder()),
+                React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 } }, it.name),
+              ),
+              expanded ? renderLevel(idx + 1) : null,
+            )
+          })
+        }
+        return React.createElement('div', { 'data-rw-directory-browser': true, style: { border: '1px solid ' + T.borderStrong, borderRadius: 8, background: v('--dsw-alias-bg-layer-2', '#1e1e1e'), display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0, overflow: 'hidden' } },
           React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0, padding: '6px 10px', borderBottom: '1px solid ' + T.border } },
-            React.createElement('button', { style: { ...buttonS, padding: '2px 8px' }, onClick: goUp, disabled: loading || (levels.length <= 1 && !parentOf(last.path)) }, tr('picker.back')),
+            React.createElement('button', { style: { ...buttonS, padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }, onClick: goUp, disabled: loading || (levels.length <= 1 && !parentOf(last.path)) }, React.createElement(Chevron, { dir: 'up', size: 12 }), tr('picker.back')),
+            React.createElement('button', { style: { ...buttonS, padding: '2px 8px' }, onClick: () => goHomeTree(), disabled: loading || !machineId }, tr('picker.home')),
+            React.createElement('button', { style: { ...buttonS, padding: '2px 8px' }, onClick: () => { if (!loading && last) loadLevels(machineId, last.path, levels.length - 1) }, disabled: loading || !machineId }, tr('common.refresh')),
             React.createElement('div', { style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, breadcrumb(!!machineId, last.path, win, (p) => { if (loading) return; const cut = (levels || []).findIndex((lv) => lv.path === p); if (cut >= 0) setLevels(levels.slice(0, cut + 1)); else loadLevels(machineId, p, 0) })),
-            React.createElement('button', { style: { ...buttonS, padding: '2px 8px' }, onClick: mkdirHere }, tr('picker.newDir')),
-            React.createElement('button', { style: { ...buttonS, padding: '2px 8px' }, onClick: () => setPopOpen(false) }, tr('picker.closeBtn')),
+            React.createElement(CloseButton, { label: tr('picker.closeBtn'), onClick: () => setPopOpen(false) }),
           ),
-          React.createElement('div', { 'data-rw-directory-list': true, role: 'region', 'aria-label': tr('picker.browse'), style: { flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' } },
+          React.createElement('div', { key: 'tree', ref: treeListRef, 'data-rw-directory-list': true, role: 'tree', 'aria-label': tr('picker.browse'), style: { flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' } },
             loading ? React.createElement('div', { style: { opacity: 0.7, padding: 12 } }, tr('picker.loading'))
-              : (entries.length ? entries.slice(0, 400).map((it, i) => React.createElement('div', {
-                  key: it.path || i, role: it.dir ? 'button' : undefined, tabIndex: it.dir ? 0 : undefined, title: it.drive ? tr('picker.enterDrive', { name: it.name }) : (it.dir ? tr('picker.enterDir', { name: it.name }) : tr('picker.fileAt', { name: it.name })),
-                  onClick: it.dir ? () => enterDir(it) : undefined,
-                  onKeyDown: it.dir ? (e) => { if (!e.isComposing && e.keyCode !== 229 && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); enterDir(it) } } : undefined,
-                  className: it.dir ? 'dsh-rw-list-item' : undefined,
-                  style: { padding: '6px 10px', minHeight: 32, boxSizing: 'border-box', cursor: it.dir ? 'pointer' : 'default', color: T.label, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, borderBottom: '1px solid ' + T.border },
-                },
-                  React.createElement('span', { style: { flexShrink: 0, display: 'inline-flex', color: T.label, fontSize: 13 } }, it.drive ? '💽' : (it.dir
-                    ? IconFolder()
-                    : IconFile(it.name))),
-                  React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 } }, it.name),
-                  React.createElement('span', { style: { fontSize: 11, opacity: 0.55, flexShrink: 0, fontFamily: 'monospace' } }, it.dir ? '' : (humanSize(it.size) + (it.mtime ? '  ' + fmtTime(it.mtime) : ''))),
-                )) : React.createElement('div', { style: { opacity: 0.6, padding: 12 } }, tr('picker.emptyDir'))),
+              : (() => {
+                  try {
+                    return ((levels[0] && levels[0].dirs && levels[0].dirs.length) ? renderLevel(0) : React.createElement('div', { style: { opacity: 0.6, padding: 12 } }, tr('picker.emptyDir')))
+                  } catch (error) {
+                    return React.createElement('div', { style: { color: T.danger, padding: 12, fontSize: 11, whiteSpace: 'pre-wrap', fontFamily: 'monospace' } }, 'tree render failed: ' + String((error && error.stack) || error) + '\nlevels=' + JSON.stringify((levels || []).map((lv) => ({ path: lv && lv.path, dirs: lv && lv.dirs && lv.dirs.length, all: lv && lv.all && lv.all.length }))))
+                  }
+                })(),
           ),
           React.createElement('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', flexShrink: 0, padding: '6px 10px', borderTop: '1px solid ' + T.border } },
             React.createElement('span', { style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, tr('picker.selected', { path: (last.path || (win ? tr('picker.driveRoot') : '/')) })),
-            React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: { ...primaryBtnS, whiteSpace: 'nowrap' }, disabled: loading || busy || !last.path, onClick: () => { acceptBrowserPick(last.path); setPopOpen(false) } }, tr('picker.chooseThis')),
+            React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: { ...primaryBtnS, whiteSpace: 'nowrap' }, disabled: loading || busy || !last.path, onClick: () => { commitPath(last.path, machineId) } }, tr('picker.setRemoteWs')),
           ),
         )
       }
+
+      React.useLayoutEffect(() => {
+        const node = treeListRef.current
+        if (node) node.scrollTop = treeScrollRef.current
+      }, [levels])
+
+      React.useEffect(() => {
+        if (!open || tab !== 'remote' || !machineId) return
+        if (autoOpenedRef.current === machineId) return
+        autoOpenedRef.current = machineId
+        setPopOpen(true)
+        goHomeTree(machineId)
+      }, [open, tab, machineId])
 
       // Issue #97: the layered Escape, one home for both owners. The host's
       // modal layer (when shipped) drives it for us — focus trap, autofocus,
@@ -4218,10 +4334,10 @@ window.__ModuleLoader__.load({
         // backdrop dismisses now.
         onClick: (e) => { if (backdrop.onClick(e) && !externalBusy && !mkdirPrompt) closePicker() },
       },
-        React.createElement('div', { ref: pickerLayerRef, tabIndex: -1, role: 'dialog', 'aria-modal': true, 'aria-labelledby': suggestListId + '-title', 'data-rw-dir-picker': true, className: 'dsh-rw-modal-panel', style: { background: v('--dsw-alias-bg-layer-1', '#18181b'), color: T.label, border: '1px solid ' + T.borderStrong, borderRadius: 12, boxShadow: '0 12px 48px rgba(0,0,0,0.5)', width: 'min(720px, 94vw)', height: tab === 'remote' ? 'min(760px, calc(100dvh - 32px))' : undefined, maxHeight: 'min(760px, calc(100dvh - 32px))', display: 'flex', flexDirection: 'column', padding: 16, boxSizing: 'border-box' }, onClick: (e) => e.stopPropagation() },
+        React.createElement('div', { ref: pickerLayerRef, tabIndex: -1, role: 'dialog', 'aria-modal': true, 'aria-labelledby': suggestListId + '-title', 'data-rw-dir-picker': true, className: 'dsh-rw-modal-panel', style: { background: v('--dsw-alias-bg-layer-1', '#18181b'), color: T.label, border: '1px solid ' + T.borderStrong, borderRadius: 12, boxShadow: '0 12px 48px rgba(0,0,0,0.5)', width: 'min(720px, 94vw)', height: popOpen && tab === 'remote' ? 'min(760px, calc(100dvh - 32px))' : undefined, maxHeight: 'min(760px, calc(100dvh - 32px))', display: 'flex', flexDirection: 'column', padding: 16, boxSizing: 'border-box' }, onClick: (e) => e.stopPropagation() },
         React.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 } },
           React.createElement('div', { id: suggestListId + '-title', style: { fontSize: 15, fontWeight: 650 } }, tr('picker.title')),
-          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '2px 8px' }, onClick: closePicker, disabled: !!externalBusy }, tr('picker.close')),
+          React.createElement(CloseButton, { label: tr('picker.close'), onClick: closePicker, disabled: !!externalBusy }),
         ),
         // 本机/远程 switch: host SegmentedTabs when the bundle ships one
         // (sliding-indicator tablist, roving tabindex and arrow-key navigation
@@ -4252,17 +4368,94 @@ window.__ModuleLoader__.load({
               err ? React.createElement(ProjectOpenError, { error: err }) : null,
               localPop ? renderLocalPopup() : null,
             )
-          : React.createElement(RemoteTreeBrowser, {
-              machines,
-              machineId,
-              busy: busy || registryLoading,
-              tr: tr,
-              loadDir: fetchDirList,
-              resolveHome: resolveHomePath,
-              onMachine: (id) => { setMachineId(id); resetPickerFetchState(); killSuggestions(); setErr("") },
-              onPick: (p) => commitPath(p),
-              onCancel: closePicker,
-            }),
+          : (choosingProject && !path)
+            ? React.createElement(RemoteProjectChooser, {
+                machines, busy, registryLoading,
+                onMachine: (m, list) => {
+                  if (!m) { setErr(tr('project.failed')); return }
+                  if (list) setMachines(list)
+                  resetPickerFetchState(); killSuggestions()
+                  setMachineId(m.id); setRecent(m.recentWorkspaces || []); setLevels(null); setPath(''); setErr(''); setChoosingProject(false)
+                },
+                onProject: (m, p) => { setMachineId(m.id); setRecent(m.recentWorkspaces || []); setPath(p); setChoosingProject(false); commitPath(p, m.id) },
+              })
+            : React.createElement('div', { 'data-rw-picker-remote': true, style: { display: 'flex', flexDirection: 'column', flex: popOpen ? '1 1 0' : '0 1 auto', gap: 8, minHeight: 0, overflowY: popOpen ? 'hidden' : 'auto' } },
+              React.createElement('button', { type: 'button', className: 'dsh-rw-btn', disabled: busy, style: { ...buttonS, alignSelf: 'flex-start', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }, onClick: () => { killSuggestions(); resetPickerFetchState(); setPath(''); setChoosingProject(true) } }, React.createElement(Chevron, { dir: 'left', size: 12 }), tr('project.back')),
+              React.createElement('div', { style: { display: 'flex', gap: 6, alignItems: 'center' } },
+                React.createElement('label', { style: { fontSize: 12, opacity: 0.8, whiteSpace: 'nowrap' } }, tr('picker.remoteMachine')),
+                React.createElement('div', { ref: ddRef, style: { position: 'relative', display: 'inline-block' } },
+                  React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...inputS, textAlign: 'left', cursor: 'pointer', minWidth: 200, maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, disabled: busy, onClick: () => setMOpen((x) => !x) },
+                    (machines.find((m) => m.id === machineId) || {}).name || (machineId ? '…' : tr('picker.chooseMachine')),
+                  ),
+                  mOpen
+                    ? React.createElement('div', { style: { position: 'absolute', top: '100%', left: 0, zIndex: 1000, marginTop: 2, minWidth: 300, maxHeight: 260, overflow: 'auto', background: v('--dsw-alias-bg-layer-2', '#1f1f23'), color: T.label, border: '1px solid ' + T.border, borderRadius: T.radius, padding: 4 } },
+                        machines.length
+                          ? machines.map((m) => React.createElement('div', { key: m.id, className: 'dsh-rw-list-item', onClick: () => { setMachineId(m.id); setRecent(m.recentWorkspaces || []); setLevels(null); setPath(''); setMOpen(false); resetPickerFetchState(); killSuggestions(); setLoading(false); setErr(''); if (m.id) loadLevels(m.id, '', 0) }, style: { padding: '6px 8px', borderRadius: 4, cursor: 'pointer', color: m.id === machineId ? T.ok : 'inherit' } }, m.name + '  (' + m.username + '@' + m.host + ':' + m.port + ')'))
+                          : React.createElement('div', { style: { padding: 6, opacity: 0.6 } }, tr('picker.noMachines')),
+                      )
+                    : null,
+                ),
+              ),
+              React.createElement('div', { ref: suggestRef, style: { position: 'relative', flexShrink: 0 } },
+                React.createElement('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+                  React.createElement('input', {
+                    className: 'dsh-rw-input',
+                    value: path,
+                    onChange: (e) => onPathChange(e.target.value),
+                    onFocus: () => loadSuggestions(path),
+                    role: 'combobox',
+                    'aria-label': win ? tr('picker.pathPlaceholderWin') : tr('picker.pathPlaceholder'),
+                    'aria-autocomplete': 'list',
+                    'aria-expanded': suggestOpen && !!suggest.length,
+                    'aria-controls': suggestOpen && suggest.length ? suggestListId : undefined,
+                    'aria-activedescendant': suggestOpen && suggest.length ? suggestListId + '-' + activeSuggestion : undefined,
+                    onKeyDown: (e) => {
+                      // Composition Enter belongs to the IME; modified Enter is
+                      // handled once by the modal's workspace shortcut.
+                      if (busy || e.isComposing || e.keyCode === 229 || e.metaKey || e.ctrlKey || e.altKey) return
+                      if (e.key === 'Escape') {
+                        e.preventDefault(); e.stopPropagation()
+                        if (suggestTimer.current) clearTimeout(suggestTimer.current)
+                        if (suggestOpen) killSuggestions()
+                        else dismissLayered()
+                      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        if (!suggestOpen || !suggest.length) { loadSuggestions(path); return }
+                        setSuggestIndex((activeSuggestion + (e.key === 'ArrowDown' ? 1 : -1) + suggest.length) % suggest.length)
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault(); e.stopPropagation()
+                        if (suggestOpen && suggest.length) selectSuggestion(suggest[activeSuggestion])
+                        else if (path.trim()) commitPath(path)
+                      }
+                    },
+                    placeholder: (machineId ? (win ? tr('picker.pathPlaceholderWin') : tr('picker.pathPlaceholder')) : tr('picker.chooseMachineFirst')),
+                    disabled: !machineId || busy, 'data-modal-autofocus': true, style: { ...inputS, flex: 1, minWidth: 120 },
+                  }),
+                  React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, whiteSpace: 'nowrap' }, onClick: () => { if (!machineId) return; killSuggestions(); if (suggestTimer.current) clearTimeout(suggestTimer.current); const p = path.trim(); loadLevels(machineId, p || '', 0); setPopOpen(true) }, disabled: !machineId || busy }, tr('picker.browse')),
+                  React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, whiteSpace: 'nowrap' }, onClick: () => { setPopOpen(true); goHomeTree() }, disabled: !machineId || busy }, tr('picker.home')),
+                ),
+                // Reserve the same space with or without results: suggestions
+                // never move the dialog or sit beneath the workspace action.
+                !popOpen ? React.createElement('div', { className: 'dsh-rw-suggestions', style: { position: 'relative', height: 'min(180px, 25vh)', marginTop: 8, border: '1px solid ' + T.border, borderRadius: 8, background: T.bg } },
+                (suggestOpen && suggest.length)
+                  ? React.createElement('div', { id: suggestListId, role: 'listbox', 'aria-label': tr('picker.pathPlaceholder'), style: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 60, color: T.label, borderRadius: 8, maxHeight: 200, overflowY: 'auto' } },
+                      // Issue #52 defect 1, local belt-and-braces: swallow the
+                      // gesture so no ancestor (least of all the backdrop) can
+                      // observe a click that began on a suggestion.
+                      suggest.map((s, i) => React.createElement('div', { key: s + i, id: suggestListId + '-' + i, role: 'option', 'aria-selected': i === activeSuggestion, onMouseEnter: () => setSuggestIndex(i), className: 'dsh-rw-list-item', onMouseDown: (e) => { e.preventDefault(); e.stopPropagation(); selectSuggestion(s) }, style: { padding: '6px 10px', background: i === activeSuggestion ? T.hoverBg : undefined, cursor: 'pointer', fontSize: 12, fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, s)),
+                    )
+                  : React.createElement('div', { style: { padding: '24px 16px', color: T.muted, fontSize: 12, lineHeight: 1.6, textAlign: 'center' } }, tr('picker.suggestionsHint')),
+                ) : null,
+              ),
+              popOpen ? renderDirPopup() : null,
+              err ? React.createElement(ProjectOpenError, { error: err }) : null,
+              // The action stays below the reserved results region, in a
+              // separate opaque layer with a stable hit target.
+              !popOpen ? React.createElement('div', { 'data-rw-picker-commit': true, style: { display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', position: 'relative', zIndex: 70, background: v('--dsw-alias-bg-layer-1', '#18181b') } },
+                React.createElement('span', { title: path, style: { fontSize: 11, opacity: 0.75, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, path ? tr('picker.selected', { path }) : ''),
+                React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: primaryBtnS, onClick: () => commitPath(path), disabled: busy || !machineId || !path.trim() }, busy ? tr('project.opening') : tr('picker.setRemoteWs')),
+              ) : null,
+            ),
         choosingProject && !path && err ? React.createElement('div', {},
           React.createElement(ProjectOpenError, { error: err }),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, marginTop: 6 }, onClick: loadRegistry, disabled: registryLoading }, tr('project.retry'))) : null,
@@ -4270,7 +4463,7 @@ window.__ModuleLoader__.load({
           React.createElement('span', { style: { flex: 1, color: T.muted } }, tr('project.opening')),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => { cancelOperation(); setErr(tr('project.cancelled')) } }, tr('project.cancel'))) : null,
         React.createElement('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 11, color: T.muted, paddingTop: 8 } },
-          (tab === 'remote' ? tr('picker.hintTree') : 'Enter · Esc').split(' · ').map((hint) => React.createElement('span', { key: hint, style: { whiteSpace: 'nowrap' } }, hint))),
+          (tab === 'remote' ? tr(popOpen ? 'picker.hintBrowse' : 'picker.hintKeys') : 'Enter · Esc').split(' · ').map((hint) => React.createElement('span', { key: hint, style: { whiteSpace: 'nowrap' } }, hint))),
         (tab === 'local') ? React.createElement('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } }, React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: onCancel }, tr('picker.cancel'))) : null,
         mkdirPrompt ? React.createElement(PromptDialog, {
           title: tr('picker.newDirName', { path: mkdirPrompt.base || '/' }),
@@ -4936,7 +5129,7 @@ window.__ModuleLoader__.load({
       }
       return { open, pending, error }
     }
-    function WorkbenchIcon({ name, size = 16 }) {
+    function WorkbenchIcon({ name, size = 16, className }) {
       const paths = {
         remote: 'M2 3h12v8H2zM6 14h4M8 11v3m-3-7 2 2-2 2m4 0h2',
         terminal: 'm3 4 4 4-4 4m6 0h4',
@@ -4950,16 +5143,64 @@ window.__ModuleLoader__.load({
         folder: 'M2 4h5l2 2h5v7H2z',
         file: 'M4 2h5l3 3v9H4zM9 2v4h3',
         down: 'm5 6 3 3 3-3',
+        up: 'm5 10 3-3 3 3',
         right: 'm6 4 4 4-4 4',
         left: 'm10 4-4 4 4 4',
         more: 'M3 8h.01M8 8h.01M13 8h.01',
+        download: 'M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13h11',
       }
-      return React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, style: { flexShrink: 0 } }, React.createElement('path', { d: paths[name] || paths.file }))
+      return React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className, style: { flexShrink: 0 } }, React.createElement('path', { d: paths[name] || paths.file }))
     }
     function WorkbenchAction({ icon, label, onClick, disabled, pressed }) {
       return React.createElement('button', { type: 'button', className: 'dsh-rw-action', title: label, 'aria-label': label, 'aria-pressed': pressed, disabled, onClick }, React.createElement(WorkbenchIcon, { name: icon }))
     }
 
+    function CloseButton({ label, onClick, disabled, title, size = 14 }) {
+      return React.createElement('button', { type: 'button', className: 'dsh-rw-action', 'aria-label': label, title: title === undefined ? label : title, disabled, onClick },
+        HostCloseIcon ? React.createElement(HostCloseIcon, { size }) : React.createElement(WorkbenchIcon, { name: 'close', size: size + 2 }))
+    }
+    function Chevron({ dir = 'right', size = 14, className }) {
+      const host = dir === 'down' ? HostChevronDownIcon : dir === 'up' ? HostChevronUpIcon : dir === 'left' ? HostChevronLeftIcon : HostChevronRightIcon
+      return host ? React.createElement(host, { size, className }) : React.createElement(WorkbenchIcon, { name: dir, size: size + 2, className })
+    }
+    function RwCheckbox({ checked, onChange, label, disabled, title, className }) {
+      if (HostCheckbox) return React.createElement(HostCheckbox, { checked: !!checked, onChange, label, disabled, title, className })
+      return React.createElement('label', { className: 'dsh-rw-check' + (className ? ' ' + className : ''), title }, React.createElement('input', { type: 'checkbox', checked: !!checked, disabled, onChange: (event) => onChange(event.target.checked) }), label)
+    }
+    function disclosureRow({ open, onToggle, title, icon, accessory, className, titleClassName }) {
+      return React.createElement('div', { className: 'dsh-rw-disclosure-head' + (className ? ' ' + className : ''), 'data-open': open || undefined },
+        React.createElement('button', { type: 'button', className: 'dsh-rw-disclosure-row' + (titleClassName ? ' ' + titleClassName : ''), 'aria-expanded': open, onClick: onToggle },
+          React.createElement(Chevron, { dir: open ? 'down' : 'right', size: 14, className: 'dsh-rw-disclosure-chevron' }),
+          icon ? React.createElement('span', { className: 'dsh-rw-disclosure-icon' }, icon) : null,
+          React.createElement('span', { className: 'dsh-rw-disclosure-label' }, title)),
+        accessory || null)
+    }
+    function RwDisclosure({ open, onToggle, title, icon, accessory, children, className, titleClassName }) {
+      return React.createElement('div', { className: 'dsh-rw-disclosure' + (className ? ' ' + className : '') },
+        disclosureRow({ open, onToggle, title, icon, accessory, titleClassName }), open && children ? children : null)
+    }
+    function RwDetails({ title, accessory, children, className, defaultOpen = false, icon, titleClassName }) {
+      const [open, setOpen] = React.useState(defaultOpen)
+      return React.createElement(RwDisclosure, { open, onToggle: () => setOpen(!open), title, icon, accessory, className, titleClassName }, children)
+    }
+    function RwSelect({ id, label, value, options, onChange, disabled, size = 'md', style, align = 'end', title, className }) {
+      const [open, setOpen] = React.useState(false)
+      const compact = size === 'sm'
+      const current = options.find(option => option.value === value)
+      const text = current ? current.label : (value || '')
+      const triggerStyle = { ...(compact ? { height: 26, padding: '0 8px', gap: 4, fontSize: 11 } : { height: 32, padding: '0 12px', gap: 6, fontSize: 13 }), ...style }
+      const cls = 'dsh-rw-select' + (className ? ' ' + className : '')
+      if (!HostMenu) return React.createElement('select', { id, value, disabled, title: title === undefined ? label : title, 'aria-label': label, className: cls, onChange: (event) => onChange(event.target.value), style: triggerStyle },
+        options.map(option => React.createElement('option', { key: option.value, value: option.value }, option.label)))
+      return React.createElement(HostMenu, {
+        open, onClose: () => setOpen(false), portal: true, align, selectedId: value,
+        className: 'dsh-rw-select-anchor', items: options.map(option => ({ id: option.value, label: option.label })),
+        onSelect: (next) => { setOpen(false); if (next !== value) onChange(next) },
+        anchor: React.createElement('button', { id, type: 'button', className: cls, disabled, title: title === undefined ? text : title, 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: (event) => { event.preventDefault(); event.stopPropagation(); setOpen(v => !v) }, style: triggerStyle },
+          React.createElement('span', { className: 'dsh-rw-select-value' }, text),
+          React.createElement(Chevron, { dir: 'down', size: compact ? 12 : 14, className: 'dsh-rw-select-chevron' })),
+      })
+    }
     // Tree-style remote file explorer. Data is listed live from the remote host
     // over /dsh-remote/ls, rooted at this session's remote workspace dir.
     function RemoteWorkspaceSearch(props) {
@@ -5011,16 +5252,12 @@ window.__ModuleLoader__.load({
       }
       return React.createElement('section', { className: 'dsh-rw-search-panel', 'aria-label': tr('workspaceSearch.results'), 'aria-busy': running },
         React.createElement('div', { className: 'dsh-rw-search-progress' },
-          React.createElement('details', { className: 'dsh-rw-search-details' },
-            React.createElement('summary', { title: tr('workspaceSearch.details'), 'aria-label': tr('workspaceSearch.details') },
-              React.createElement('span', { role: 'status', 'aria-live': 'polite', className: 'dsh-rw-search-status' },
-                React.createElement('span', {}, tr(statusKey)),
-                React.createElement('span', { style: { color: T.muted } }, tr('workspaceSearch.matches', { n: current.results.length })),
-                running ? React.createElement('span', { style: { color: T.muted } }, tr('workspaceSearch.scanned', { n: (current.scannedDirs || 0) + (current.scannedFiles || 0) })) : null)),
-            React.createElement('div', { className: 'dsh-rw-search-detail-body' },
-              React.createElement('div', {}, tr('workspaceSearch.progress', { dirs: current.scannedDirs || 0, files: current.scannedFiles || 0, results: current.results.length, seconds: ((current.elapsedMs || 0) / 1000).toFixed(1) })),
-              current.skipped || current.errors ? React.createElement('div', {}, tr('workspaceSearch.skipped', { skipped: current.skipped || 0, errors: current.errors || 0 })) : null,
-              current.currentPath ? React.createElement('div', { className: 'dsh-rw-path', title: current.currentPath }, current.currentPath) : null)),
+          React.createElement('div', { role: 'status', 'aria-live': 'polite', style: { flex: 1, minWidth: 0 } },
+            React.createElement(RwDetails, { className: 'dsh-rw-search-details', title: [tr(statusKey), tr('workspaceSearch.matches', { n: current.results.length }), running ? tr('workspaceSearch.scanned', { n: (current.scannedDirs || 0) + (current.scannedFiles || 0) }) : null].filter(Boolean).join(' · ') },
+              React.createElement('div', { className: 'dsh-rw-search-detail-body' },
+                React.createElement('div', {}, tr('workspaceSearch.progress', { dirs: current.scannedDirs || 0, files: current.scannedFiles || 0, results: current.results.length, seconds: ((current.elapsedMs || 0) / 1000).toFixed(1) })),
+                current.skipped || current.errors ? React.createElement('div', {}, tr('workspaceSearch.skipped', { skipped: current.skipped || 0, errors: current.errors || 0 })) : null,
+                current.currentPath ? React.createElement('div', { className: 'dsh-rw-path', title: current.currentPath }, current.currentPath) : null))),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, fontSize: 11, padding: '3px 7px' }, onClick: () => running ? stopRef.current?.() : setRetry(value => value + 1) }, tr(running ? 'workspaceSearch.stop' : 'workspaceSearch.retry'))),
         current.error ? React.createElement('div', { role: 'alert', style: { padding: '8px 10px', fontSize: 12, color: T.danger, overflowWrap: 'anywhere' } }, current.error) : null,
         current.status === 'partial' ? React.createElement('div', { style: { padding: '6px 10px', fontSize: 11, color: T.warn } }, tr('workspaceSearch.partialHint')) : null,
@@ -5049,7 +5286,17 @@ window.__ModuleLoader__.load({
       const dataRef = React.useRef(data)
       const [err, setErr] = React.useState('')
       const [busy, setBusy] = React.useState('')
+      // Issue #207: the local path of the last mirror download from the tree's
+      // context menu — shown with a "show in folder" action, because the
+      // download itself is invisible (no path picker is involved by design).
+      const [dlNote, setDlNote] = React.useState(null)
+      const revealDlNote = (p) => api('POST', '/dsh-remote/fs', withSessionBody({ op: 'revealLocal', path: p }, sessionId)).catch(() => { /* best-effort; the path is still shown */ })
       const [picker, setPicker] = React.useState(false)
+      // Issue #180: the remote root the user EXPLICITLY picked in this panel.
+      // It only ever overrides what this session's explorer shows — it is never
+      // written into the session's workspace binding and never used as a
+      // fallback for "the current machine" (issue #13).
+      const [pickedRoot, setPickedRoot] = React.useState('')
       const [menu, setMenu] = React.useState(null) // { x, y, path, isDir, name }
       const [rootOpen, setRootOpen] = React.useState(true) // first level expanded by default
       const [hoverPath, setHoverPath] = React.useState('') // row hover highlight
@@ -5061,6 +5308,7 @@ window.__ModuleLoader__.load({
       const [searchMode, setSearchMode] = React.useState('names')
       const [searchIgnored, setSearchIgnored] = React.useState(false)
       const [searchCase, setSearchCase] = React.useState(false)
+      const [searchOptionsOpen, setSearchOptionsOpen] = React.useState(false)
       const [searchRetry, setSearchRetry] = React.useState(0)
       const revealPending = React.useRef(null)
       const filterRef = React.useRef(null)
@@ -5181,20 +5429,35 @@ window.__ModuleLoader__.load({
         const resolveRoot = async () => {
           if (opts?.force) await refreshMirrors()
           else await ensureMirrors()
-          if (localWorkspaceSession(sessionId)) return fetchWorkspaceContext(sessionId).then(value => value.root || '')
+          // An explicit pick wins over everything below, but ONLY while this
+          // session has no mirror of its own to honour: a session that IS bound
+          // to a remote workspace must always show that binding (issue #13).
+          const picked = String(pickedRoot || '')
+          if (localWorkspaceSession(sessionId)) {
+            if (picked) return picked
+            return fetchWorkspaceContext(sessionId).then(value => value.root || '')
+          }
           if (scopeCwd) {
             return api('GET', '/dsh-remote/resolve-mirror?local=' + encodeURIComponent(scopeCwd))
-              .then((r) => (r && r.remotePath) || '')
+              .then((r) => (r && r.remotePath) || picked || '')
 
           }
-          if (sessionId) return resolveSessionRemote(sessionId, true)
-          return Promise.resolve('')
+          if (sessionId) return resolveSessionRemote(sessionId, true).then((r) => r || picked || '')
+          return Promise.resolve(picked)
         }
         resolveRoot().then((r) => {
           if (!current()) return
           return fetchRemoteStatus(sessionId).then((s) => {
             if (!current()) return
             if (s) setStatus(s)
+            // Issue #180: with the mirror registry unreadable we cannot tell a
+            // local session from a remote one we failed to recognise, so the
+            // "this session is a local workspace" copy is a guess. Say what
+            // actually happened instead of silently showing an empty local pane.
+            if (!r && !localWorkspaceSession(sessionId) && MIRRORS.error) {
+              setErr(tr('explorer.registryUnavailable'))
+              return
+            }
             // Issue #13: NEVER fall back to the machine-level workspace here —
             // a session whose cwd is not a mirror is a LOCAL session and shows
             // the "no remote workspace" empty state instead.
@@ -5207,7 +5470,7 @@ window.__ModuleLoader__.load({
           const previous = dataRef.current[r]
           if (r && previous && previous.entries) storeLevel(r, { ...previous, loading: false, softError: String(e.message || e) })
         })
-      }, [scopeCwd, sessionId])
+      }, [scopeCwd, sessionId, pickedRoot])
 
       React.useEffect(() => { refreshStatus() }, [refreshStatus])
       React.useEffect(() => { if (props.visible) refreshStatus({ visible: true }) }, [props.visible])
@@ -5225,6 +5488,7 @@ window.__ModuleLoader__.load({
         if (!m) return
         if (id === 'open') { if (m.isDir) { if (props.onToggleDir) props.onToggleDir(m.path) } else openFile(m.path); return }
         if (id === 'download') { doFs('download', { path: m.path }); return }
+        if (id === 'download-client') { downloadToComputer(m.path); return }
         if (id === 'copy-rel') { copyPath(relPath(m.path), m.path); return }
         if (id === 'copy-abs') { copyPath(m.path, m.path); return }
         if (id === 'rename') { setNamePrompt({ kind: 'rename', path: m.path, name: m.name }); return }
@@ -5239,7 +5503,7 @@ window.__ModuleLoader__.load({
         const host = document.createElement('div')
         host.style.cssText = 'position:fixed;z-index:999999;pointer-events:auto'
         const box = document.createElement('div')
-        box.style.cssText = 'position:fixed;left:' + menu.x + 'px;top:' + menu.y + 'px;z-index:999999;background:var(--dsw-alias-bg-overlay,#1f1f23);border:1px solid var(--dsw-alias-border-l3,rgba(128,128,128,0.5));border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,0.4);min-width:170px;font-family:system-ui,sans-serif;color:var(--dsw-alias-label-primary,#e4e4e7)'
+        box.style.cssText = 'position:fixed;left:' + menu.x + 'px;top:' + menu.y + 'px;z-index:999999;background:var(--dsw-alias-bg-layer-2,#1f1f23);border:1px solid var(--dsw-alias-border-l3,rgba(128,128,128,0.5));border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,0.4);min-width:170px;font-family:system-ui,sans-serif;color:var(--dsw-alias-label-primary,#e4e4e7)'
         const mkItem = (label, danger, fn) => {
           const d = document.createElement('div')
           d.textContent = label
@@ -5250,7 +5514,8 @@ window.__ModuleLoader__.load({
           return d
         }
         box.appendChild(mkItem(menu.isDir ? tr('explorer.menuExpand') : tr('explorer.menuOpen'), false, () => runMenuAction('open', menu)))
-        if (!localWorkspaceSession(sessionId)) box.appendChild(mkItem(tr('explorer.menuDownload'), false, () => runMenuAction('download', menu)))
+        if (!menu.isDir) box.appendChild(mkItem(tr('explorer.menuDownloadLocal'), false, () => runMenuAction('download-client', menu)))
+        if (!menu.isDir && !localWorkspaceSession(sessionId)) box.appendChild(mkItem(tr('explorer.menuDownload'), false, () => runMenuAction('download', menu)))
         box.appendChild(mkItem(tr('explorer.menuCopyRel'), false, () => runMenuAction('copy-rel', menu)))
         box.appendChild(mkItem(tr('explorer.menuCopyAbs'), false, () => runMenuAction('copy-abs', menu)))
         box.appendChild(mkItem(tr('explorer.menuRename'), false, () => runMenuAction('rename', menu)))
@@ -5308,17 +5573,27 @@ window.__ModuleLoader__.load({
 
       const doFs = (op, payload, refreshParent) => {
         const view = viewRef.current
+        const refreshTree = () => {
+          if (!refreshParent) return
+          if (root) loadDir(root, { force: true })
+          for (const dir of expanded) if (dir !== root) loadDir(dir, { force: true })
+        }
         setBusy(op)
         return api('POST', '/dsh-remote/fs', withSessionBody({ op, ...payload }, sessionId))
-          .then(() => {
+          .then((r) => {
             if (viewRef.current !== view) return
             setErr('')
-            if (refreshParent) {
-              if (root) loadDir(root, { force: true })
-              for (const dir of expanded) if (dir !== root) loadDir(dir, { force: true })
-            }
+            // Issue #207: the explorer used to discard the download response —
+            // the file landed in the local mirror with zero feedback, reading
+            // as "the download did nothing".
+            if (op === 'download' && r && r.local) setDlNote({ path: String(r.local) })
+            refreshTree()
           })
-          .catch((e) => { if (viewRef.current === view) setErr(String(e.message || e)) })
+          .catch((e) => {
+            if (viewRef.current !== view) return
+            setErr(String(e.message || e))
+            if (e.code === 'REMOTE_REMOVE_INCOMPLETE') refreshTree()
+          })
           .finally(() => { if (viewRef.current === view) setBusy('') })
       }
 
@@ -5357,6 +5632,11 @@ window.__ModuleLoader__.load({
       const copiedMark = (path) => (copiedPath === path
         ? React.createElement('span', { style: { fontSize: 11, opacity: 0.75, flexShrink: 0, color: T.ok } }, tr('explorer.copied'))
         : null)
+
+      const downloadToComputer = (p) => {
+        setErr('')
+        downloadRemoteFileToClient(sessionId, p).catch((e) => setErr(String((e && e.message) || e)))
+      }
 
       // One tree row (dir toggles via the framework's onToggleDir; file opens).
       // Text uses the normal foreground (theme-following) — no accent green.
@@ -5416,7 +5696,7 @@ window.__ModuleLoader__.load({
               style: base,
               title: entry.path,
             },
-              React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(WorkbenchIcon, { name: isOpen ? 'down' : 'right', size: 12 })),
+              React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(Chevron, { dir: isOpen ? 'down' : 'right', size: 12 })),
               React.createElement('span', { style: { flexShrink: 0, color: T.label, display: 'inline-flex' } }, IconFolder(isOpen)),
               React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, fontWeight: 500 } }, entry.name),
               copiedMark(entry.path),
@@ -5438,6 +5718,16 @@ window.__ModuleLoader__.load({
           React.createElement('span', { style: { flexShrink: 0, display: 'inline-flex' } }, IconFile(entry.name)),
           React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 } }, entry.name),
           copiedMark(entry.path),
+          hovered ? React.createElement('span', {
+            className: 'dsh-rw-row-download',
+            role: 'button',
+            tabIndex: -1,
+            title: tr('explorer.downloadLocal'),
+            'aria-label': tr('explorer.downloadLocal'),
+            onClick: (e) => { e.preventDefault(); e.stopPropagation(); downloadToComputer(entry.path) },
+            onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); downloadToComputer(entry.path) } },
+            style: { flexShrink: 0, display: 'inline-flex', alignItems: 'center', color: T.muted, cursor: 'pointer', padding: '0 2px' },
+          }, React.createElement(WorkbenchIcon, { name: 'download', size: 13 })) : null,
           (entry.size != null || entry.mtime)
             ? React.createElement('span', { className: 'dsh-rw-row-meta', style: { fontSize: 10, flexShrink: 0, fontFamily: 'monospace' }, title: entry.mtime ? fmtTime(entry.mtime) : '' }, humanSize(entry.size))
             : null,
@@ -5491,6 +5781,11 @@ window.__ModuleLoader__.load({
             React.createElement(WorkbenchAction, { icon: 'branch', label: tr('changes.title'), disabled: !root, onClick: () => { if (props.onOpenChanges) props.onOpenChanges(); else if (SIDEBAR_RIGHT?.openTabIn) SIDEBAR_RIGHT.openTabIn(sessionId, NATIVE_CHANGES); else if (SIDEBAR_RIGHT?.mounted?.getSnapshot?.() === sessionId) SIDEBAR_RIGHT.openTab?.(NATIVE_CHANGES) } }),
             React.createElement(WorkbenchAction, { icon: 'search', label: tr('workbench.filter'), pressed: filterOpen, disabled: !root, onClick: () => { setFilterOpen((v) => !v); setFilter('') } }),
             React.createElement(WorkbenchAction, { icon: 'refresh', label: tr('explorer.refresh'), onClick: () => refreshStatus({ force: true }) }),
+            // Issue #180: this entry point disappeared in 1.0.0 (b28fcc3) while
+            // the empty state still told the user to click it, so "pick a remote
+            // workspace" had no way in at all. `explorer.more` ("…") survived
+            // only as an unused translation string.
+            React.createElement(WorkbenchAction, { icon: 'more', label: tr('explorer.pickRemote'), pressed: picker, onClick: () => setPicker((v) => !v) }),
             React.createElement(WorkbenchAction, { icon: 'collapse', label: tr('workbench.collapse'), disabled: !root, onClick: () => { props.onCollapseAll?.(); setRootOpen(true) } }),
           ),
           React.createElement('div', { className: 'dsh-rw-path', title: root, style: { marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 } },
@@ -5500,25 +5795,48 @@ window.__ModuleLoader__.load({
           filterOpen ? React.createElement('div', { className: 'dsh-rw-search-controls' },
             React.createElement('input', { ref: filterRef, type: 'search', className: 'dsh-rw-input', 'aria-label': tr('workspaceSearch.query'), placeholder: tr('workspaceSearch.placeholder'), value: filter, onChange: e => setFilter(e.target.value), onKeyDown: e => { if (e.isComposing) return; if (e.key === 'Escape') { e.stopPropagation(); setFilter(''); setFilterOpen(false) } else if (e.key === 'Enter') { e.preventDefault(); setSearchRetry(value => value + 1) } }, style: { ...inputS, boxSizing: 'border-box', width: '100%', fontSize: 12 } }),
             React.createElement('div', { className: 'dsh-rw-search-scope' },
-              React.createElement('select', { 'aria-label': tr('workspaceSearch.mode'), value: searchMode, onChange: e => setSearchMode(e.target.value), style: { ...inputS, width: 'auto', flex: 1, minWidth: 0, fontSize: 11, padding: '4px 6px' } }, ['names','files','directories','content'].map(value => React.createElement('option', { key: value, value }, tr(({ names: 'workspaceSearch.names', files: 'workspaceSearch.files', directories: 'workspaceSearch.directories', content: 'workspaceSearch.content' })[value])))),
-              React.createElement('details', { className: 'dsh-rw-search-options' },
-                React.createElement('summary', { 'aria-label': tr('workspaceSearch.options') }, searchCase || searchIgnored ? tr('workspaceSearch.activeOptions', { n: Number(searchCase) + Number(searchIgnored) }) : tr('workspaceSearch.options')),
-                React.createElement('div', { className: 'dsh-rw-search-option-body' },
-                  React.createElement('label', {}, React.createElement('input', { type: 'checkbox', checked: searchCase, onChange: e => setSearchCase(e.target.checked) }), tr('workspaceSearch.caseSensitive')),
-                  React.createElement('label', {}, React.createElement('input', { type: 'checkbox', checked: searchIgnored, onChange: e => setSearchIgnored(e.target.checked) }), tr('workspaceSearch.includeIgnored')),
-                  React.createElement('p', {}, tr('workspaceSearch.ignoreHint')))))) : null,
+              React.createElement(RwSelect, { value: searchMode, options: ['names', 'files', 'directories', 'content'].map(value => ({ value, label: tr(({ names: 'workspaceSearch.names', files: 'workspaceSearch.files', directories: 'workspaceSearch.directories', content: 'workspaceSearch.content' })[value]) })), onChange: (next) => setSearchMode(next), label: tr('workspaceSearch.mode'), size: 'sm', style: { flex: 1, minWidth: 0 } }),
+              HostMenu ? React.createElement(HostMenu, { open: searchOptionsOpen, onClose: () => setSearchOptionsOpen(false), portal: true, align: 'end', selectedIds: [searchCase ? 'case' : null, searchIgnored ? 'ignored' : null].filter(Boolean),
+                items: [{ id: 'case', label: tr('workspaceSearch.caseSensitive') }, { id: 'ignored', label: React.createElement('span', { title: tr('workspaceSearch.ignoreHint') }, tr('workspaceSearch.includeIgnored')) }],
+                onSelect: (id) => { if (id === 'case') setSearchCase(value => !value); else setSearchIgnored(value => !value) },
+                anchor: React.createElement('button', { type: 'button', className: 'dsh-rw-select', 'aria-haspopup': 'menu', 'aria-expanded': searchOptionsOpen, 'aria-label': tr('workspaceSearch.options'), onClick: () => setSearchOptionsOpen(value => !value), style: { height: 26, padding: '0 8px', gap: 4, fontSize: 11, flex: 'none' } },
+                  React.createElement('span', { className: 'dsh-rw-select-value' }, searchCase || searchIgnored ? tr('workspaceSearch.activeOptions', { n: Number(searchCase) + Number(searchIgnored) }) : tr('workspaceSearch.options')),
+                  React.createElement(Chevron, { dir: 'down', size: 12, className: 'dsh-rw-select-chevron' })) })
+                : React.createElement('div', { style: { display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0 } },
+                React.createElement(RwCheckbox, { checked: searchCase, onChange: setSearchCase, label: tr('workspaceSearch.caseSensitive') }),
+                React.createElement(RwCheckbox, { checked: searchIgnored, onChange: setSearchIgnored, title: tr('workspaceSearch.ignoreHint'), label: tr('workspaceSearch.includeIgnored') })))) : null,
         ),
         connectionState === 'interrupted' && root ? React.createElement('div', { role: 'status', style: { padding: '6px 10px', display: 'flex', gap: 6, fontSize: 11, color: T.warn, background: T.bg } },
           React.createElement('span', { style: { flex: 1 } }, tr('explorer.connection.interrupted')),
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => refreshStatus({ force: true }) }, tr('project.retry'))) : null,
+        dlNote ? React.createElement('div', { role: 'status', style: { padding: '6px 10px', display: 'flex', gap: 6, fontSize: 11, alignItems: 'center', background: T.bg } },
+          React.createElement('span', { style: { flex: 1, wordBreak: 'break-all' }, title: dlNote.path }, tr('explorer.downloadedNote', { path: dlNote.path })),
+          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => revealDlNote(dlNote.path) }, tr('explorer.showInFolder')),
+          React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => setDlNote(null), 'aria-label': tr('explorer.dismissNote') }, '✕')) : null,
         remoteTerminal.error ? React.createElement('div', { role: 'alert', style: { padding: '6px 10px', color: T.danger, fontSize: 12 } }, remoteTerminal.error) : null,
         picker ? React.createElement('div', { style: { padding: 8 } }, React.createElement(DirPicker, {
-          open: true, busy: false, registerWorkspace: false, initialTab: 'remote', onPicked: () => { setPicker(false); refreshStatus() }, onCancel: () => setPicker(false),
+          open: true, busy: false, registerWorkspace: false, initialTab: 'remote',
+          // Issue #180: the picked path used to be dropped on the floor — the
+          // picker closed, refreshStatus() re-resolved the SAME session cwd, and
+          // the pane did not change. Adopt the picked remote root instead;
+          // `pickedRoot` is part of refreshStatus' identity, so the tree reloads.
+          onPicked: (localMirror, remotePath) => {
+            setPicker(false)
+            const next = String(remotePath || '')
+            if (next) setPickedRoot(next)
+            else refreshStatus({ force: true })
+          },
+          onCancel: () => setPicker(false),
         })) : null,
         root && filterOpen && filter.trim() ? React.createElement(RemoteWorkspaceSearch, { key: sessionId + ':' + root, root, sessionId, query: filter.trim(), mode: searchMode, includeIgnored: searchIgnored, caseSensitive: searchCase, retryKey: searchRetry, onOpenFile: openFile, onRevealDirectory: revealDirectory }) : null,
         React.createElement('div', { role: 'tree', 'aria-label': tr('explorer.tabTitle'), ref: treeRef, onScroll: (e) => explorerMemory.set(sessionId || '', { ...explorerMemory.get(sessionId || ''), scrollTop: e.currentTarget.scrollTop }), onKeyDown: treeKeyDown, style: { flex: 1, overflowY: 'auto', minHeight: 0, padding: '2px 0', display: filterOpen && filter.trim() ? 'none' : undefined } },
           !root
-            ? React.createElement('div', { style: { opacity: 0.6, padding: 12, fontSize: 13 } }, err ? tr('explorer.cannotResolve') : tr('explorer.localSession'))
+            ? React.createElement('div', { style: { opacity: 0.6, padding: 12, fontSize: 13 } },
+                err ? tr('explorer.cannotResolve') : tr('explorer.localSession'),
+                // A failure the user can act on must not look like a fact.
+                err ? React.createElement('div', { style: { marginTop: 6, fontSize: 11, opacity: 0.85, wordBreak: 'break-word' }, title: err }, err) : null,
+                err ? React.createElement('div', { style: { marginTop: 8 } },
+                  React.createElement('button', { type: 'button', className: 'dsh-rw-btn', style: buttonS, onClick: () => refreshStatus({ force: true }) }, tr('explorer.retry'))) : null)
             : React.createElement('div', { key: root },
                 React.createElement('div', {
                   role: 'treeitem', className: 'dsh-rw-tree-row', 'data-rw-tree-row': root, 'aria-level': 1, 'aria-expanded': rootOpen, tabIndex: !focusedPath || focusedPath === root ? 0 : -1, onFocus: () => setFocusedPath(root),
@@ -5528,7 +5846,7 @@ window.__ModuleLoader__.load({
                   style: { display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', paddingLeft: 6, borderRadius: 5, cursor: 'pointer', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: T.label, fontWeight: 600 },
                   title: root,
                 },
-                  React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(WorkbenchIcon, { name: rootOpen ? 'down' : 'right', size: 12 })),
+                  React.createElement('span', { className: 'dsh-rw-tree-chevron' }, React.createElement(Chevron, { dir: rootOpen ? 'down' : 'right', size: 12 })),
                   React.createElement('span', { style: { flexShrink: 0, color: T.label, display: 'inline-flex' } }, IconFolder(rootOpen)),
                   React.createElement('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 } }, rootName || root),
                 ),
@@ -5543,10 +5861,17 @@ window.__ModuleLoader__.load({
         menu && HostMenu ? React.createElement(HostMenu, {
           open: true,
           portal: true,
+          // Pointer menu: a current host takes client coordinates (`anchorPoint`),
+          // an older one the equivalent zero-size rect. `contextual` adds the
+          // standard cursor clearance.
+          anchor: null,
+          anchorPoint: { x: menu.x, y: menu.y },
           getAnchorRect: () => ({ left: menu.x, top: menu.y, right: menu.x, bottom: menu.y, width: 0, height: 0 }),
+          contextual: true,
           items: [
             { id: 'open', label: menu.isDir ? tr('explorer.menuExpand') : tr('explorer.menuOpen') },
-            ...(!localWorkspaceSession(sessionId) ? [{ id: 'download', label: tr('explorer.menuDownload') }] : []),
+            ...(menu.isDir ? [] : [{ id: 'download-client', label: tr('explorer.menuDownloadLocal') }]),
+            ...(!menu.isDir && !localWorkspaceSession(sessionId) ? [{ id: 'download', label: tr('explorer.menuDownload') }] : []),
             { id: 'copy-rel', label: tr('explorer.menuCopyRel') },
             { id: 'copy-abs', label: tr('explorer.menuCopyAbs') },
             { id: 'rename', label: tr('explorer.menuRename') },
@@ -5836,6 +6161,228 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // ── Remote Markdown illustrations ──────────────────────────────────────
+    // The host renderer draws `![alt](destination)` two ways: an absolute
+    // HTTP(S) destination is used as authored, and EVERYTHING ELSE needs the
+    // owner's `pathImages` vocabulary to turn it into a displayable absolute
+    // URL (primitives: `imageSource` → `vocabularyImageUrl`). A miss is not an
+    // error — it degrades to the alt text, which is exactly why a remote .md
+    // showed captions where its figures belong: this pane never passed a
+    // vocabulary at all.
+    //
+    // The built-in document preview supplies one from the LOCAL document path
+    // (`markdownImageUrl` → `api/file?path=…`). That answer is wrong for a
+    // remote document twice over: the path names a different file (or none) on
+    // THIS host, and the host's file route cannot carry bytes that only exist
+    // on the far side of the SSH connection. The remote owner therefore answers
+    // with `data:` URLs built from the bytes the EXISTING `/dsh-remote/read`
+    // route already returns for image extensions (issue #66). `data:` is on the
+    // renderer's rewritten-image allowlist, so the host contract needs no
+    // change — and a data URL cannot alias a local file the way a path could.
+    const MARKDOWN_IMAGE_EXTENSION = /\.(?:png|jpe?g|gif|webp|svg|bmp)$/i
+    // Per-document and per-cache ceilings: a figure set is normally a handful,
+    // and one pathological document must not turn a preview into hundreds of
+    // SFTP reads or megabytes of retained base64.
+    const MARKDOWN_IMAGE_MAX_PER_DOC = 32
+    const MARKDOWN_IMAGE_CACHE_LIMIT = 32
+    const MARKDOWN_IMAGE_MAX_BYTES = 2 * 1024 * 1024
+    /** `sessionId\0remotePath` → data URL, or null when no readable image exists there. */
+    const markdownImageBytes = new Map()
+    /** `sessionId\0remotePath` → the in-flight read, so two tabs of one file share it. */
+    const markdownImageReads = new Map()
+
+    /**
+     * The filesystem path a markdown image destination names.
+     *
+     * Mirrors the host's own reading of a destination (primitives
+     * `markdownImageUrl`): a query/fragment suffix is dropped and the remainder
+     * percent-decoded. A destination carrying a URL scheme is either an
+     * absolute image the renderer handles itself or another owner's address, so
+     * it is NOT resolved here — only local paths are. Windows drive letters are
+     * paths, not schemes.
+     */
+    function markdownImageDestination(value) {
+      const authored = String(value == null ? '' : value)
+      const cut = authored.search(/[?#]/)
+      let path = cut === -1 ? authored : authored.slice(0, cut)
+      try { path = decodeURIComponent(path) } catch { return '' }
+      if (!path) return ''
+      if (/^[a-z]:[\\/]/i.test(path)) return path
+      if (/^[a-z][a-z\d+.-]*:/i.test(path)) return ''
+      // `//host/x` is protocol-relative (a URL the host renderer refuses), not
+      // a remote path; do not turn it into a doomed read.
+      if (path.startsWith('//')) return ''
+      return path
+    }
+
+    /** Parent directory of a POSIX or Windows remote path (string-level). */
+    function remoteParentPath(p) {
+      const value = String(p || '').replace(/[\\/]+$/, '')
+      const index = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'))
+      if (index < 0) return ''
+      if (index === 0) return value.startsWith('\\\\') ? value : '/'
+      const parent = value.slice(0, index)
+      // A drive root needs its separator back before a child can be joined.
+      return /^[a-z]:$/i.test(parent) ? parent + (value.includes('\\') ? '\\' : '/') : parent
+    }
+
+    /**
+     * Collapse `.` / `..` and mixed separators in a remote path.
+     *
+     * The read route normalizes again, so this is not a security boundary —
+     * it keeps the CACHE KEY canonical (`a/../img/x.png` and `img/x.png` are
+     * one illustration, not two reads) and keeps audit/log entries legible.
+     * The rules mirror `normalizeRemotePath` on the host side.
+     */
+    function normalizeRemoteImagePath(value) {
+      const raw = String(value || '')
+      if (!raw) return ''
+      let prefix = ''
+      let rest = raw
+      const unc = raw.match(/^(\\\\[^\\/]+\\[^\\/]+)(.*)$/s)
+      const drive = raw.match(/^([a-zA-Z]:)(.*)$/s)
+      if (unc) { prefix = unc[1]; rest = unc[2] || '' }
+      else if (drive) { prefix = drive[1]; rest = drive[2] || '' }
+      else if (raw.startsWith('/')) prefix = '/'
+      const windows = prefix.startsWith('\\\\') || /^[a-zA-Z]:$/.test(prefix)
+      const separator = windows ? '\\' : '/'
+      const parts = []
+      for (const segment of rest.split(/[\\/]+/)) {
+        if (!segment || segment === '.') continue
+        if (segment === '..') { parts.pop(); continue }
+        parts.push(segment)
+      }
+      if (prefix === '/') return '/' + parts.join('/')
+      if (!prefix) return parts.join(separator)
+      const root = prefix.replace(/[\\/]$/, '')
+      if (!parts.length) return windows ? root + separator : root
+      return root + separator + parts.join(separator)
+    }
+
+    /**
+     * Resolve one authored image destination against the document's directory.
+     * Absolute POSIX / Windows / UNC destinations are taken as authored.
+     */
+    function resolveMarkdownImagePath(documentPath, destination) {
+      const dest = String(destination || '')
+      if (!dest) return ''
+      if (dest.startsWith('/') || dest.startsWith('\\\\') || /^[a-z]:[\\/]/i.test(dest)) return normalizeRemoteImagePath(dest)
+      const doc = String(documentPath || '')
+      // The tab always carries an absolute document path; a relative one has
+      // no directory to resolve against and must not become a root-relative
+      // read on the far side.
+      if (!doc || !(doc.startsWith('/') || doc.startsWith('\\\\') || /^[a-z]:[\\/]/i.test(doc))) return ''
+      const parent = remoteParentPath(doc)
+      return normalizeRemoteImagePath(parent ? joinRemote(parent, dest) : dest)
+    }
+
+    /** `sessionId + NUL + path` — the cache and in-flight identity of one illustration. */
+    function markdownImageKey(sessionId, path) {
+      return String(sessionId || '') + '\0' + String(path || '')
+    }
+
+    /**
+     * Every image destination one markdown document can plausibly render,
+     * resolved to remote absolute paths, deduped and capped.
+     *
+     * Deliberately a SUPERSET of what the renderer will ask for: inline
+     * `![alt](dest)` plus link/reference definitions (`[id]: dest`, which also
+     * feed `![alt][id]`). Non-image destinations are dropped BEFORE any read,
+     * so a document's ordinary links never cost a round trip. `resolve()` may
+     * still miss a destination this scan did not predict — the renderer then
+     * keeps the alt text, exactly as before.
+     */
+    function markdownImageTargets(sessionId, documentPath, text) {
+      const targets = []
+      const seen = new Set()
+      const add = (destination) => {
+        if (targets.length >= MARKDOWN_IMAGE_MAX_PER_DOC) return
+        const path = markdownImageDestination(destination)
+        if (!path || !MARKDOWN_IMAGE_EXTENSION.test(path)) return
+        const absolute = resolveMarkdownImagePath(documentPath, path)
+        if (!absolute) return
+        const key = markdownImageKey(sessionId, absolute)
+        if (seen.has(key)) return
+        seen.add(key)
+        targets.push({ key, path: absolute })
+      }
+      const source = String(text || '')
+      const inline = /!\[[^\]]*\]\(\s*(?:<([^<>]*)>|([^\s()]+))/g
+      let match
+      while ((match = inline.exec(source)) !== null) add(match[1] !== undefined ? match[1] : match[2])
+      const definition = /^[ \t]*\[[^\]]*\]:[ \t]*(?:<([^<>]*)>|([^\s]+))/gm
+      while ((match = definition.exec(source)) !== null) add(match[1] !== undefined ? match[1] : match[2])
+      return targets
+    }
+
+    /**
+     * Read one illustration over the session's binding and remember its data
+     * URL. Failures are cached as null (alt text stays) so a missing or
+     * oversized image costs ONE round trip, not one per render.
+     */
+    function readMarkdownImage(sessionId, target) {
+      const existing = markdownImageReads.get(target.key)
+      if (existing) return existing
+      const request = api('POST', '/dsh-remote/read',
+        withSessionBody({ path: target.path, maxBytes: MARKDOWN_IMAGE_MAX_BYTES }, sessionId))
+        .then((payload) => {
+          markdownImageBytes.set(target.key, (payload && payload.image && payload.content && payload.mime)
+            ? 'data:' + String(payload.mime) + ';base64,' + String(payload.content)
+            : null)
+        })
+        .catch(() => { markdownImageBytes.set(target.key, null) })
+        .then(() => {
+          while (markdownImageBytes.size > MARKDOWN_IMAGE_CACHE_LIMIT) {
+            markdownImageBytes.delete(markdownImageBytes.keys().next().value)
+          }
+        })
+      markdownImageReads.set(target.key, request)
+      void request.then(() => { markdownImageReads.delete(target.key) })
+      return request
+    }
+
+    /**
+     * The `pathImages` vocabulary of one remote markdown document.
+     *
+     * `resolve()` must be synchronous and MarkdownText memoizes the vocabulary
+     * (a fresh identity per render would rebuild the host's component table),
+     * so the bytes are prefetched by an effect and the object identity changes
+     * only when new bytes land: revision is the identity knob, not the clock.
+     * Nothing is read while the document is in source mode — the pane only pays
+     * for the figures it actually draws.
+     */
+    function useRemoteMarkdownImages(sessionId, documentPath, text, enabled) {
+      const [revision, setRevision] = React.useState(0)
+      React.useEffect(() => {
+        if (!enabled || !documentPath || !text) return undefined
+        const targets = markdownImageTargets(sessionId, documentPath, text)
+        const missing = targets.filter((target) => !markdownImageBytes.has(target.key))
+        if (!missing.length) return undefined
+        let cancelled = false
+        ;(async () => {
+          for (const target of missing) {
+            if (cancelled) return
+            await readMarkdownImage(sessionId, target)
+            if (cancelled) return
+            setRevision((value) => value + 1)
+          }
+        })()
+        return () => { cancelled = true }
+      }, [enabled, sessionId, documentPath, text])
+      return {
+        pathImages: React.useMemo(() => ({
+          resolve(value) {
+            const path = markdownImageDestination(value)
+            if (!path || !MARKDOWN_IMAGE_EXTENSION.test(path)) return undefined
+            const absolute = resolveMarkdownImagePath(documentPath, path)
+            if (!absolute) return undefined
+            const hit = markdownImageBytes.get(markdownImageKey(sessionId, absolute))
+            return typeof hit === 'string' && hit ? hit : undefined
+          },
+        }), [sessionId, documentPath, revision]),
+      }
+    }
+
     const remoteDrafts = new Map()
     const pendingFileSaves = new Map()
     function RemoteFileTab(props) {
@@ -5871,6 +6418,10 @@ window.__ModuleLoader__.load({
       const [findIndex, setFindIndex] = React.useState(0)
       const [cursor, setCursor] = React.useState({ line: 1, col: 1 })
       const [copyNote, setCopyNote] = React.useState('')
+      // Issue #207: the local path of the last mirror download (shown with a
+      // "show in folder" action; dismissible).
+      const [dlLocal, setDlLocal] = React.useState('')
+      const revealLocal = (p) => api('POST', '/dsh-remote/fs', withSessionBody({ op: 'revealLocal', path: p }, fileSessionId)).catch(() => { /* revealing is best-effort; the path is still shown */ })
       const scrollRef = React.useRef(null)
       const editorRef = React.useRef(null)
       const findRef = React.useRef(null)
@@ -6036,13 +6587,36 @@ window.__ModuleLoader__.load({
       const downloadMirror = () => {
         setSaving(true); setErr('')
         api('POST', '/dsh-remote/fs', withSessionBody({ op: 'download', path }, fileSessionId))
-          .then((r) => { if (fileViewRef.current === draftKey) setCopyNote(tr('file.downloaded', { local: (r && r.local ? tr('file.downloadedAt', { path: r.local }) : '') })) })
+          .then((r) => {
+            if (fileViewRef.current !== draftKey) return
+            setCopyNote(tr('file.downloaded', { local: (r && r.local ? tr('file.downloadedAt', { path: r.local }) : '') }))
+            // Issue #207: the file lands in the local mirror — make that
+            // actionable instead of a transient note the user never connects
+            // to a place on disk.
+            setDlLocal(r && r.local ? String(r.local) : '')
+          })
+          .catch((e) => { if (fileViewRef.current === draftKey) setErr(String((e && e.message) || e)) })
+          .finally(() => { if (fileViewRef.current === draftKey) setSaving(false) })
+      }
+
+      const downloadToBrowser = () => {
+        setSaving(true); setErr('')
+        downloadRemoteFileToClient(fileSessionId, path)
+          .then((name) => { if (name && fileViewRef.current === draftKey) setCopyNote(tr('file.downloadedToComputer')) })
           .catch((e) => { if (fileViewRef.current === draftKey) setErr(String((e && e.message) || e)) })
           .finally(() => { if (fileViewRef.current === draftKey) setSaving(false) })
       }
 
       const baseName = path.split(/[\\/]/).pop() || path
       const isMarkdown = /\.(md|markdown)$/i.test(baseName)
+      // A rendered .md owns its figures (see useRemoteMarkdownImages). Only the
+      // branch that actually DRAWS the document pays for them: source mode
+      // never reads an image, and a draft reads only the destinations that are
+      // not cached yet (typing therefore costs nothing until a new figure path
+      // appears). The text is the same one the host renders: the draft while
+      // editing, the loaded document otherwise.
+      const markdownPreview = isMarkdown && !sourceMode && !!MarkdownText
+      const markdownImages = useRemoteMarkdownImages(fileSessionId, path, markdownPreview ? (edit ? draft : originalText) : '', markdownPreview)
       const searchableText = edit ? draft : originalText
       const matches = React.useMemo(() => {
         if (!findQuery) return []
@@ -6079,6 +6653,7 @@ window.__ModuleLoader__.load({
           React.createElement(WorkbenchAction, { icon: 'search', label: tr('workbench.find'), pressed: findOpen, disabled: !data || data.binary || data.image, onClick: () => { setFindOpen((v) => !v); setSourceMode(true); keepView({ sourceMode: true }) } }),
           React.createElement(WorkbenchAction, { icon: 'wrap', label: tr('workbench.wrap'), pressed: wrap, onClick: () => { setWrap(!wrap); keepView({ wrap: !wrap }) } }),
           React.createElement(WorkbenchAction, { icon: 'copy', label: tr('workbench.copyContent'), disabled: !data || data.binary || data.image, onClick: () => copy(edit ? draft : originalText) }),
+          React.createElement(WorkbenchAction, { icon: 'download', label: tr('file.download'), disabled: loading || saving || !path || !!localCopy, onClick: downloadToBrowser }),
           React.createElement(WorkbenchAction, { icon: 'terminal', label: tr('workbench.openTerminal'), disabled: remoteTerminal.pending, onClick: remoteTerminal.open }),
           edit ? React.createElement(React.Fragment, null,
             React.createElement('button', { type: 'button', className: 'dsh-rw-btn dsh-rw-primary', style: { ...primaryBtnS, padding: '4px 10px', fontSize: 12 }, onClick: saveRemote, disabled: saving || !dirty || saveConflict, title: tr('file.saveHint') }, saving ? tr('file.saving') : tr('file.saveToRemote')),
@@ -6155,7 +6730,7 @@ window.__ModuleLoader__.load({
                                 },
                               }, edit ? draft : originalText),
                             },
-                              React.createElement(MarkdownText, { text: edit ? draft : originalText, variant: 'body', labels: markdownLabels })),
+                              React.createElement(MarkdownText, { text: edit ? draft : originalText, variant: 'body', labels: markdownLabels, pathImages: markdownImages.pathImages })),
                             (data && data.truncated)
                               ? React.createElement('div', { style: { color: T.warn, fontSize: 12, marginTop: 8 } }, tr('file.truncated'))
                               : null)
@@ -6174,7 +6749,10 @@ window.__ModuleLoader__.load({
           React.createElement('span', {}, data && data.size != null ? humanSize(data.size) : ''),
           React.createElement('span', {}, baseName.includes('.') ? baseName.split('.').pop().toUpperCase() : 'TEXT'),
           data?.eol ? React.createElement('span', {}, data.eol === 'crlf' ? 'CRLF' : data.eol === 'mixed' ? tr('file.mixedEol') : 'LF') : null,
-          React.createElement('span', { style: { marginLeft: 'auto', color: copyNote ? T.ok : T.muted } }, copyNote || (localPreview ? tr('file.localCopySource') : loading && data ? tr('workbench.refreshing') : edit ? tr('file.editing') : tr('file.readonly')))),
+          React.createElement('span', { style: { marginLeft: 'auto', color: copyNote ? T.ok : T.muted } }, copyNote || (localPreview ? tr('file.localCopySource') : loading && data ? tr('workbench.refreshing') : edit ? tr('file.editing') : tr('file.readonly'))),
+          dlLocal ? React.createElement('span', { style: { display: 'flex', gap: 6, alignItems: 'center' } },
+            React.createElement('button', { type: 'button', className: 'dsh-rw-btn', onClick: () => revealLocal(dlLocal), title: dlLocal }, tr('explorer.showInFolder')),
+            React.createElement('button', { type: 'button', className: 'dsh-rw-btn', onClick: () => setDlLocal(''), 'aria-label': tr('explorer.dismissNote') }, '✕')) : null),
       )
     }
 
@@ -6213,37 +6791,35 @@ window.__ModuleLoader__.load({
         disposers.forEach((d) => { try { d() } catch {} })
         return
       }
-      let autoOpenedFor = new Set()
-      let disposeAuto = null
+      const autoOpenedFor = new Set()
+      let disposed = false
       const tryAutoOpen = () => {
-        if (typeof bs.subscribeState !== 'function') return
-        const snap = bs.getSnapshot && bs.getSnapshot()
-        if (!snap || !snap.sessionId) return
-        if (autoOpenedFor.has(snap.sessionId)) return
-        const sessionId = snap.sessionId
-        // Native and better-sidebar await the SAME effective preference. Only
-        // after it resolves may we resolve the remote path and call openTab.
-        void explorerAutoOpenPreference().then((enabled) => {
-          if (!enabled || autoOpenedFor.has(sessionId)) return
-          // Issue #13: only auto-open for a genuinely remote session. A plain
-          // local session must never borrow the active machine's workspace.
-          return resolveSessionRemote(sessionId).then((remotePath) => {
-            if (!remotePath || autoOpenedFor.has(sessionId)) return
-            autoOpenedFor.add(sessionId)
-            try {
-              bs.openTab({ type: SIDEBAR_EXPLORER_ID, title: tr('explorer.tabTitle'), path: remotePath })
-            } catch (e2) {
-              console.warn('[dsh-remote] better-sidebar auto-open skipped:', e2)
-            }
-          })
+        if (disposed) return
+        const sessionId = bs.getSnapshot?.()?.sessionId
+        if (!sessionId || autoOpenedFor.has(sessionId)) return
+        const canAutoOpen = () => !disposed && !autoOpenedFor.has(sessionId) && bs.getSnapshot?.()?.sessionId === sessionId
+        // Native and better-sidebar await the same effective preference.
+        void explorerAutoOpenPreference().then(async (enabled) => {
+          if (!enabled || !canAutoOpen()) return
+          // Issue #13: only auto-open for a genuinely remote session.
+          const remotePath = await resolveSessionRemote(sessionId)
+          // Only surface the tab while its session is still active. Older
+          // better-sidebar builds may ignore the explicit session scope.
+          if (!remotePath || !canAutoOpen() || bs.isTabEnabled?.(SIDEBAR_EXPLORER_ID) === false) return
+          bs.openTab({ type: SIDEBAR_EXPLORER_ID, title: tr('explorer.tabTitle'), path: remotePath }, { sessionId })
+          autoOpenedFor.add(sessionId)
+        }).catch((e) => {
+          console.warn('[dsh-remote] better-sidebar auto-open skipped:', e)
         })
       }
-      tryAutoOpen()
       if (typeof bs.subscribeState === 'function') {
-        disposeAuto = bs.subscribeState(tryAutoOpen)
-        disposers.push(disposeAuto)
+        tryAutoOpen()
+        disposers.push(bs.subscribeState(tryAutoOpen))
       }
-      return () => disposers.forEach((d) => { try { d() } catch {} })
+      return () => {
+        disposed = true
+        disposers.forEach((d) => { try { d() } catch {} })
+      }
     }
 
     // Official Desktop's right-sidebar extension contract. Reuse the SSH
@@ -6472,9 +7048,11 @@ window.__ModuleLoader__.load({
       } catch { return '' }
     }
     // The shipped workspace-files command opens kind "files". Route that
-    // intent before navigation, using the captured session's binding. Proven
-    // local projects now share this explorer; unknown roots and other kinds
-    // retain the host's original routing.
+    // intent before navigation, using the captured session's binding. Only
+    // sessions bound to a mirror can use this explorer: a plain local project
+    // keeps the host's own explorer, which offers reveal/open-with, upload,
+    // create and archive actions this one does not implement. Unknown roots
+    // and other kinds retain the host's original routing.
     function routeWorkspaceFiles(sidebar) {
       const originals = new Map(), pending = new Map()
       let disposed = false
@@ -6494,7 +7072,7 @@ window.__ModuleLoader__.load({
             if (sessionIndex == null && sidebar.mounted?.getSnapshot?.() !== sessionId) return
             const remote = mirrorForCwd(sessionCwdFor(sessionId), MIRRORS.list)
             const next = args.slice()
-            next[kindIndex] = remote || localWorkspaceSession(sessionId) ? NATIVE_EXPLORER : kind
+            next[kindIndex] = remote ? NATIVE_EXPLORER : kind
             return Reflect.apply(original, owner, next)
           }
           if (MIRRORS.loaded) return open()
@@ -6674,6 +7252,56 @@ window.__ModuleLoader__.load({
     // Native read-only Git workbench. Its requests and file navigation always
     // carry the tab's session identity, including after a late response.
     const gitViewMemory = new Map()
+
+    /** Compute lane positions from git parents. Layout is intentionally
+     *  data-only, so the remote-git UI tests can assert topology without a
+     *  browser screenshot. */
+    function commitGraphLayout(entries) {
+      // active is commit-hash → lane. A lane is reused when the current
+      // commit descends from it; additional merge parents may open new lanes.
+      const nodes = new Map(), active = new Map(), edges = []
+      let nextLane = 0
+      for (const [index, entry] of (entries || []).entries()) {
+        const parents = Array.isArray(entry.parents) ? entry.parents : []
+        let lane
+        for (const parent of parents) {
+          if (active.has(parent)) { lane = active.get(parent); break }
+        }
+        if (lane === undefined) lane = nextLane++
+        active.set(entry.hashFull, lane)
+        const node = { ...entry, lane, x: 14 + lane * 20, y: 14 + index * 30 }
+        nodes.set(entry.hashFull, node)
+        for (const parent of parents) {
+          if (!active.has(parent)) active.set(parent, nextLane++)
+          edges.push({ from: entry.hashFull, to: parent, lane: active.get(parent) })
+        }
+      }
+      const positioned = edges.map((edge) => {
+        const from = nodes.get(edge.from), to = nodes.get(edge.to)
+        if (!from || !to) return null
+        return {
+          ...edge,
+          d: `M${from.x},${from.y} C${from.x},${from.y + 10} ${to.x},${to.y - 10} ${to.x},${to.y}`,
+        }
+      }).filter(Boolean)
+      return { nodes: [...nodes.values()], edges: positioned, lanes: Math.max(1, nextLane) }
+    }
+
+    function CommitGraph({ graph, tr }) {
+      const entries = graph?.entries || []
+      const layout = commitGraphLayout(entries)
+      const palette = ['#4cc9f0', '#80ed99', '#ffd166', '#ef476f', '#c77dff', '#f8961e']
+      const width = Math.max(260, layout.lanes * 20 + 170)
+      const height = Math.max(50, entries.length * 30 + 12)
+      return React.createElement('div', { className: 'dsh-rw-commit-graph', role: 'region', 'aria-label': tr('changes.graph') },
+        React.createElement('svg', { width: '100%', viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': tr('changes.graph') },
+          layout.edges.map((edge, index) => React.createElement('path', { key: 'e' + index, d: edge.d, fill: 'none', stroke: palette[edge.lane % palette.length], strokeWidth: 1.5, 'data-rw-commit-edge': edge.from + '>' + edge.to })),
+          layout.nodes.map((node) => React.createElement('g', { key: node.hashFull, 'data-rw-commit': node.hashFull, 'data-rw-commit-lane': node.lane },
+            React.createElement('circle', { cx: node.x, cy: node.y, r: 4, fill: palette[node.lane % palette.length] }),
+            React.createElement('text', { x: node.x + 9, y: node.y + 4, fontSize: 10, fill: 'currentColor' }, node.hash),
+            node.refs?.length ? React.createElement('text', { x: node.x + 54, y: node.y + 4, fontSize: 9, fill: '#80ed99' }, node.refs[0]) : null,
+            React.createElement('text', { x: node.x + 80, y: node.y + 4, fontSize: 10, fill: 'currentColor' }, node.subject)))))
+    }
     const gitFilesForMode = (files, staged) => (files || []).filter(file => staged
       ? file.indexStatus !== ' ' && file.indexStatus !== '?' && file.indexStatus !== '!'
       : file.untracked || file.worktreeStatus !== ' ' && file.worktreeStatus !== '!')
@@ -6693,6 +7321,10 @@ window.__ModuleLoader__.load({
       const [git, setGit] = React.useState({ key, data: null, error: '', busy: false, revision: 0 })
       const [selected, setSelected] = React.useState(initial?.selected || '')
       const [staged, setStaged] = React.useState(initial?.staged || false)
+      const [checkout, setCheckout] = React.useState(initial?.checkout || '')
+      const [checkouts, setCheckouts] = React.useState(null)
+      const [showGraph, setShowGraph] = React.useState(initial?.showGraph || false)
+      const [graph, setGraph] = React.useState(null)
       const [filter, setFilter] = React.useState('')
       const [diff, setDiff] = React.useState(null)
       const identity = React.useRef(key)
@@ -6711,9 +7343,9 @@ window.__ModuleLoader__.load({
         return () => { alive.current = false; statusRequest.current.controller?.abort(); diffRequest.current.controller?.abort() }
       }, [])
       React.useEffect(() => {
-        gitViewMemory.set(key, { selected, staged })
+        gitViewMemory.set(key, { selected, staged, checkout, showGraph })
         while (gitViewMemory.size > 64) gitViewMemory.delete(gitViewMemory.keys().next().value)
-      }, [key, selected, staged])
+      }, [key, selected, staged, checkout, showGraph])
       const refresh = React.useCallback(async () => {
         if (!key || statusRequest.current.pending) return
         const request = statusRequest.current
@@ -6723,13 +7355,20 @@ window.__ModuleLoader__.load({
         const current = () => alive.current && identity.current === key && request.sequence === ticket && !controller.signal.aborted
         setGit(old => ({ key, data: old.key === key ? old.data : null, error: '', busy: true, revision: old.revision }))
         try {
-          const result = await api('GET', withSessionQuery('/dsh-remote/git?action=status', key), undefined, controller.signal)
+          const result = await api('GET', withSessionQuery('/dsh-remote/git?action=status' + (checkout ? '&repoPath=' + encodeURIComponent(checkout) : ''), key), undefined, controller.signal)
           if (!current()) return
           if (!result?.ok) throw new Error(result?.error || tr('changes.failed'))
           setGit(old => ({ key, data: result, error: '', busy: false, revision: old.revision + 1 }))
         } catch (error) {
           if (current()) setGit(old => ({ ...old, key, busy: false, error: String(error?.message || error) }))
         } finally { if (request.sequence === ticket) request.pending = false }
+      }, [key, checkout])
+      const loadCheckouts = React.useCallback(async () => {
+        const result = await api('GET', withSessionQuery('/dsh-remote/git?action=checkouts', key))
+        if (!result?.ok) throw new Error(result?.error || tr('changes.failed'))
+        const entries = Array.isArray(result.entries) ? result.entries : []
+        setCheckouts(entries)
+        setCheckout(current => entries.some((entry) => entry.path === current) ? current : (entries[0]?.path || ''))
       }, [key])
       React.useEffect(() => {
         // In a normal host the keyed wrapper remounts on session changes. Keep
@@ -6737,9 +7376,21 @@ window.__ModuleLoader__.load({
         statusRequest.current.controller?.abort(); statusRequest.current.pending = false
         const saved = gitViewMemory.get(key)
         setSelected(saved?.selected || ''); setStaged(saved?.staged || false); setFilter(''); setDiff(null)
+        setCheckout(saved?.checkout || ''); setShowGraph(saved?.showGraph || false); setGraph(null)
+        void loadCheckouts()
         void refresh()
         return () => { statusRequest.current.sequence++; statusRequest.current.controller?.abort(); statusRequest.current.pending = false }
       }, [key])
+      React.useEffect(() => { void refresh() }, [checkout])
+      const loadGraph = React.useCallback(async () => {
+        const result = await api('GET', withSessionQuery('/dsh-remote/git?action=graph&count=50' + (checkout ? '&repoPath=' + encodeURIComponent(checkout) : ''), key))
+        if (!result?.ok) throw new Error(result?.error || tr('changes.failed'))
+        setGraph(result)
+      }, [key, checkout])
+      React.useEffect(() => {
+        if (!showGraph) { setGraph(null); return }
+        void loadGraph().catch((error) => setGit(old => ({ ...old, error: String(error?.message || error) })))
+      }, [showGraph, checkout])
       React.useEffect(() => {
         if (props.visible === false) return
         const timer = setInterval(() => { void refresh() }, 15000)
@@ -6783,15 +7434,27 @@ window.__ModuleLoader__.load({
       const patch = currentDiff?.data?.patch || ''
       const patchLines = patch.split('\n')
       if (patchLines[patchLines.length - 1] === '') patchLines.pop()
-      let nextLine = null
+      let nextLine = 0, oldRemaining = 0, newRemaining = 0
       const rows = patchLines.slice(0, 1800).map((text, index) => {
-        const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text)
+        const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(text)
         let line = null, kind = 'meta'
-        if (hunk) { nextLine = Number(hunk[1]); kind = 'hunk' }
-        else if (nextLine !== null && !/^--- |^\+\+\+ /.test(text)) {
-          if (text[0] === '+') { line = nextLine++; kind = 'added' }
-          else if (text[0] === ' ') { line = nextLine++; kind = 'context' }
-          else if (text[0] === '-') kind = 'removed'
+        if (hunk) {
+          oldRemaining = Number(hunk[1] ?? 1)
+          nextLine = Number(hunk[2])
+          newRemaining = Number(hunk[3] ?? 1)
+          kind = 'hunk'
+        } else if (text[0] === '+' && newRemaining > 0) {
+          newRemaining--
+          line = nextLine++
+          kind = 'added'
+        } else if (text[0] === ' ' && oldRemaining > 0 && newRemaining > 0) {
+          oldRemaining--
+          newRemaining--
+          line = nextLine++
+          kind = 'context'
+        } else if (text[0] === '-' && oldRemaining > 0) {
+          oldRemaining--
+          kind = 'removed'
         }
         const canOpen = !!line && line > 0 && !chosen?.deleted && typeof props.openFile === 'function'
         return React.createElement('div', { key: index, className: 'dsh-rw-git-diff-line', 'data-rw-diff-kind': kind },
@@ -6811,7 +7474,12 @@ window.__ModuleLoader__.load({
           data?.available ? React.createElement('div', { className: 'dsh-rw-git-mode' },
             [false,true].map(value => React.createElement('button', { key: String(value), type: 'button', className: 'dsh-rw-btn', style: { ...buttonS, padding: '5px 10px', fontSize: 12, borderRadius: 6 }, 'aria-pressed': staged === value, onClick: () => switchMode(value) },
               tr(value ? 'changes.staged' : 'changes.working'), ' · ', value ? stagedCount : workingCount))) : null,
+          data?.available && checkouts?.length ? React.createElement('select', { 'data-rw-checkout': true, 'aria-label': tr('changes.checkout'), value: checkout, onChange: (event) => setCheckout(event.target.value), style: { ...inputS, width: 'auto', maxWidth: 360, fontSize: 12 },
+          }, checkouts.map((entry) => React.createElement('option', { key: entry.path, value: entry.path }, entry.label))) : null,
+          data?.available ? React.createElement('button', { type: 'button', className: 'dsh-rw-btn', 'aria-pressed': showGraph, onClick: () => setShowGraph((value) => !value) }, tr('changes.graph')) : null,
           data?.available && data.files?.length ? React.createElement('input', { ref: inputRef, type: 'search', className: 'dsh-rw-input', style: { ...inputS, width: '100%', fontSize: 12, boxSizing: 'border-box' }, 'aria-label': tr('changes.filter'), placeholder: tr('changes.filter'), value: filter, onChange: e => setFilter(e.target.value), onKeyDown: e => { if (e.key === 'Escape' && !e.isComposing) { e.stopPropagation(); setFilter('') } } }) : null),
+        showGraph ? React.createElement('div', { className: 'dsh-rw-commit-graph-wrap' },
+          graph ? CommitGraph({ graph, tr }) : React.createElement('div', { role: 'status', className: 'dsh-rw-git-message' }, tr('changes.loading'))) : null,
         git.busy ? React.createElement('div', { role: 'status', className: 'dsh-rw-git-message' }, data ? tr('changes.refreshing') : tr('changes.loading')) : null,
         git.error ? React.createElement('div', { role: 'alert', className: 'dsh-rw-git-message', style: { color: T.danger } }, git.error,
           React.createElement('button', { type: 'button', className: 'dsh-rw-btn', onClick: refresh, disabled: git.busy }, tr('project.retry')),
@@ -6907,8 +7575,7 @@ window.__ModuleLoader__.load({
             React.createElement('span', { style: { color: T.ok } }, '+' + (change.additions || 0)), ' ', React.createElement('span', { style: { color: T.danger } }, '−' + (change.deletions || 0))) : null),
         change.diffs.length ? NativeDiffBlock
           ? React.createElement(NativeDiffBlock, { diffs: change.diffs, labels, maxLines: 12 })
-          : React.createElement('div', {}, change.diffs.map((diff, index) => React.createElement('details', { key: index, open: index === 0, className: 'dsh-rw-change-hunk' },
-              React.createElement('summary', {}, tr('change.hunk', { n: index + 1 })),
+          : React.createElement('div', {}, change.diffs.map((diff, index) => React.createElement(RwDetails, { key: index, defaultOpen: index === 0, className: 'dsh-rw-change-hunk', title: tr('change.hunk', { n: index + 1 }) },
               React.createElement('div', { style: { color: T.muted, padding: '3px 10px', fontSize: 11 } }, tr('agent.before')),
               React.createElement('pre', { className: 'dsh-rw-agent-output', style: { color: T.danger, background: 'rgba(239,68,68,.06)' } }, diff.oldText ?? ''),
               React.createElement('div', { style: { color: T.muted, padding: '3px 10px', fontSize: 11 } }, tr('agent.after')),
@@ -6951,7 +7618,7 @@ window.__ModuleLoader__.load({
       }
       return React.createElement('section', { className: 'dsh-rw-agent-card', 'data-rw-agent-status': view.status, 'data-rw-agent-tool': props.toolName, style: { borderColor: attention ? T.danger : T.border, color: T.label } },
         React.createElement('button', { type: 'button', className: 'dsh-rw-agent-header', 'aria-expanded': !!open, 'aria-controls': bodyId, onClick: () => { setTouched(true); setOpen(!open) }, title: summary },
-          React.createElement(WorkbenchIcon, { name: open ? 'down' : 'right', size: 12 }),
+          React.createElement(Chevron, { dir: open ? 'down' : 'right', size: 12 }),
           React.createElement(WorkbenchIcon, { name: props.toolName === 'rw_exec' ? 'terminal' : props.toolName === 'rw_search' ? 'search' : 'file' }),
           React.createElement('strong', { style: { flexShrink: 0, fontWeight: 500 } }, title),
           React.createElement('span', { className: 'dsh-rw-agent-summary', style: { color: T.muted } }, summary),
@@ -6996,6 +7663,28 @@ window.__ModuleLoader__.load({
       } catch { return { enabled: false, left: 240, right: 400 } }
     }
     let remoteIdeState = remoteIdeRead()
+    // Issue #279: whether the IDE-mode BUTTON is offered at all. A separate
+    // preference from `remoteIdeState.enabled` (the layout choice) — hiding
+    // the button must not tear down an IDE session the user is already in.
+    const IDE_TOGGLE_KEY = 'dsh-remote.ide-toggle-visible'
+    const ideToggleWatchers = new Set()
+    let ideToggleVisible = (() => {
+      try { return window.localStorage.getItem(IDE_TOGGLE_KEY) !== '0' } catch { return true }
+    })()
+    function ideToggleSetVisible(visible) {
+      ideToggleVisible = !!visible
+      try { window.localStorage.setItem(IDE_TOGGLE_KEY, ideToggleVisible ? '1' : '0') } catch { /* session-only */ }
+      for (const fn of ideToggleWatchers) fn()
+    }
+    function useIdeToggleVisible() {
+      const [visible, setVisible] = React.useState(ideToggleVisible)
+      React.useEffect(() => {
+        const update = () => setVisible(ideToggleVisible)
+        ideToggleWatchers.add(update); update()
+        return () => ideToggleWatchers.delete(update)
+      }, [])
+      return visible
+    }
     function remoteIdeSet(change) {
       remoteIdeState = { ...remoteIdeState, ...change }
       try { window.localStorage.setItem(REMOTE_IDE_KEY, JSON.stringify(remoteIdeState)) } catch { /* private browsing */ }
@@ -7020,6 +7709,10 @@ window.__ModuleLoader__.load({
     function RemoteIdeToggle(props) {
       const mirror = useSessionMirror(props.sessionId, props.useSessions)
       const state = useRemoteIdeState()
+      const toggleVisible = useIdeToggleVisible()
+      // Issue #279: hiding the button is a preference, not a state change —
+      // the IDE session itself stays usable for users who have it on.
+      if (!toggleVisible) return null
       if (!mirror && !localWorkspaceSession(props.sessionId)) return null
       const supported = !!remoteIdeController?.mounted?.getSnapshot && typeof remoteIdeController.openResourceIn === 'function'
       return React.createElement('button', {
@@ -7032,8 +7725,8 @@ window.__ModuleLoader__.load({
         React.createElement('path', { d: 'M6 3v14M13 3v14' })), tr('ide.enter'))
     }
     const REMOTE_IDE_CSS = `
-[data-rw-ide-shell]{position:fixed;inset:var(--dsh-windows-titlebar-height,0px) 0 0;z-index:24;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-primary,#222);display:flex;flex-direction:column;min-width:0;min-height:0;font-size:12px}
-[data-rw-ide-header]{height:38px;min-height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#ddd);background:var(--dsw-specific-sidebar-fill,var(--dsw-alias-bg-base,#fff))}
+[data-rw-ide-shell]{position:fixed;inset:var(--dsh-windows-titlebar-height,0px) 0 0;z-index:24;background:linear-gradient(var(--dsw-alias-bg-base,#fff),var(--dsw-alias-bg-base,#fff)),var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#222);display:flex;flex-direction:column;min-width:0;min-height:0;font-size:12px}
+[data-rw-ide-header]{height:38px;min-height:38px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--dsw-alias-border-l2,#ddd);background:linear-gradient(var(--dsw-specific-sidebar-fill,var(--dsw-alias-bg-base,#fff)),var(--dsw-specific-sidebar-fill,var(--dsw-alias-bg-base,#fff))),var(--dsw-alias-bg-layer-1,#fff)}
 [data-rw-ide-title]{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 [data-rw-ide-body]{flex:1;min-height:0;min-width:0;display:grid}
 [data-rw-ide-tree]{min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-right:1px solid var(--dsw-alias-border-l2,#ddd)}
@@ -7042,9 +7735,9 @@ window.__ModuleLoader__.load({
 [data-rw-ide-tree] [data-rw-explorer-title]{flex-basis:100%!important}
 [data-rw-ide-seat]{min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 [data-rw-ide-placeholder]{max-width:320px;padding:24px;line-height:1.7;text-align:center;color:var(--dsw-alias-label-tertiary,#777)}
-[data-rw-ide-divider]{width:6px;cursor:col-resize;touch-action:none;position:relative;outline:none;z-index:1;background:var(--dsw-alias-bg-base,#fff)}
+[data-rw-ide-divider]{width:6px;cursor:col-resize;touch-action:none;position:relative;outline:none;z-index:1;background:linear-gradient(var(--dsw-alias-bg-base,#fff),var(--dsw-alias-bg-base,#fff)),var(--dsw-alias-bg-layer-1,#fff)}
 [data-rw-ide-divider]:hover,[data-rw-ide-divider]:focus-visible{background:var(--dsw-static-blue-500,#3b82f6)}
-[data-rw-ide-editor],[data-rw-ide-chat]{position:fixed!important;top:var(--rw-ide-y)!important;left:var(--rw-ide-x)!important;right:auto!important;bottom:auto!important;width:var(--rw-ide-w)!important;height:var(--rw-ide-h)!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:36!important;box-sizing:border-box!important;background:var(--dsw-alias-bg-base,#fff);border-radius:0!important;overflow:hidden!important;transition:none!important}
+[data-rw-ide-editor],[data-rw-ide-chat]{position:fixed!important;top:var(--rw-ide-y)!important;left:var(--rw-ide-x)!important;right:auto!important;bottom:auto!important;width:var(--rw-ide-w)!important;height:var(--rw-ide-h)!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:36!important;box-sizing:border-box!important;background:linear-gradient(var(--dsw-alias-bg-base,#fff),var(--dsw-alias-bg-base,#fff)),var(--dsw-alias-bg-layer-1,#fff);border-radius:0!important;overflow:hidden!important;transition:none!important}
 [data-rw-ide-editor]{--dsh-sidebar-width:var(--rw-ide-w)!important;border-right:1px solid var(--dsw-alias-border-l2,#ddd)}
 [data-rw-ide-editor] [data-sidebar-right-mode],[data-rw-ide-editor] [data-sidebar-right-toggle]{display:none!important}
 [data-rw-ide-chat]{--dsh-chat-user-width:calc(var(--rw-ide-w) - 48px)!important;--dsh-conversation-column-width:var(--rw-ide-w)!important;border-left:1px solid var(--dsw-alias-border-l2,#ddd)}
@@ -7340,9 +8033,9 @@ html[data-platform='darwin'][data-fullscreen] [data-rw-ide-header]{height:38px;m
         return () => { nativeSettingsIcon = false; if (typeof dispose === 'function') dispose() }
       })
       ctx.effect(legacySettingsIcon, 'dsh-remote.legacy-settings-icon')
-      for (const slot of ['conversation.hero.workspace.directoryFlow', 'sidebar.workspaces.directoryFlow']) {
+      for (const slot of ['conversation.hero.workspace.directoryFlow', 'sidebar.workspaces.directoryFlow', 'workspace.picker.directoryFlow']) {
         slots.inject(slot, () =>
-          slots.register({ name: slot, id: 'dsh-remote', priority: -100 }, DirPicker),
+          slots.register({ name: slot, id: 'dsh-remote', priority: -1000 }, DirPicker),
         )
       }
       ctx.inject(['betterSidebar'], (inner) => {

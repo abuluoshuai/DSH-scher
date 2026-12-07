@@ -23,7 +23,7 @@ import { createGitRoutes } from './remote-git.js'
 import { createLocalWorkspacePool } from './local-workspace.js'
 import { LOCAL_MUTATION_TOOLS, remoteLocalMutationDecision } from './local-mutation.js'
 import { fileChange, changeOutput, presentFileChange } from './file-changes.js'
-import { captureRemoteFile, atomicRemoteWrite } from './remote-write.js'
+import { captureRemoteFile, atomicRemoteWrite, missingRemoteFile } from './remote-write.js'
 import z from '@deepseek-ai/schemastery'
 import { createAutoUpdater } from './auto-update.js'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -37,7 +37,7 @@ import iconv from 'iconv-lite'
 
 import {
   shq, normalizeRemotePath, joinRemotePath, joinRemoteRel, resolveRemoteWorkspacePath, remoteDirname, mkdirRemoteDirs,
-  toShellPath, toDisplayPath, remotePathBase, remoteWorkspaceTitle, truncate, shortHash,
+  toShellPath, toDisplayPath, remoteWorkspaceTitle, truncate, shortHash,
 } from './paths.js'
 import { createHostKeyGuard, isHostKeyKnown as _isHostKeyKnown } from './hostkey.js'
 import { compileIgnore, ignorePatternsFor, DEFAULT_IGNORE } from './ignore.js'
@@ -50,15 +50,24 @@ import { createSyncActivity } from './sync-status.js'
 import { createInstructionIndex, formatInstructionIndex } from './instructions.js'
 import { resolveExecTimeout, formatExecResult, startExecJob, execWithOptionalPromotion } from './exec-job.js'
 import { createInjectionTracker, refreshTouched, buildInstructionMessage, pickUserMessageFactory, loadBundledUserMessageFactory } from './instructions-dynamic.js'
+import {
+  MEMORY_SCOPES, createMemoryStore, buildMemoryRecallMessage, buildMemoryDigestSuggestionMessage,
+  memoryMachineId, normalizeGitRemoteUrl, declaredProjectSlug, scanSecrets,
+} from './memory-store.js'
+import { createGitSyncer, peerPush, peerPull, renderMemoryExport } from './memory-sync.js'
 import { REMOTE_SANDBOX_MODES, checkRemoteSandbox, remoteSandboxDenial } from './remote-sandbox.js'
+import {
+  mirrorConstrainLocalTarget, mirrorDownloadTarget, assertDownloadHasNoSymlinks,
+  mirrorDirectory, mirrorDirectoriesUnder, readMirrorMeta, sameMirrorMachine,
+} from './mirror-paths.js'
 import { createTerminalManager } from './terminal.js'
 import { createTerminalRoutes } from './routes-term.js'
 import { searchRemote } from './search.js'
 import { installTerminalShell } from './remote-shell.js'
-import { resolveMirror, poolKey, lookupSessionCwd, encodeSegmentSafe, readSessionHeaderCwd, requestSessionHint } from './binding.js'
+import { resolveMirror, poolKey, lookupSessionCwd, requestSessionHint } from './binding.js'
 import { TaskManager } from './tasks.js'
 import { ForwardManager } from './forwards.js'
-import { formatAuditLine, readAuditLines } from './audit.js'
+import { appendAuditLine, formatAuditLine, readAuditTail, rotateIfNeeded } from './audit.js'
 import { openLocalFolder } from './open-folder.js'
 
 import { selfDir, diskVersion, LOADED_VERSION, gtVersion, fetchLatestVersion, applyUpdate, persistUpdateMode, readUpdateMode, reloadSelf, scheduleSelfReload, lastSelfReload, isInstalledCopy, writeFileAtomic } from './update.js'
@@ -66,6 +75,7 @@ import { startHeartbeat, pseudonym, heartbeatUrl, hasPersistedId, installIdPath,
 import { loadMachines as _loadMachines, saveMachines as _saveMachines, sanitizeMachine as _sanitizeMachine, applyMachine as _applyMachine, machineId as _machineId, normalizeMachineGroup, filterMachinesByGroup, resolveProbeCredentials } from './registry.js'
 import { registerHttpTransports } from './http-transport.js'
 import { createHostApi } from './host-api.js'
+import { isWorkspaceSessionCwd } from './workspace-cleanup.js'
 import { SshPool, ActivePool, createPool } from './pool.js'
 import { isSystemOpenSshBackend, sshBinaryAvailable, resolveSshBinary } from './openssh.js'
 import { createAuditRoutes } from './routes-audit.js'
@@ -78,7 +88,8 @@ import { createWebAttachRoutes } from './routes-web-attach.js'
 import { createWorkspaceRoutes } from './routes-workspace.js'
 import { listDirStructured, removeRemoteTree } from './remote-fs.js'
 import { registerRemoteSkills } from './remote-skills.js'
-import { describeConnect } from './connect-summary.js'
+import { installWorkspaceFilesRemote } from './workspace-files-remote.js'
+import { connectFailureText, describeConnect } from './connect-summary.js'
 
 export const name = 'dsh-remote'
 
@@ -147,6 +158,17 @@ export function pickWorkspaceNextStep(localSession) {
   return localSession
     ? 'NOTE: this session is LOCAL — rw_sync and the other remote tools refuse to run here. Open a session whose workspace IS the local mirror path above, then run rw_sync there to download the remote files.'
     : 'Run rw_sync to download its files into the local mirror.'
+}
+
+/** Issue #205: the closing note when the picking session is ALREADY bound to a
+ *  different workspace. rw_pick_workspace does not rebind the current session
+ *  — a model that assumes "paths now resolve against the new pick" silently
+ *  operates on the old workspace — so the success text must say so explicitly.
+ *  The parallel-worktree flow (pick each worktree once, one session per
+ *  mirror) is the documented answer. */
+export function pickWorkspaceRebindNote(currentWs, pickedWs, display) {
+  if (!currentWs || currentWs === pickedWs) return null
+  return `NOTE: this session is still bound to ${display(currentWs)} — relative paths, rw_exec's working directory and rw_sync keep resolving against IT. To work inside the newly picked workspace, open a session whose workspace is the local mirror path above (for parallel git worktrees: pick each worktree once, one session per mirror), or pass absolute paths / an explicit cd in commands.`
 }
 
 // Web and Desktop share the SSH tools; each optional UI transport is attached
@@ -314,6 +336,18 @@ export const Config = z.object({
    *  transparently falls back to a local shell. `false` keeps "remote ssh"
    *  menu-only. */
   remoteTerminalDefault: z.boolean().default(true),
+  /** Serve the core `workspaceFiles` Remote (file previews, byte windows,
+   *  workspace listings) from the session's REMOTE origin instead of the
+   *  local mirror (issue #194). `false` restores the core's mirror behavior. */
+  workspaceFilesRemote: z.boolean().default(true),
+  /** Also discover user-level skills under the SSH login user's HOME
+   *  (issue #349). Relative entries are resolved against that HOME only;
+   *  absolute paths are explicit opt-in. `[]` disables HOME-level discovery. */
+  remoteUserSkillDirs: z.array(z.string()).default(['.dsh/skills', '.agents/skills']),
+  /** Windows remotes: keep one PowerShell runspace alive across rw_exec calls
+   *  (issue #352), preserving cwd/env/modules instead of re-wrapping every
+   *  command in a fresh Git Bash process. Opt-in; false uses the existing path. */
+  persistentPowerShell: z.boolean().default(false),
   /** TUI integration layer (docs/tui.md): register the `/dsh-remote` scene,
    *  the workspace provider and the `/dsh-remote` slash command when a
    *  dsh-tui profile is present. `false` disables the whole layer — on a Web or
@@ -330,6 +364,23 @@ export const Config = z.object({
    *  `DSH_TUI_LANG=en`), `zh` / `en` pins it. The TUI's own screens keep their
    *  own language; this only affects `/dsh-remote` and its toasts. */
   tuiLang: z.string().default(''),
+  /** Cross-session / cross-workspace / cross-machine memory hub
+   *  (docs/design/memory-sharing.md). `hubDir` '' = `$DSH_HOME/remote-memory`;
+   *  `gitRemote` opt-in git sync of the hub for multiple local hosts;
+   *  `syncMachineScope` machine-pool entries stay local by default (they carry
+   *  host topology); `digestSuggestAfter` rw_exec count that triggers ONE
+   * "consider rw_memory_write" nudge per remote session (0 = off). */
+  memory: z.object({
+    enabled: z.boolean().default(true),
+    hubDir: z.string().default(''),
+    gitRemote: z.string().default(''),
+    autoSync: z.boolean().default(true),
+    autoRecall: z.boolean().default(true),
+    recallLimit: z.number().step(1).min(1).max(20).default(5),
+    syncMachineScope: z.boolean().default(false),
+    denyPatterns: z.array(z.string()).default([]),
+    digestSuggestAfter: z.number().step(1).min(0).max(100).default(12),
+  }),
 })
 
 // ── shell / path helpers (pure implementations in lib/paths.js) ───────────
@@ -345,12 +396,6 @@ function dshBase() {
 /** Root holding every remote host's mirrors + the machine registry. */
 function remoteWorkspacesRoot() {
   return path.join(dshBase(), 'remote-workspaces')
-}
-
-/** Local mirrors of one remote host. */
-function mirrorRootFor(host, user, port) {
-  const tag = [host, user, port].filter(Boolean).join('-').replace(/[^a-zA-Z0-9._-]/g, '_')
-  return path.join(remoteWorkspacesRoot(), tag)
 }
 
 /** Generated terminal launchers. Deliberately NOT under `remote-workspaces`: a
@@ -377,34 +422,12 @@ function remoteShellSpec() {
   }
 }
 
-/** Local mirror dir for a specific remote path (idempotent → returns same dir). */
-function mirrorDirFor(remotePath, host, user, port) {
-  const base = remotePathBase(remotePath)
-  const root = mirrorRootFor(host, user, port)
-  const plain = path.join(root, base)
-  const norm = normalizeRemotePath(remotePath)
-  // A pre-existing mirror for this exact remote origin → reuse it (idempotent).
-  try {
-    const meta = JSON.parse(readFileSync(path.join(plain, '.dsh-remote-meta.json'), 'utf8'))
-    if (meta.remotePath === norm) return plain
-  } catch {
-    /* no mirror yet → fall through */
-  }
-  if (!existsSync(plain)) return plain
-  return path.join(root, base + '-' + shortHash(norm))
+function mirrorDirFor(remotePath, host, user, port, alias = '') {
+  return mirrorDirectory(remoteWorkspacesRoot(), remotePath, host, user, port, { alias })
 }
 
-/** Create the local mirror dir + a meta file describing its remote origin.
- *  `extra.alias` records the ~/.ssh/config alias a machine was saved as (issue
- *  #38), so the mirror keeps resolving to its machine even if the alias's
- *  HostName/user/port change in that file afterwards. */
-function ensureMirror(remotePath, host, user, port, extra = {}) {
-  const dir = mirrorDirFor(remotePath, host, user, port)
-  mkdirSync(dir, { recursive: true })
-  const meta = { host, port, username: user, remotePath: normalizeRemotePath(remotePath), createdAt: new Date().toISOString() }
-  if (extra.alias) meta.alias = String(extra.alias)
-  writeFileSync(path.join(dir, '.dsh-remote-meta.json'), JSON.stringify(meta, null, 2))
-  return dir
+function ensureMirror(remotePath, host, user, port, { alias = '' } = {}) {
+  return mirrorDirectory(remoteWorkspacesRoot(), remotePath, host, user, port, { alias, create: true })
 }
 
 /** Recursive directory copy (EXDEV fallback for migrateLegacyData). */
@@ -787,10 +810,12 @@ export async function apply(ctx, config) {
   const persistWebAttachCommand = (machine, command) => {
     try {
       const i = machineIndex(machine.id)
-      if (i < 0) return
+      if (i < 0) return false
       machines[i] = { ...machines[i], webAttachCommand: String(command || '') }
       saveMachines(machines, store.currentId, false)
+      return true
     } catch { /* a failed persist only costs a re-deploy next time */ }
+    return false
   }
 
   /** The machine the pool is currently bound to: an ephemeral tool connection
@@ -843,6 +868,9 @@ export async function apply(ctx, config) {
     // Issue #51: the backend is part of the target identity, so a machine switch
     // between backends must be seen as a change by setTarget.
     backend: c.backend, sshBinary: c.sshBinary,
+    // Issue #206: the per-machine shell is part of the target identity too —
+    // a switch that only changes it must reset the cached platform detection.
+    shell: c.shell,
   })
 
   /** Fingerprint of the machine record last applied to the shared pool config.
@@ -940,10 +968,9 @@ export async function apply(ctx, config) {
    *  identity, and directly by the alias the mirror recorded — so a mirror keeps
    *  resolving to its machine even after a HostName/port change in ~/.ssh/config,
    *  which is the whole point of not copying those values into the registry. */
-  const identityOf = (m) => {
-    const r = withSshConfig(m)
-    return { host: r.host, port: Number(r.port) || 22, username: r.username || '' }
-  }
+  const resolvedIdentity = (m) => ({ host: m.host, port: Number(m.port) || 22, username: m.username || '' })
+  const identityOf = (m) => resolvedIdentity(withSshConfig(m))
+  const mirrorOrigin = (resolved) => ({ ...resolvedIdentity(resolved), alias: aliasOf(resolved) })
   const identityMatches = (m, { host, port, username }) => {
     if (!m) return false
     const id = identityOf(m)
@@ -1155,6 +1182,13 @@ export async function apply(ctx, config) {
    * identity belongs to the ACTIVE machine, which can be a different host than
    * the session that issued the command, so defaulting to it would
    * misattribute the operation.
+   *
+   * The log is capped (AUDIT_MAX_BYTES, 4 MiB in lib/audit.js). Once it outgrows
+   * the cap the append path renames it to audit.log.1 — replacing the previous
+   * .1 — and starts a fresh audit.log, so older entries stay inspectable in
+   * audit.log.1 next to the live file. Rotation is best-effort: it must never
+   * fail the remote command being audited.
+   *
    * @param {string} op - operation name.
    * @param {string} cmd - command text or path detail.
    * @param {number|null} code - exit code, or null when not applicable.
@@ -1166,7 +1200,9 @@ export async function apply(ctx, config) {
     const user = (target && target.username) || config.username
     const port = (target && target.port) || config.port
     try {
-      appendFileSync(auditFile(), formatAuditLine({ op, cmd, code, user, host, port }), 'utf8')
+      const file = auditFile()
+      rotateIfNeeded(file)
+      appendAuditLine(file, formatAuditLine({ op, cmd, code, user, host, port }))
     } catch {}
   }
 
@@ -1211,7 +1247,10 @@ export async function apply(ctx, config) {
     return [fmt('environment', envs), fmt('location', locs), fmt('tags', tags)].filter(Boolean).join('\n')
   }
 
-  const readAudit = (limit) => readAuditLines(readFileSync, auditFile(), limit)
+  // The panel only ever shows the last few dozen entries, so read the tail
+  // instead of slurping the file: a tens-of-MB log must not cost a full read
+  // (and its memory) just to render 30 lines.
+  const readAudit = (limit) => readAuditTail(auditFile(), limit)
 
   // ── ignore rules (defaults + user file) ───────────────────────────────────
   // NOTE: this matcher is shared by mirror sync (rw_sync/rw_push) and search.
@@ -1227,11 +1266,18 @@ export async function apply(ctx, config) {
   /** Mirror-sync matcher for the workspace rooted at `root` (ROOT_IGNORE is
    *  merged only for a filesystem-root workspace — issue #60). */
   const ignoreMatcher = (root) => compileIgnore(ignorePatternsFor(root, { fromFile: readUserIgnore() }))
-  /** Search-only matcher: same as ignoreMatcher() plus machine-local cache trees
-   *  (`~/.npm`, `~/.cache`, …) that are huge, almost never what a human is
-   *  looking for, and the main cause of the issue #44 hang. Mirror sync is
-   *  deliberately unaffected. An explicit `path` still searches anywhere. */
-  const searchIgnoreMatcher = (root) => compileIgnore(ignorePatternsFor(root, { search: true, fromFile: readUserIgnore() }))
+  /** RAW search ignore patterns for the workspace rooted at `root`: the defaults
+   *  plus machine-local cache trees (`~/.npm`, `~/.cache`, …) that are huge,
+   *  almost never what a human is looking for, and the main cause of the issue
+   *  #44 hang, plus the user's `.dsh-remote-ignore`. Mirror sync keeps its own
+   *  narrower set and is deliberately unaffected. An explicit `path` still
+   *  searches anywhere.
+   *
+   *  The POSIX search fast path receives this SAME list (as `ignorePatterns`), so
+   *  its rg/grep excludes cannot drift from the matcher the SFTP walk uses. */
+  const searchIgnorePatterns = (root) => ignorePatternsFor(root, { search: true, fromFile: readUserIgnore() })
+  /** Search-only matcher, compiled from exactly the list above. */
+  const searchIgnoreMatcher = (root) => compileIgnore(searchIgnorePatterns(root))
 
   // ── task + forward managers ───────────────────────────────────────────────
   const tasks = new TaskManager()
@@ -1441,7 +1487,8 @@ export async function apply(ctx, config) {
   // invalidate a pool used by another conversation, terminal or file editor.
   const prepareMirrorTarget = async (remotePath, selectedMachine, signal) => {
     const machine = { ...(selectedMachine || activeMachine() || config) }
-    const identity = identityOf(machine)
+    const resolved = machine.sshAlias || machine.sshConfigMatched ? machine : withSshConfig(machine)
+    const identity = resolvedIdentity(resolved)
     const base = poolForMachine({ ...identity, alias: aliasOf(machine) })
     const isolated = createPool({ ...base.config }, { knownHostsFile, opensshKnownHostsFile })
     isolated.passwordResolver = base.passwordResolver
@@ -1464,6 +1511,23 @@ export async function apply(ctx, config) {
 
   // ── remote workspace state ────────────────────────────────────────────────
   const wsPath = () => (config.workspace || '').trim()
+  // OpenSSH can dial by name with implicit user/port. A mirror records the
+  // resolved origin of the selected machine, provided its dial target is active.
+  const activeMirrorOrigin = () => {
+    const active = resolvedIdentity(config)
+    const machine = activeMachine()
+    if (machine) {
+      const dial = connectTargetFor(machine)
+      if (dial.host === active.host && dial.username === active.username && (dial.port || 22) === active.port) return mirrorOrigin(machine)
+    }
+    return active
+  }
+  const activeMirrorDir = ({ host, username, port, alias } = activeMirrorOrigin()) =>
+    wsPath() ? mirrorDirFor(wsPath(), host, username, port, alias) : ''
+  const ensureBoundMirror = (remotePath, binding) => {
+    const { host, username, port, alias } = binding.mirrorOrigin || binding
+    return ensureMirror(remotePath, host, username, port, { alias })
+  }
   /** Map a LOCAL path to the remote path its mirror represents ('' when the
    *  path is not inside any dsh-remote mirror). Shared by the resolve-mirror
    *  route, the session-aware system-prompt injection, and status().
@@ -1482,7 +1546,22 @@ export async function apply(ctx, config) {
     resolveBinding: resolveMirrorForLocal,
     poolForMachine,
     logger: typeof ctx.get === 'function' ? ctx.get('logger') : undefined,
+    remoteUserSkillDirs: config.remoteUserSkillDirs,
   })
+  // Issue #194: the core `workspaceFiles` Remote resolves every mirror-session
+  // read/stat/list against the LOCAL MIRROR (the header cwd), so previews and
+  // listings could serve silently stale content. Serve those calls from the
+  // remote origin through the same mirror binding the rw_* tools use; scopes
+  // that are not mirror sessions fall through to the core untouched. See
+  // lib/workspace-files-remote.js for the seam analysis and the `changes`
+  // trade-off. Opt-out via the config switch above.
+  const workspaceFilesRemote = config.workspaceFilesRemote === false
+    ? null
+    : installWorkspaceFilesRemote(ctx, {
+        resolveBinding: resolveMirrorForLocal,
+        poolForMachine,
+        logger: typeof ctx.get === 'function' ? ctx.get('logger') : undefined,
+      })
 
   /**
    * The whole local-mirror registry with each mirror's recorded remote origin
@@ -1584,54 +1663,38 @@ export async function apply(ctx, config) {
     }
     const nextRaw = { host: String(next.host || ''), port: Number(next.port) || 22, username: String(next.username || '') }
     const sameIdentity = (a, b) => a.host === b.host && a.port === b.port && a.username === b.username
-    if (!prevAlias && sameIdentity(prevId, nextId) && sameIdentity(prevRaw, nextRaw)) return 0
-    if (prevAlias && prevAlias === nextAlias) return 0
-    const root = remoteWorkspacesRoot()
+    if (prevAlias === nextAlias && (prevAlias || (sameIdentity(prevId, nextId) && sameIdentity(prevRaw, nextRaw)))) return 0
+    const previous = { ...prevId, alias: prevAlias }
+    const previousRaw = { ...prevRaw, alias: prevAlias }
     let rebound = 0
-    let hostDirs = []
-    try { hostDirs = readdirSync(root) } catch { return 0 }
-    for (const hostDir of hostDirs) {
-      const hostPath = path.join(root, hostDir)
-      if (!statSync(hostPath, { throwIfNoEntry: false })?.isDirectory?.()) continue
-      let entries = []
-      try { entries = readdirSync(hostPath) } catch { continue }
-      for (const entry of entries) {
-        const metaPath = path.join(hostPath, entry, '.dsh-remote-meta.json')
-        let meta = null
-        try { meta = JSON.parse(readFileSync(metaPath, 'utf8')) } catch { continue }
-        if (!meta || !meta.host) continue
-        const byAlias = prevAlias && String(meta.alias || '') === prevAlias
-        // A meta records the RESOLVED identity at pick time, but that identity
-        // can also have been written raw — match on either form of the old
-        // identity so a rebind still finds mirrors recorded before a later
-        // ssh-config resolution rewrote what "this machine" meant.
-        const metaId = { host: String(meta.host), port: Number(meta.port) || 22, username: String(meta.username || '') }
-        const byIdentity = sameIdentity(metaId, prevId) || sameIdentity(metaId, prevRaw)
-        if (!byAlias && !byIdentity) continue
-        const updated = { ...meta }
-        if (nextAlias) {
-          // Alias machine: the recorded alias is what future resolution keys
-          // on; the resolved address refreshes only when it actually resolved
-          // (an unmatched alias keeps the old literal values rather than
-          // stamping the alias NAME into the address fields).
-          updated.alias = nextAlias
-          if (nextEff.sshConfigMatched || nextEff.sshAlias) {
-            updated.host = nextId.host
-            updated.port = nextId.port
-            updated.username = nextId.username
-          }
-        } else {
-          delete updated.alias
-          updated.host = nextRaw.host
-          updated.port = nextRaw.port
-          updated.username = nextRaw.username
+    for (const dir of mirrorDirectoriesUnder(remoteWorkspacesRoot())) {
+      const meta = readMirrorMeta(dir)
+      if (typeof meta?.remotePath !== 'string' || !meta.remotePath) continue
+      // Literal mirrors may have recorded the saved or resolved endpoint.
+      if (!sameMirrorMachine(meta, previous) && !sameMirrorMachine(meta, previousRaw)) continue
+      const updated = { ...meta }
+      if (nextAlias) {
+        // Alias machine: the recorded alias is what future resolution keys
+        // on; the resolved address refreshes only when it actually resolved
+        // (an unmatched alias keeps the old literal values rather than
+        // stamping the alias NAME into the address fields).
+        updated.alias = nextAlias
+        if (nextEff.sshConfigMatched || nextEff.sshAlias) {
+          updated.host = nextId.host
+          updated.port = nextId.port
+          updated.username = nextId.username
         }
-        updated.reboundAt = new Date().toISOString()
-        try {
-          writeFileSync(metaPath, JSON.stringify(updated, null, 2))
-          rebound++
-        } catch { /* leave that mirror as-is */ }
+      } else {
+        delete updated.alias
+        updated.host = nextRaw.host
+        updated.port = nextRaw.port
+        updated.username = nextRaw.username
       }
+      updated.reboundAt = new Date().toISOString()
+      try {
+        writeFileSync(path.join(dir, '.dsh-remote-meta.json'), JSON.stringify(updated, null, 2))
+        rebound++
+      } catch { /* leave that mirror as-is */ }
     }
     if (rebound) {
       // The old identity's pooled connection dials an address the user just
@@ -1646,9 +1709,7 @@ export async function apply(ctx, config) {
     return rebound
   }
 
-  if (config.autoPush && wsPath()) {
-    startAutoPush(mirrorDirFor(wsPath(), config.host, config.username, config.port))
-  }
+  if (config.autoPush && wsPath()) startAutoPush(activeMirrorDir())
   /** The remote path one agent session is bound to, or '' when that session is
    *  a plain local one. Walks the mirror registry (host side copy of the
    *  resolve-mirror logic) so status / prompt / sidebar agree.
@@ -1659,6 +1720,13 @@ export async function apply(ctx, config) {
    *  another machine. Tool calls must never route through this — they resolve
    *  their own session through `bindingFor()`, which is authoritative. */
   const sessionsSvc = () => (ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : null)
+  const listLiveWorkspaceSessions = (cwd) => {
+    const ids = []
+    for (const session of sessionsSvc()?.list?.() || []) {
+      if (session?.id && isWorkspaceSessionCwd(cwd, session.header?.cwd)) ids.push(session.id)
+    }
+    return ids
+  }
 
   /** Whether one session is still open somewhere.
    *
@@ -1670,8 +1738,8 @@ export async function apply(ctx, config) {
    */
   const isSessionLive = async (sessionId, dir, opts = {}) => {
     try {
-      const live = sessionsSvc()
-      if (live && typeof live.get === 'function' && live.get(sessionId)) return true
+      const session = sessionsSvc()?.get?.(sessionId)
+      if (session && isWorkspaceSessionCwd(opts.cwd, session.header?.cwd)) return true
     } catch { /* no sessions service (minimal embedding) */ }
     if (opts && opts.deep === true && process.platform !== 'win32') {
       const lock = path.join(String(dir || ''), 'session.lock')
@@ -1804,13 +1872,15 @@ export async function apply(ctx, config) {
       err.httpStatus = 409
       throw err
     }
+    const mirrorOrigin = activeMirrorOrigin()
     return {
       pool,
       ws: wsPath(),
       host: config.host,
       username: config.username,
       port: config.port,
-      mirrorDir: wsPath() ? mirrorDirFor(wsPath(), config.host, config.username, config.port) : null,
+      mirrorOrigin,
+      mirrorDir: activeMirrorDir(mirrorOrigin) || null,
       bound: false,
       local: false,
     }
@@ -1824,7 +1894,7 @@ export async function apply(ctx, config) {
     const binding = await resolveRequestBinding(req, body, { allowLocal: local })
     if (local && !binding.local) throw Object.assign(new Error('Workspace execution context changed; reload before retrying'), { httpStatus: 409 })
     const route = new URL(req.url || '/', 'http://localhost').pathname
-    if (binding.local && ['/dsh-remote/ls', '/dsh-remote/read', '/dsh-remote/write', '/dsh-remote/fs'].includes(route)) {
+    if (binding.local && ['/dsh-remote/ls', '/dsh-remote/read', '/dsh-remote/download', '/dsh-remote/write', '/dsh-remote/fs'].includes(route)) {
       for (const field of ['path', 'dest']) {
         const target = body[field] || q.get(field)
         if (target) await binding.pool.checkPath(String(target), { mutation: route === '/dsh-remote/write' || route === '/dsh-remote/fs' })
@@ -1871,13 +1941,15 @@ export async function apply(ctx, config) {
         }
       }
     }
+    const mirrorOrigin = activeMirrorOrigin()
     return {
       pool,
       ws: wsPath(),
       host: config.host,
       username: config.username,
       port: config.port,
-      mirrorDir: wsPath() ? mirrorDirFor(wsPath(), config.host, config.username, config.port) : null,
+      mirrorOrigin,
+      mirrorDir: activeMirrorDir(mirrorOrigin) || null,
       bound: false,
       // A caller that identified itself with a cwd, yet resolved to no mirror,
       // is definitively a LOCAL session. Distinguish it from "no caller
@@ -2016,31 +2088,34 @@ export async function apply(ctx, config) {
     const watcher = autoPushWatchers.get(local)
     return { ...observed, ...(watcher && watcher.pending.size ? { phase: 'pending' } : {}), autoPush: !!config.autoPush }
   }
-  const status = () => ({
-    host: config.host,
-    port: config.port,
-    username: config.username,
-    connected: !!pool.client,
-    workspace: toDisplayPath(wsPath(), pool.platform),
-    localMirror: wsPath() ? mirrorDirFor(wsPath(), config.host, config.username, config.port) : '',
-    currentId: store.currentId || null,
-    sync: syncStatusFor(wsPath() ? mirrorDirFor(wsPath(), config.host, config.username, config.port) : ''),
-    activeSource: ephemeral ? 'ephemeral' : (store.currentId ? 'machine' : (config.host ? 'config' : 'none')),
-    // Issue #13: whether THIS session is in remote mode (cwd inside a mirror).
-    // `none`/`local` means the plugin is present but no remote context is
-    // active — saved machines stay standby-only.
-    sessionMode: sessionRemotePath() ? 'remote' : (store.currentId ? 'standby' : 'local'),
-    sessionRemotePath: sessionRemotePath(),
-    machines: machinesForClient(),
-    hostKeyMode: config.hostKeyMode === 'verify' || config.hostKeyMode === 'off' ? config.hostKeyMode : 'accept-new',
-    hostKeyKnown: config.host ? isHostKeyKnown(config.host, config.port) : false,
-    forwards: forwards.list(),
-    auditEnabled: !!config.auditLog,
-    backend: platformBackend(),
-    platform: pool.platform,
-    shell: pool.shellMode,
-    gitBash: pool.gitBashPath || '',
-  })
+  const status = () => {
+    const localMirror = activeMirrorDir()
+    return {
+      host: config.host,
+      port: config.port,
+      username: config.username,
+      connected: !!pool.client,
+      workspace: toDisplayPath(wsPath(), pool.platform),
+      localMirror,
+      currentId: store.currentId || null,
+      sync: syncStatusFor(localMirror),
+      activeSource: ephemeral ? 'ephemeral' : (store.currentId ? 'machine' : (config.host ? 'config' : 'none')),
+      // Issue #13: whether THIS session is in remote mode (cwd inside a mirror).
+      // `none`/`local` means the plugin is present but no remote context is
+      // active — saved machines stay standby-only.
+      sessionMode: sessionRemotePath() ? 'remote' : (store.currentId ? 'standby' : 'local'),
+      sessionRemotePath: sessionRemotePath(),
+      machines: machinesForClient(),
+      hostKeyMode: config.hostKeyMode === 'verify' || config.hostKeyMode === 'off' ? config.hostKeyMode : 'accept-new',
+      hostKeyKnown: config.host ? isHostKeyKnown(config.host, config.port) : false,
+      forwards: forwards.list(),
+      auditEnabled: !!config.auditLog,
+      backend: platformBackend(),
+      platform: pool.platform,
+      shell: pool.shellMode,
+      gitBash: pool.gitBashPath || '',
+    }
+  }
 
   // ── remote `@` completion (issue #39) ─────────────────────────────────────
   //
@@ -2138,6 +2213,115 @@ export async function apply(ctx, config) {
    */
   const resolveRemoteArg = (b, raw) =>
     resolveRemoteWorkspacePath((b && b.ws) || '', raw, (b && b.mirrorDir) || '')
+
+  // ── memory hub (cross-session / cross-workspace / cross-machine) ──────
+  // Design: docs/design/memory-sharing.md. The LOCAL hub is the single
+  // read/write entry point — every session (any remote machine) passes through
+  // this process, so cross-MACHINE sharing needs no protocol by default; git
+  // sync (multiple local hosts) and SFTP peer sync (remote autonomous agents)
+  // are opt-in transports in lib/memory-sync.js.
+  const memoryConfig = () => (config.memory && typeof config.memory === 'object' ? config.memory : {})
+  const memoryHubDir = () => {
+    const configured = String(memoryConfig().hubDir || '').trim()
+    return configured ? path.resolve(configured) : path.join(dshBase(), 'remote-memory')
+  }
+  let memoryStoreInstance = null
+  const memoryStore = () => {
+    if (!memoryStoreInstance) memoryStoreInstance = createMemoryStore({ hubDir: memoryHubDir() })
+    return memoryStoreInstance
+  }
+
+  /** Project identity from OFFLINE sources only (mirror meta cache + the
+   *  `.dsh-memory/project.json` declaration that rides rw_sync). Session-start
+   * recall uses this — it must never dial the host and hang a prompt. */
+  const cachedMemoryProjectId = (mirrorDir) => {
+    if (!mirrorDir) return ''
+    try {
+      const meta = readMirrorMeta(mirrorDir)
+      if (meta && typeof meta.projectId === 'string' && declaredProjectSlug(meta.projectId)) return meta.projectId
+    } catch { /* unreadable meta → try the declaration */ }
+    try {
+      const declared = JSON.parse(readFileSync(path.join(mirrorDir, '.dsh-memory', 'project.json'), 'utf8'))
+      const slug = declaredProjectSlug(declared && declared.project)
+      if (slug) { persistMemoryProjectId(mirrorDir, slug); return slug }
+    } catch { /* no declaration */ }
+    return ''
+  }
+
+  /** Cache a resolved project identity into the mirror meta (advisory). */
+  const persistMemoryProjectId = (mirrorDir, projectId) => {
+    if (!mirrorDir || !projectId) return
+    try {
+      const file = path.join(mirrorDir, '.dsh-remote-meta.json')
+      const meta = JSON.parse(readFileSync(file, 'utf8'))
+      if (meta.projectId === projectId) return
+      meta.projectId = projectId
+      const tmp = file + '.tmp-' + process.pid
+      writeFileSync(tmp, JSON.stringify(meta, null, 2))
+      renameSync(tmp, file)
+    } catch { /* a cache failure must never fail the operation that found the id */ }
+  }
+
+  /** Full project identity for a WRITE: cached > declared > remote git probe
+   *  (short timeout, best-effort) > workspace hash fallback. The fallback is
+   *  deliberately NOT cached — a later declaration or git probe must win. */
+  const resolveMemoryProjectId = async (b) => {
+    if (!b || !b.bound) return { id: '', source: 'none' }
+    const cached = cachedMemoryProjectId(b.mirrorDir)
+    if (cached) return { id: cached, source: 'cached' }
+    try {
+      const res = await b.pool.exec(`git -C ${shq(b.ws)} remote get-url origin`, { timeoutMs: Math.min(config.commandTimeoutMs, 5000) })
+      if (res && res.code === 0) {
+        const id = normalizeGitRemoteUrl(String(res.stdout || '').trim().split('\n')[0])
+        if (id) {
+          persistMemoryProjectId(b.mirrorDir, id)
+          return { id, source: 'git' }
+        }
+      }
+    } catch { /* offline / no git → fallback below */ }
+    return { id: 'ws-' + shortHash(String(b.ws || '')), source: 'fallback' }
+  }
+
+  let memoryGitSyncer = null
+  /** Best-effort hub git sync after a write (serialized; errors reported, never thrown). */
+  const memorySyncAfterWrite = async () => {
+    const m = memoryConfig()
+    if (!m.gitRemote || m.autoSync === false) return null
+    if (!memoryGitSyncer) memoryGitSyncer = createGitSyncer({ hubDir: memoryHubDir(), remote: String(m.gitRemote) })
+    try {
+      return await memoryGitSyncer.sync()
+    } catch (error) {
+      return { ok: false, actions: [], error: String((error && error.message) || error) }
+    }
+  }
+
+  /** Session-start recall: ONE compact user message with the durable memories
+   *  of this project + machine. Offline sources only; best-effort throughout —
+   * a hub failure must never break agent creation. */
+  const memoryRecallDelivered = new Set()
+  const injectMemoryRecall = (agent) => {
+    try {
+      const m = memoryConfig()
+      if (m.enabled === false || m.autoRecall === false) return
+      const cwd = agent && agent.session && agent.session.header && agent.session.header.cwd
+      if (!cwd) return
+      const { remotePath, machine, mirrorDir } = resolveMirrorForLocal(String(cwd))
+      if (!remotePath || !machine) return // LOCAL session — the hub is reachable via tools, but recall stays remote-scoped
+      const projectId = cachedMemoryProjectId(mirrorDir)
+      if (!projectId) return // no stable identity yet; recall kicks in after the first write/declaration
+      const sessionId = `${agent.id || (agent.session && agent.session.id) || 'unscoped'}\u0000${projectId}`
+      if (memoryRecallDelivered.has(sessionId)) return
+      memoryRecallDelivered.add(sessionId)
+      const entries = memoryStore().recall({
+        project: projectId,
+        machine: memoryMachineId(machine),
+        projectLimit: Number(m.recallLimit) || 5,
+      })
+      if (!entries.length) return
+      const msg = buildMemoryRecallMessage(entries, { createUserMessage: userMessageFactory() })
+      if (msg && agent.inbox && typeof agent.inbox.prepend === 'function') agent.inbox.prepend('next-step', msg)
+    } catch { /* recall is advisory */ }
+  }
 
   // ── tools ─────────────────────────────────────────────────────────────────
 
@@ -2239,6 +2423,7 @@ export async function apply(ctx, config) {
         hostKeyMode: { type: 'string', description: 'Host-key policy for this machine: ask | strict | off (default from config)' },
         backend: { type: 'string', description: 'SSH transport backend (issue #51): "native" (default) uses the built-in ssh2 client (password / private key / agent / keyboard-interactive); "openssh" drives the LOCAL ssh command, which is the only way to reach hosts that require GSSAPI/Kerberos (log in once with kinit) and which honours the whole of ~/.ssh/config (ProxyCommand, PKCS11Provider, Match blocks). Prefer "openssh" together with useSshConfig=true so the alias and its settings stay the single source of truth.' },
         sshBinary: { type: 'string', description: 'Path (or PATH name) of the ssh executable the "openssh" backend drives — default "ssh"' },
+        shell: { type: 'string', description: 'Windows remotes: the bash.exe path (or a wrapper script) to use as the remote shell, overriding auto-detection (where bash) — e.g. when auto-detect finds the WSL launcher stub, or Git Bash needs a wrapper to survive sshd. Leave empty to auto-detect.' },
         name: { type: 'string', description: 'Display name for a newly saved machine (default: the host)' },
         useSshConfig: { type: 'boolean', description: 'Treat `host` as a ~/.ssh/config Host alias; resolve host/user/port/key/proxy from that file (issue #38)' },
         save: { type: 'boolean', description: 'Save this machine to the registry and make it current (default true)' },
@@ -2310,6 +2495,9 @@ export async function apply(ctx, config) {
           // handed to ssh verbatim so ~/.ssh/config stays the single source.
           if (args.backend) rec.backend = args.backend === 'openssh' ? 'openssh' : 'native'
           if (args.sshBinary !== undefined) rec.sshBinary = String(args.sshBinary)
+          // Issue #206: the per-machine shell is settable at connect time too,
+          // mirroring sshBinary (it is honored by both backends' detection).
+          if (args.shell !== undefined) rec.shell = String(args.shell)
           // Issue #54: the per-machine `dsh web` command is settable by hand too,
           // not only by the deploy flow (the README told users to set it and the
           // settings UI offered nowhere to type it).
@@ -2368,6 +2556,7 @@ export async function apply(ctx, config) {
               proxy: ct.proxy,
               backend: backendFor(rec, config),
               sshBinary: rec.sshBinary !== undefined ? rec.sshBinary : config.sshBinary,
+              shell: rec.shell !== undefined ? rec.shell : config.shell,
               workspace: config.workspace,
             })
             appliedMachineId = ephemeral.id || null
@@ -2382,7 +2571,7 @@ export async function apply(ctx, config) {
           const res = await pool.exec('echo ok', { timeoutMs: 8000 })
           if (res.code !== 0 && !res.stdout) {
             audit('connect', `connect ${effUser}@${effHost}:${effPort}`, res.code)
-            return { text: 'connect failed: ' + (res.stderr || 'exit ' + res.code) }
+            return { text: 'connect failed: ' + connectFailureText(res, { host: effHost, timeoutMs: 8000 }) }
           }
           audit('connect', `connect ${effUser}@${effHost}:${effPort}`, 0)
           // The probe's identity is the DIAL one; on the system-OpenSSH backend
@@ -2470,7 +2659,7 @@ export async function apply(ctx, config) {
     defineTool({
       name: 'rw_pick_workspace',
       description:
-        'Set the remote workspace directory this session should treat as its working root on the connected remote. Verifies it exists (a directory). Use rw_list_dir to browse first if unsure. Accepts POSIX (/home/dev/project) or Windows (C:\\Users\\dev\\project) paths.',
+        'Set the remote workspace directory for this machine: verifies it exists (a directory), creates its LOCAL MIRROR (auto-push starts watching the mirror), and records it as the machine\'s workspace. Use rw_list_dir to browse first if unsure. SCOPE (issue #205): this does NOT change the current session\'s working directory — a session already bound to another workspace keeps resolving relative paths, rw_exec\'s cwd and rw_sync against ITS OWN workspace until a session is opened inside the new mirror. For parallel git worktrees: pick each worktree once, then open one session per mirror; within a single session use absolute paths or an explicit cd. Accepts POSIX (/home/dev/project) or Windows (C:\\Users\\dev\\project) paths.',
       parameters: {
         path: { type: 'string', required: true, description: 'Absolute remote directory path, e.g. /home/dev/code/project or C:\\Users\\dev\\project' },
       },
@@ -2499,8 +2688,8 @@ export async function apply(ctx, config) {
         if (!ok) return { text: `not a directory (or missing) on ${shown}` }
         // A bound session's workspace lives in its own mirror meta, so the
         // shared active-machine workspace is only updated for the unbound flow.
+        const local = ensureBoundMirror(p, b)
         if (!b.bound) persistWorkspace(p)
-        const local = ensureMirror(p, b.host, b.username, b.port, { alias: b.alias || "" })
         startAutoPush(local)
         // Issue #68: discover the workspace's AGENTS.md / CLAUDE.md NOW — the
         // first prompt assembly can come before any rw_sync, and the mirror
@@ -2511,8 +2700,13 @@ export async function apply(ctx, config) {
         // The closing hint depends on where THIS session stands (issue #63):
         // in a LOCAL session "Run rw_sync" is a dead instruction — rw_sync
         // refuses a local session — so say the mirror must be OPENED first.
+        // Issue #205: a session that picks a workspace DIFFERENT from its own
+        // binding must be told the pick does not rebind it — the old text
+        // ("Remote workspace set to …" + "Run rw_sync") read as "paths now
+        // resolve against the new pick", which is not what happens.
+        const rebindNote = pickWorkspaceRebindNote(b.ws, p, (x) => toDisplayPath(x, b.pool.platform))
         return {
-          text: `Remote workspace set to ${shown} on ${b.username}@${b.host}.\nLocal mirror (native workspace path): ${local}\n\n${pickWorkspaceNextStep(b.local)}`,
+          text: `Remote workspace set to ${shown} on ${b.username}@${b.host}.\nLocal mirror (native workspace path): ${local}\n\n${rebindNote || pickWorkspaceNextStep(b.local)}`,
         }
       },
     }),
@@ -2532,18 +2726,21 @@ export async function apply(ctx, config) {
       async execute(args, exec) {
         const b = requireBinding(exec, 'rw_sync')
         const p = b.ws
-        const local = b.mirrorDir || mirrorDirFor(p, b.host, b.username, b.port)
+        const local = b.bound ? b.mirrorDir : ensureBoundMirror(p, b)
+        assertDownloadHasNoSymlinks(local, local)
         mkdirSync(local, { recursive: true })
         const depth = Math.min(Math.max(Number(args.depth) || 8, 1), 16)
         const maxFiles = Math.min(Math.max(Number(args.maxFiles) || 2000, 1), 20000)
         const isIgnored = ignoreMatcher(p)
         const body = { depth, maxDepth: depth, maxFiles, dryRun: !!args.dryRun, force: !!args.force, isIgnored }
-        const runSync = () => syncActivity.run(local, 'download', async (record) => {
+        const runSync = (taskCtx) => syncActivity.run(local, 'download', async (record) => {
+          const isCancelled = () => !!taskCtx?.cancelled
+          mkdirSync(local, { recursive: true })
           let sftp
           try {
             sftp = await b.pool.sftp()
           } catch (err) {
-            throw new Error('sftp unavailable: ' + ((err && err.message) || err))
+            if (!isCancelled()) throw new Error('sftp unavailable: ' + ((err && err.message) || err))
           }
           const state = loadSyncState(local)
           const { stats, nextState } = await syncTree(sftp, p, local, {
@@ -2551,10 +2748,12 @@ export async function apply(ctx, config) {
             state,
             maxFileBytes: config.maxFileBytes,
             getSftp: () => b.pool.sftp(),
+            isCancelled,
           })
           record(stats)
-          if (!args.dryRun) saveSyncState(local, nextState)
+          if (!args.dryRun && (!stats.cancelled || stats.files)) saveSyncState(local, nextState)
           let text = `${args.dryRun ? 'WOULD download' : 'Downloaded'} ${stats.files} file(s) from ${p} → ${local}.`
+          if (stats.cancelled) text += ' CANCELLED (started downloads were allowed to finish; re-run rw_sync to continue).'
           if (stats.abortedError) text += ` ABORTED early (${stats.abortedError}; re-run rw_sync to resume incremental sync, or use rw_download for a specific file).`
           else if (stats.failed) text += ` ${stats.failed} failed.`
           if (stats.truncated || stats.files >= maxFiles) text += ` TRUNCATED (hit depth=${depth} or maxFiles=${maxFiles} cap; raise maxFiles/depth and re-run).`
@@ -2572,9 +2771,9 @@ export async function apply(ctx, config) {
         // Issue #68: a real sync can pull in (or obsolete) instruction files —
         // refresh the prompt index afterwards. Kept inside the task body so a
         // background sync refreshes when IT finishes, not when it is queued.
-        const runSyncAndIndex = async () => {
-          const r = await runSync()
-          if (!args.dryRun) {
+        const runSyncAndIndex = async (taskCtx) => {
+          const r = await runSync(taskCtx)
+          if (!args.dryRun && !taskCtx?.cancelled) {
             try { await instructionIndex.refresh({ pool: b.pool, ws: p, mirrorDir: local, force: true }) } catch { /* best effort */ }
           }
           return r
@@ -2601,24 +2800,27 @@ export async function apply(ctx, config) {
       async execute(args, exec) {
         const b = requireBinding(exec, 'rw_push')
         const p = b.ws
-        const local = b.mirrorDir || mirrorDirFor(p, b.host, b.username, b.port)
+        const local = b.mirrorDir || mirrorDirFor(p, b.host, b.username, b.port, b.alias)
         if (!existsSync(local)) throw new Error(`rw_push: local mirror does not exist — run rw_sync first (${local})`)
         const maxFiles = Math.min(Math.max(Number(args.maxFiles) || 2000, 1), 20000)
         const isIgnored = ignoreMatcher(p)
         const body = { maxFiles, dryRun: !!args.dryRun, force: !!args.force, isIgnored }
-        const runPush = () => syncActivity.run(local, 'upload', async (record) => {
+        const runPush = (taskCtx) => syncActivity.run(local, 'upload', async (record) => {
+          const isCancelled = () => !!taskCtx?.cancelled
           let sftp
           try {
             sftp = await b.pool.sftp()
           } catch (err) {
-            throw new Error('sftp unavailable: ' + ((err && err.message) || err))
+            if (!isCancelled()) throw new Error('sftp unavailable: ' + ((err && err.message) || err))
           }
           const state = loadSyncState(local)
           try {
-            const { stats, nextState } = await pushTree(sftp, local, p, { ...body, state, maxFileBytes: config.maxFileBytes })
+            const { stats, nextState } = await pushTree(sftp, local, p, { ...body, state, maxFileBytes: config.maxFileBytes, isCancelled })
             record(stats)
-            if (!args.dryRun) saveSyncState(local, nextState)
+            if (!args.dryRun && (!stats.cancelled || stats.files)) saveSyncState(local, nextState)
             let text = `${args.dryRun ? 'WOULD upload' : 'Uploaded'} ${stats.files} file(s) from ${local} → ${p}.`
+            if (stats.failed) text += ` ${stats.failed} failed.`
+            if (stats.cancelled) text += ' CANCELLED (started uploads were allowed to finish; re-run rw_push to continue).'
             if (stats.truncated || stats.files >= maxFiles) text += ` TRUNCATED (hit maxFiles=${maxFiles} cap; raise maxFiles and re-run).`
             if (stats.skippedUnchanged) text += ` ${stats.skippedUnchanged} unchanged.`
             if (stats.skippedLarge) text += ` ${stats.skippedLarge} too large (over ${config.maxFileBytes} bytes).`
@@ -2908,7 +3110,7 @@ export async function apply(ctx, config) {
     defineTool({
       name: 'rw_remove',
       description:
-        'Delete a remote file (or an empty directory). recursive=true removes a directory tree (bounded). Path is absolute. This is destructive — the agent should confirm intent before calling.',
+        'Delete a remote file or symbolic link. recursive=true removes a directory tree (bounded). Path is absolute. This is destructive — the agent should confirm intent before calling.',
       parameters: {
         path: { type: 'string', required: true, description: 'Absolute remote path to delete' },
         recursive: { type: 'boolean', description: 'Recursively delete a directory (default false)' },
@@ -2921,13 +3123,17 @@ export async function apply(ctx, config) {
         const p = resolveRemoteArg(b, args.path)
         if (!p || p === '/') throw new Error('rw_remove: a path is required')
         const sftp = await b.pool.sftp()
-        const st = await sftp.stat(p).catch(() => null)
+        const st = await sftp.lstat(p).catch(error => { if (missingRemoteFile(error)) return null; throw error })
         if (!st) return { ok: false, text: `not found: ${p}` }
-        if (st.isDirectory && st.isDirectory()) {
+        if (st.isDirectory?.()) {
           if (!args.recursive) throw new Error(`rw_remove: ${p} is a directory — pass recursive=true to delete its tree`)
-          const removed = await removeRemoteTree(sftp, p)
+          const result = await removeRemoteTree(sftp, p)
+          if (result.error) {
+            audit('remove', result.error, 1, b)
+            return { ok: false, text: result.error }
+          }
           audit('remove', `remove -r ${p}`, 0, b)
-          return { ok: true, text: `removed ${removed} entries under ${p}` }
+          return { ok: true, text: `removed ${result.removed} entries under ${p}` }
         }
         await sftp.unlink(p)
         audit('remove', `remove ${p}`, 0, b)
@@ -3084,7 +3290,8 @@ export async function apply(ctx, config) {
         // `running` and cancel/steer did nothing (issue #44).
         const maxFiles = Math.min(Math.max(Number(args.maxEntries) || config.searchMaxEntries, 1), 500000)
         const maxDurationMs = Math.min(Math.max(Number(args.maxDurationMs) || config.searchTimeoutMs, 1000), 600000)
-        const matcher = searchIgnoreMatcher(dir)
+        const ignorePatterns = searchIgnorePatterns(dir)
+        const matcher = compileIgnore(ignorePatterns)
         const { matches, scanned, truncated, cancelled } = await searchRemote(b.pool, dir, {
           pattern,
           regex,
@@ -3097,6 +3304,9 @@ export async function apply(ctx, config) {
           signal: exec.signal,
           maxScanBytes: Math.min(config.maxFileBytes || 1024 * 1024, 1024 * 1024),
           isIgnored: (name, isDir) => matcher(name, isDir),
+          // The raw patterns, not the compiled matcher: the POSIX fast path
+          // (rg/grep) needs flags derived from the same rule list.
+          ignorePatterns,
           timeoutMs: Math.min(config.commandTimeoutMs, maxDurationMs),
         })
         const note = cancelled
@@ -3116,34 +3326,43 @@ export async function apply(ctx, config) {
     defineTool({
       name: 'rw_download',
       description:
-        'Download a single remote file over SFTP into the local mirror of the current workspace (or to an explicit local path). Use when you need the actual file content locally, not just its text. Streams to disk (fastGet).',
+        'Download a single remote file over SFTP into the local mirror of the current workspace. Use when you need the actual file content locally, not just its text. Streams to disk (fastGet). The destination must stay inside that mirror, and the session sandbox must allow a write.',
       parameters: {
         path: { type: 'string', required: true, description: 'Absolute remote file path' },
-        localPath: { type: 'string', description: 'Local destination (default: the workspace mirror, preserving the relative path)' },
+        localPath: { type: 'string', description: 'Destination INSIDE the workspace mirror (default: the mirror path that preserves the remote relative path). Paths outside the mirror are refused.' },
       },
       output: okOut,
       async execute(args, exec) {
         const b = requireMachine(exec, 'rw_download')
+        // Landing a file on THIS machine is a state change the session's
+        // sandbox must have a say over: read-only refuses it outright, and
+        // workspace-write keeps the remote source inside the workspace.
+        requireRemoteSandbox(exec, 'write', { tool: 'rw_download', path: String(args.path || '') })
         const p = resolveRemoteArg(b, args.path)
         if (!p || p === '/') throw new Error('rw_download: a remote file path is required')
-        const sftp = await b.pool.sftp()
-        let local
-        if (args.localPath) {
-          local = path.resolve(String(args.localPath))
-        } else {
-          const ws = b.ws
-          if (!ws) throw new Error('rw_download: no remote workspace set — pass localPath explicitly')
-          const base = mirrorDirFor(ws, b.host, b.username, b.port)
-          const rel = p.startsWith(ws) ? p.slice(ws.length).replace(/^\/+/, '') : p.slice(1)
-          local = path.join(base, rel)
+        const ws = b.ws
+        const base = b.mirrorDir || (ws ? mirrorDirFor(ws, b.host, b.username, b.port, b.alias) : '')
+        if (!ws || !base) throw new Error('rw_download: no remote workspace set — downloads land inside the local mirror of the workspace')
+        // Both destination forms resolve inside the mirror with the same
+        // grammar-aware mapping + symlink guard the HTTP download route applies
+        // (routes-fs.js op=download): an unchecked local path can no longer
+        // write outside the mirror or through a symlinked target.
+        const local = args.localPath
+          ? mirrorConstrainLocalTarget(base, String(args.localPath))
+          : mirrorDownloadTarget(base, ws, p)
+        assertDownloadHasNoSymlinks(base, local)
+        if (!b.bound && ensureBoundMirror(ws, b) !== base) {
+          throw new Error('rw_download: local mirror changed while preparing the download — retry')
         }
         mkdirSync(path.dirname(local), { recursive: true })
+        const sftp = await b.pool.sftp()
         const st = await sftp.stat(p).catch(() => null)
         if (config.maxFileBytes > 0 && st && st.size > config.maxFileBytes) {
           throw new Error(`rw_download: file is ${st.size} bytes (over ${config.maxFileBytes} cap)`)
         }
         await sftp.fastGet(p, local)
         const bytes = existsSync(local) ? statSync(local).size : 0
+        audit('download', `download ${p} → ${local}`, 0, b)
         return { ok: true, bytes, text: `downloaded ${bytes} bytes from ${p} → ${local}` }
       },
     }),
@@ -3174,6 +3393,153 @@ export async function apply(ctx, config) {
       },
     }),
 
+
+    defineTool({
+      name: 'rw_dsh_install',
+      description:
+        'Install (or locate) the DeepSeek Harness CLI on the remote machine, without any AI involvement. Probes `dsh` first: if it is already on PATH, reports its path and version (optionally records it as the machine\'s webAttachCommand). If missing, installs it with the package manager the remote already has: npm/pnpm global when available, otherwise the official installer script (`curl -fsSL https://… | sh` on POSIX). After a successful install the absolute dsh path is persisted as the machine\'s webAttachCommand so the remote Web UI can be opened. Read-only probe when `probeOnly: true`. Use rw_connect first so the machine is active; installation is idempotent (re-running is a no-op when dsh is already present). Every failure carries a category (network / permission / not-found / platform-unsupported / verification / cancelled) and a next step.',
+      parameters: {
+        probeOnly: { type: 'boolean', description: 'Only probe whether dsh is installed (path + version); never install (default false)' },
+        recordPath: { type: 'boolean', description: 'Persist the discovered/installed absolute dsh path as this machine\'s webAttachCommand (default true)' },
+      },
+      output: textOut,
+      async execute(args, exec) {
+        const b = requireBinding(exec, 'rw_dsh_install')
+        const record = args.recordPath !== false
+        const probeOnly = !!args.probeOnly
+
+        /** Every failure names its category and the next useful action. */
+        const fail = (category, message, nextStep = '') => {
+          throw new Error(`rw_dsh_install [${category}]: ${message}${nextStep ? ' Next: ' + nextStep : ''}`)
+        }
+        const runRemote = async (script, { timeoutMs = Math.min(config.commandTimeoutMs, 15000) } = {}) => {
+          let res
+          try {
+            res = await b.pool.exec(script, { timeoutMs })
+          } catch (err) {
+            fail('network', `the remote command could not run: ${friendlyMessage(err, { host: b.host, port: b.port })}`,
+              'check the SSH link, the remote shell and any proxy/jump-host settings')
+          }
+          if (res.signal === 'TIMEOUT') {
+            fail('network', `the remote command timed out after ${timeoutMs}ms with no reply`,
+              'check the link (high-RTT paths need a longer budget) and any firewall/proxy on the path')
+          }
+          if (res.signal === 'ABORTED') {
+            fail('cancelled', 'the remote command was cancelled before completing', 're-run when the link is stable')
+          }
+          return res
+        }
+        // A POSIX probe/installer cannot run on a Windows remote with no bash.
+        // Refuse with an actionable message instead of a cryptic shell error.
+        try {
+          await b.pool.detect()
+        } catch (err) {
+          fail('network', `could not detect the remote shell: ${friendlyMessage(err, { host: b.host, port: b.port })}`,
+            'check the SSH connection and the per-machine shell setting')
+        }
+        if (b.pool.platform === 'windows' && !b.pool.gitBashPath) {
+          fail('platform-unsupported',
+            'a Windows remote without a working Git Bash cannot run the POSIX installer. Set the per-machine shell to a bash.exe path, or install dsh on Windows directly with npm: npm install -g @deepseek-ai/dsh',
+            'set config.shell to your Git Bash path and retry')
+        }
+
+        // One POSIX probe, NEWLINE-joined. Joining these lines with '; ' turned
+        // the loop into `for ...; do;`, a syntax error in every shell, so the
+        // probe exited 2 before its first test and this tool reported "not
+        // installed" on hosts that had dsh — and re-ran an installer over a
+        // working install. `report` prints the absolute path + version and
+        // exits; the npm/pnpm prefix fallbacks cover a global bin that is not
+        // on this non-login shell's PATH (nvm, a custom prefix), which is the
+        // case where `command -v dsh` alone cannot name a usable
+        // webAttachCommand.
+        const probeScript = [
+          'report() { echo "FOUND:$1"; "$1" --version 2>/dev/null | head -1; exit 0; }',
+          'if command -v dsh >/dev/null 2>&1; then report "$(command -v dsh)"; fi',
+          'for p in "$HOME/.dsh/bin/dsh" "$HOME/.local/bin/dsh" "/usr/local/bin/dsh" "/opt/homebrew/bin/dsh"; do',
+          '  if [ -x "$p" ]; then report "$p"; fi',
+          'done',
+          'if command -v npm >/dev/null 2>&1; then',
+          '  d="$(npm prefix -g 2>/dev/null)"',
+          '  for p in "$d/bin/dsh" "$d/dsh"; do if [ -x "$p" ]; then report "$p"; fi; done',
+          'fi',
+          'if command -v pnpm >/dev/null 2>&1; then',
+          '  d="$(pnpm bin -g 2>/dev/null)"',
+          '  if [ -x "$d/dsh" ]; then report "$d/dsh"; fi',
+          'fi',
+          'exit 1',
+        ].join('\n')
+        /** Locate dsh: `{ path, version }` or null. Shared by the pre-install
+         *  probe and the post-install one, so both report the same facts. */
+        const probeDsh = async () => {
+          const probe = await runRemote(probeScript)
+          const found = /^FOUND:(.+)$/m.exec(String(probe.stdout || ''))
+          if (probe.code !== 0 || !found) return null
+          const version = String(probe.stdout || '').split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('FOUND:'))
+            .pop() || 'unknown'
+          return { path: found[1].trim(), version }
+        }
+        /** Persist on the machine THIS SESSION is bound to, never the active
+         *  one: with two saved machines, store.currentId can point at B while
+         *  the session (and the pool we just ran on) belongs to A. */
+        const recordOnSessionMachine = (pathFound) => {
+          const machine = record ? machineRecordFor(b) : null
+          return !!machine && persistWebAttachCommand(machine, pathFound)
+        }
+
+        const located = await probeDsh()
+        if (located) {
+          const recorded = recordOnSessionMachine(located.path)
+          return { text: `dsh is already installed: ${located.path} (version ${located.version}).${recorded ? ' Recorded as this machine\'s webAttachCommand.' : ''}` }
+        }
+        if (probeOnly) return { text: 'dsh is NOT installed on this remote (not on PATH and no common install location found). Run rw_dsh_install without probeOnly to install it.' }
+
+        // Choose the install path by what the remote already has. Each command
+        // INSTALLS only: appending `&& dsh --version` made a successful install
+        // report failure whenever the fresh global bin was not on PATH yet.
+        const pm = await runRemote('command -v npm; command -v pnpm; command -v node; command -v curl; command -v wget')
+        const hasNpm = /\/npm\b/.test(pm.stdout), hasPnpm = /\/pnpm\b/.test(pm.stdout), hasNode = /\/node\b/.test(pm.stdout), hasCurl = /\/curl\b/.test(pm.stdout), hasWget = /\/wget\b/.test(pm.stdout)
+        let installScript
+        if (hasNpm) {
+          installScript = 'npm install -g @deepseek-ai/dsh'
+        } else if (hasPnpm) {
+          installScript = 'pnpm add -g @deepseek-ai/dsh'
+        } else if (hasNode && (hasCurl || hasWget)) {
+          const fetcher = hasCurl ? 'curl -fsSL' : 'wget -qO-'
+          installScript = `${fetcher} https://get.dsh.dev/install.sh | sh`
+        } else {
+          fail('not-found',
+            'no npm, pnpm, or node+curl/wget on the remote — install Node.js first (or use your package manager to install @deepseek-ai/dsh)',
+            hasNode ? 'node is present but curl/wget is missing — install curl and retry' : 'install Node.js and retry')
+        }
+        const install = await runRemote(installScript, { timeoutMs: Math.min(config.commandTimeoutMs || 120000, 120000) })
+        if (install.code !== 0) {
+          const output = String(install.stderr || install.stdout || '').trim()
+          if (/permission denied|eacces|eperm/i.test(output)) {
+            fail('permission', `the installer failed: ${output.slice(0, 240)}`,
+              'check write permission on the install prefix (npm -g needs a writable prefix; a system prefix needs sudo or a user-level prefix)')
+          }
+          if (/etimedout|econnreset|econnrefused|enotfound|eai_again|network|tls|timed out|connection refused|could not resolve/i.test(output)) {
+            fail('network', `the installer could not reach the registry: ${output.slice(0, 240)}`,
+              'check registry reachability from the remote and any required HTTP(S) proxy')
+          }
+          fail('install-failed', `the installer failed (exit ${install.code}): ${output.slice(0, 400)}`,
+            'inspect the remote output above; the command was reached and returned a real error')
+        }
+        // Re-probe instead of trusting the installer's own output: the absolute
+        // path is what webAttachCommand must carry, and a fresh global bin is
+        // often outside this shell's PATH.
+        const installed = await probeDsh()
+        if (!installed) {
+          fail('verification',
+            `the installer completed but dsh is not runnable or locatable afterwards (${installScript}). It may have landed in a private prefix that is not on PATH.`,
+            'run `npm prefix -g` or `pnpm bin -g` on the remote, add its bin directory to PATH, then retry with probeOnly: true')
+        }
+        const recorded = recordOnSessionMachine(installed.path)
+        return { text: `dsh installed successfully: ${installed.path} (version ${installed.version}).${recorded ? ' Recorded as this machine\'s webAttachCommand — you can now open the remote Web UI.' : ''}` }
+      },
+    }),
 
     defineTool({
       name: 'rw_forward',
@@ -3230,6 +3596,229 @@ export async function apply(ctx, config) {
         b.pool.close()
         if (!b.bound) return { ok: true, text: 'disconnected the active machine (forwards stopped)' }
         return { ok: true, text: `disconnected ${b.username}@${b.host}:${b.port} for this session` }
+      },
+    }),
+
+    // ── memory hub tools (design: docs/design/memory-sharing.md) ────────────
+    // Append-only, immutable entries in the LOCAL hub ($DSH_HOME/remote-memory
+    // by default). Every session on every machine shares that hub through this
+    // process, which is what makes the memories cross-session and
+    // cross-machine without any sync protocol. Writes are gated by a secret
+    // red line (memories get shared); reads never touch the network.
+
+    defineTool({
+      name: 'rw_memory_write',
+      description:
+        'Persist ONE durable memory for future sessions in the shared memory hub: a project convention, a machine quirk (build command, toolchain mismatch, path oddity), a pitfall or a dead end worth remembering. Append-only: to correct an old entry, write a new one and pass supersedes=<old id> (from rw_memory_list). Scope: project (default in a remote session — shared across every machine that works on this project), machine (true only on THIS host), global (cross-project preferences). The entry is checked for credentials BEFORE it is stored — memories get synced and shared, so never write secrets.',
+      parameters: {
+        content: { type: 'string', required: true, description: 'One self-contained fact, focused enough to act on later (≤16KB). Include the command/path/decision it records.' },
+        scope: { type: 'string', description: 'project | machine | global. Default: project in a remote session, global in a local one.' },
+        tags: { type: 'string', description: 'Comma-separated retrieval tags, e.g. build,gcc,workaround' },
+        supersedes: { type: 'string', description: 'Id of the entry this one replaces (optional).' },
+      },
+      output: textOut,
+      async execute(args, exec) {
+        const m = memoryConfig()
+        if (m.enabled === false) throw new Error('rw_memory_write: the memory hub is disabled (memory.enabled=false).')
+        const b = bindingFor(exec)
+        const content = String(args.content || '').trim()
+        if (!content) throw new Error('rw_memory_write: content is required')
+        let scope = String(args.scope || '').trim()
+        if (!scope) scope = b.bound ? 'project' : 'global'
+        if (!MEMORY_SCOPES.includes(scope)) throw new Error(`rw_memory_write: scope must be one of ${MEMORY_SCOPES.join(' | ')}`)
+        const tags = String(args.tags || '').split(',').map((t) => t.trim()).filter(Boolean)
+        const supersedes = String(args.supersedes || '').trim()
+        // Red line FIRST: entries are immutable and get synced — a credential
+        // that lands here cannot be silently edited away later.
+        const hits = scanSecrets(content, Array.isArray(m.denyPatterns) ? m.denyPatterns : [])
+        if (hits.length) {
+          throw new Error('rw_memory_write: refused — the content looks like it contains credentials (' + hits.map((h) => h.name).join(', ') + '). Memories are shared and synced; remove or redact the secrets and retry.')
+        }
+        let project = ''
+        let machine = ''
+        let projectSource = 'none'
+        if (scope === 'project' || scope === 'machine') {
+          if (!b.bound) {
+            throw new Error(`rw_memory_write: scope=${scope} needs a remote workspace, but this session is LOCAL. Use scope=global, or open a session inside a remote workspace mirror first.`)
+          }
+          if (scope === 'project') {
+            const resolved = await resolveMemoryProjectId(b)
+            project = resolved.id
+            projectSource = resolved.source
+          } else {
+            machine = memoryMachineId(b)
+          }
+        }
+        const entry = memoryStore().write({
+          content,
+          scope,
+          project,
+          machine,
+          tags,
+          supersedes,
+          origin: {
+            agent: 'dsh',
+            session: (exec && exec.agent && (exec.agent.session && exec.agent.session.id || exec.agent.id)) || '',
+            host: b.bound ? (b.alias || b.host) : 'local',
+            path: b.bound ? b.ws : '',
+          },
+        })
+        audit(
+          'memory-write',
+          `id=${entry.id} scope=${scope}${project ? ' project=' + project : ''}${machine ? ' machine=' + machine : ''}${supersedes ? ' supersedes=' + supersedes : ''}`,
+          0,
+          b.bound ? b : { host: 'local', username: '', port: 0 },
+        )
+        let notes = ''
+        if (m.gitRemote && m.autoSync !== false) {
+          const res = await memorySyncAfterWrite()
+          notes += res && res.ok
+            ? `\nHub git sync: ${res.actions.length ? res.actions.join('+') : 'up to date'}.`
+            : (res && res.error ? `\nHub git sync FAILED (${res.error}) — the entry is safe locally.` : '')
+        }
+        if (projectSource === 'fallback') {
+          notes += '\nNote: project identity fell back to a path hash — commit a `.dsh-memory/project.json` with {"project": "<slug>"} in the workspace so this memory is reachable from other machines.'
+        }
+        return {
+          text: `Memory saved: ${entry.id} (scope=${scope}${project ? ', project=' + project : ''}${machine ? ', machine=' + machine : ''}${tags.length ? ', tags=' + tags.join(',') : ''}${supersedes ? ', supersedes=' + supersedes : ''}).${notes}`,
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'rw_memory_search',
+      description:
+        'Semantic-free scored search over the shared memory hub (tag match > body match > recency). Default pools: global + this project (+ this machine when the session is remote). Use it to recall build recipes, pitfalls and conventions recorded by earlier sessions — on any machine, since the hub is shared.',
+      parameters: {
+        query: { type: 'string', required: true, description: 'Keywords, e.g. "gcc build command" or a tag name.' },
+        scope: { type: 'string', description: 'all (default) | global | project | machine — narrow the pools searched.' },
+        limit: { type: 'integer', description: 'Max entries returned (default 5, max 20).' },
+      },
+      output: textOut,
+      async execute(args, exec) {
+        const m = memoryConfig()
+        if (m.enabled === false) throw new Error('rw_memory_search: the memory hub is disabled (memory.enabled=false).')
+        const b = bindingFor(exec)
+        const query = String(args.query || '').trim()
+        const scope = ['all', 'global', 'project', 'machine'].includes(args.scope) ? args.scope : 'all'
+        const limit = Math.min(Math.max(Number(args.limit) || 5, 1), 20)
+        // Offline identity only: search must answer instantly even when the
+        // host is unreachable.
+        const project = b.bound ? cachedMemoryProjectId(b.mirrorDir) : ''
+        const machine = b.bound ? memoryMachineId(b) : ''
+        const { entries, pools } = memoryStore().search({ query, scope, project, machine, limit })
+        const poolNote = pools.length
+          ? `\n(pools: ${pools.map((p) => `${p.scope}=${p.count}`).join(', ')})`
+          : '\n(no pools in scope — write the first memory with rw_memory_write)'
+        if (!entries.length) return { text: 'No memories matched.' + poolNote }
+        const rows = entries.map((e) => {
+          const where = e.scope === 'project' ? `project ${e.project}` : (e.scope === 'machine' ? `machine ${e.machine}` : 'global')
+          const tags = (e.tags || []).length ? `  [${e.tags.join(',')}]` : ''
+          return `- ${e.id}  ${where}  ${e.created || ''}${tags}\n  ${truncate(e.content.replace(/\s+/g, ' '), 400)}`
+        })
+        return { text: rows.join('\n') + poolNote }
+      },
+    }),
+
+    defineTool({
+      name: 'rw_memory_list',
+      description:
+        'Browse the memory hub, newest first, with ids and tags. Use the ids for rw_memory_write supersedes=<id>, or when deciding what to clean up. Physical deletion is user-only (the hub directory); entries are otherwise immutable and hidden once superseded.',
+      parameters: {
+        scope: { type: 'string', description: 'all (default) | global | project | machine.' },
+        limit: { type: 'integer', description: 'Max entries returned (default 20, max 100).' },
+        offset: { type: 'integer', description: 'Skip this many newest entries (pagination).' },
+      },
+      output: textOut,
+      async execute(args, exec) {
+        const m = memoryConfig()
+        if (m.enabled === false) throw new Error('rw_memory_list: the memory hub is disabled (memory.enabled=false).')
+        const b = bindingFor(exec)
+        const scope = ['all', 'global', 'project', 'machine'].includes(args.scope) ? args.scope : 'all'
+        const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100)
+        const offset = Math.max(0, Number(args.offset) || 0)
+        const project = b.bound ? cachedMemoryProjectId(b.mirrorDir) : ''
+        const machine = b.bound ? memoryMachineId(b) : ''
+        const { entries, total } = memoryStore().list({ scope, project, machine, limit, offset })
+        if (!entries.length) return { text: `No memories in scope (total=0). Write the first one with rw_memory_write.` }
+        const rows = entries.map((e) => {
+          const where = e.scope === 'project' ? `project ${e.project}` : (e.scope === 'machine' ? `machine ${e.machine}` : 'global')
+          const tags = (e.tags || []).length ? `  [${e.tags.join(',')}]` : ''
+          const sup = e.supersedes ? `  (supersedes ${e.supersedes})` : ''
+          return `- ${e.id}  ${where}  ${e.created || ''}${tags}${sup}\n  ${truncate(String(e.content || '').replace(/\s+/g, ' '), 200)}`
+        })
+        return { text: rows.join('\n') + `\n(${entries.length} of ${total} entries; ids usable as rw_memory_write supersedes=<id>)` }
+      },
+    }),
+
+    defineTool({
+      name: 'rw_memory_export',
+      description:
+        'Render this project\u2019s memories into `.dsh/MEMORY.md` at the remote workspace root — a portable, human-readable copy that rides rw_sync and the project\u2019s own git. The hub stays the source of truth; edits to the export are never synced back.',
+      parameters: {},
+      output: textOut,
+      async execute(_args, exec) {
+        const m = memoryConfig()
+        if (m.enabled === false) throw new Error('rw_memory_export: the memory hub is disabled (memory.enabled=false).')
+        const b = requireBinding(exec, 'rw_memory_export')
+        const target = joinRemotePath(b.ws, '.dsh/MEMORY.md')
+        requireRemoteSandbox(exec, 'write', { tool: 'rw_memory_export', path: target })
+        const resolved = await resolveMemoryProjectId(b)
+        if (!resolved.id) throw new Error('rw_memory_export: could not resolve a project identity for this workspace.')
+        const { entries } = memoryStore().list({ scope: 'project', project: resolved.id, limit: 100 })
+        const md = renderMemoryExport(entries, { project: resolved.id })
+        const sftp = await b.pool.sftp()
+        const snapshot = await captureRemoteFile(sftp, target)
+        await atomicRemoteWrite(sftp, snapshot, Buffer.from(md, 'utf8'))
+        // Mirror copy so a later rw_sync diff stays quiet.
+        if (b.mirrorDir) {
+          try {
+            mkdirSync(path.join(b.mirrorDir, '.dsh'), { recursive: true })
+            writeFileSync(path.join(b.mirrorDir, '.dsh', 'MEMORY.md'), md, 'utf8')
+          } catch { /* mirror copy is cosmetic */ }
+        }
+        return {
+          text: `Exported ${entries.length} project memories (${resolved.id}) to ${toDisplayPath(target, b.pool.platform)}${resolved.source === 'fallback' ? ' (project identity is a path hash — consider declaring .dsh-memory/project.json)' : ''}.`,
+        }
+      },
+    }),
+
+    defineTool({
+      name: 'rw_memory_peer',
+      description:
+        'Sync the memory hub with a peer directory on the REMOTE machine (default ~/.dsh/memory) over this session\'s SFTP channel — for setups where an autonomous agent runs on the remote host itself (e.g. an attached remote dsh web) and keeps its own hub copy. push copies local entries to the peer, pull adopts peer entries locally; both directions are union merges (missing files only, immutable entries). Machine-scope entries stay local unless syncMachineScope is enabled.',
+      parameters: {
+        action: { type: 'string', required: true, description: 'push | pull.' },
+        peerDir: { type: 'string', description: 'Absolute remote directory (default: the remote user\'s ~/.dsh/memory).' },
+        includeMachine: { type: 'boolean', description: 'Also sync machine-scope entries (default: the memory.syncMachineScope config, false).' },
+      },
+      output: textOut,
+      async execute(args, exec) {
+        const m = memoryConfig()
+        if (m.enabled === false) throw new Error('rw_memory_peer: the memory hub is disabled (memory.enabled=false).')
+        const b = requireBinding(exec, 'rw_memory_peer')
+        const action = String(args.action || '').trim().toLowerCase()
+        if (action !== 'push' && action !== 'pull') throw new Error('rw_memory_peer: action must be push or pull')
+        const includeMachine = typeof args.includeMachine === 'boolean' ? args.includeMachine : m.syncMachineScope === true
+        let peerDir = String(args.peerDir || '').trim()
+        if (!peerDir) {
+          // Resolve the remote home once, short timeout; an unreachable host
+          // surfaces as a normal connection error.
+          const res = await b.pool.exec('printf %s "$HOME"', { timeoutMs: Math.min(config.commandTimeoutMs, 5000) })
+          if (res.code !== 0 || !String(res.stdout || '').trim()) throw new Error('rw_memory_peer: could not resolve the remote home directory — pass peerDir explicitly.')
+          peerDir = String(res.stdout).trim().replace(/\/+$/, '') + '/.dsh/memory'
+        }
+        const sftp = await b.pool.sftp()
+        const store = memoryStore()
+        const result = action === 'push'
+          ? await peerPush({ sftp, store, remoteDir: peerDir, includeMachine })
+          : await peerPull({ sftp, store, remoteDir: peerDir, includeMachine })
+        const scopeRows = result.scopes.map((s) => `  ${s.scope}: ${action === 'push' ? s.pushed : s.pulled + ' adopted'} file(s)`).join('\n')
+        const machineNote = (result.skippedMachine || []).length ? `\n(machine scope skipped: ${result.skippedMachine.join(', ')})` : ''
+        const collisionNote = result.collisions ? `\n${result.collisions} same-name/different-content pair(s) kept as BOTH files (edit race).` : ''
+        return {
+          text: `Hub ${action === 'push' ? 'pushed to' : 'pulled from'} ${toDisplayPath(peerDir, b.pool.platform)} — ${action === 'push' ? result.pushed : result.pulled} file(s).\n${scopeRows || '  (nothing to sync)'}${machineNote}${collisionNote}`,
+        }
       },
     }),
 
@@ -3349,9 +3938,11 @@ export async function apply(ctx, config) {
   const agents = typeof ctx.get === 'function' ? ctx.get('agents') : undefined
   if (agents && typeof agents.list === 'function') {
     for (const agent of agents.list()) installLocalToolRestriction(agent)
+    for (const agent of agents.list()) injectMemoryRecall(agent)
   }
   if (typeof ctx.on === 'function') {
     ctx.on('agent/created', ({ agent }) => installLocalToolRestriction(agent))
+    ctx.on('agent/created', ({ agent }) => injectMemoryRecall(agent))
     ctx.on('agent/disposed', ({ agent }) => { void disposeLocalToolRestriction(agent) })
   }
   ctx.effect(
@@ -3469,6 +4060,40 @@ export async function apply(ctx, config) {
         if (signal && signal.aborted) return
         remoteSkills.invalidate()
       } catch { /* cache invalidation is best-effort and never blocks the tool */ }
+    })
+  }
+
+  // ── memory digest suggestion (design §4.3) ──────────────────────────────
+  // After N successful-ish rw_exec calls in one REMOTE session, nudge ONCE:
+  // "if you learned something durable, offer rw_memory_write". Never writes
+  // automatically — the model drafts, the user confirms (same policy as the
+  // rest of the memory surface).
+  if (typeof ctx.on === 'function') {
+    const memoryExecCounts = new WeakMap()
+    const memorySuggested = new WeakSet()
+    ctx.on('tools/result', (result, hookContext) => {
+      try {
+        const m = memoryConfig()
+        if (m.enabled === false) return
+        const threshold = Number(m.digestSuggestAfter) || 0
+        if (threshold <= 0) return
+        const name = String((hookContext && hookContext.name) || (result && result.name) || '')
+        if (name !== 'rw_exec') return
+        const agent = hookContext && hookContext.agent
+        if (!agent || !agent.session || !agent.session.header) return
+        const signal = (hookContext && hookContext.signal) || (result && result.signal)
+        if (signal && signal.aborted) return
+        const cwd = agent.session.header.cwd
+        if (!cwd) return
+        const { remotePath, machine } = resolveMirrorForLocal(String(cwd))
+        if (!remotePath || !machine) return // local session: no memory surface by default
+        const count = (memoryExecCounts.get(agent) || 0) + 1
+        memoryExecCounts.set(agent, count)
+        if (count < threshold || memorySuggested.has(agent)) return
+        memorySuggested.add(agent)
+        const msg = buildMemoryDigestSuggestionMessage({ createUserMessage: userMessageFactory() })
+        if (msg && agent.inbox && typeof agent.inbox.prepend === 'function') agent.inbox.prepend('next-step', msg)
+      } catch { /* the suggestion is advisory and must never break the tool */ }
     })
   }
 
@@ -3735,6 +4360,12 @@ export async function apply(ctx, config) {
     const prev = i >= 0 ? machines[i] : null
     const credBackend = body.credentialBackend === 'plain' ? 'plain'
       : (body.encryptPassword ? platformBackend() : (prev && prev.credentialBackend ? prev.credentialBackend : 'plain'))
+    // Issue #212: the per-machine plain-login terminal flag. An omitted flag
+    // keeps the stored one (older clients, partial API updates); an explicit
+    // boolean wins — including false, which clears it.
+    const keepNoCommand = body.terminalNoCommand === undefined
+      ? !!(prev && prev.terminalNoCommand)
+      : !!body.terminalNoCommand
     const rec = {
       id,
       name: String(body.name || '').trim() || host,
@@ -3779,6 +4410,14 @@ export async function apply(ctx, config) {
         credentialBackend: prev && prev.credentialBackend,
       }, config),
       sshBinary: String(body.sshBinary || '').trim(),
+      ...(keepNoCommand ? { terminalNoCommand: true } : {}),
+      // Issue #206: the per-machine shell. A form that omits it (or an older
+      // client) keeps the stored value — a rebuild that dropped the field used
+      // to wipe a hand-edited shell on the next save (picking a workspace was
+      // enough); an explicit '' clears it.
+      shell: body.shell === undefined
+        ? String((prev && prev.shell) || '')
+        : String(body.shell || '').trim(),
       // Issue #54: the per-machine `dsh web` launch command was only
       // ever writable by the deploy flow or by hand-editing
       // machines.json — the README told users to set it and the
@@ -3872,6 +4511,20 @@ export async function apply(ctx, config) {
     // alone, so a fresh registry stays "no choice yet" (not an
     // explicit none) and a previously-cleared registry stays cleared.
     saveMachines(machines, store.currentId, false)
+    // Editing the ACTIVE machine must re-point the live pool, not just the
+    // registry. The pool keeps the target it was APPLIED with, and every
+    // forward start / rw_* call dials through it — so without this the settings
+    // page showed the new address while 启动 still connected to the old one
+    // ("ssh: connect to host <old>: Host is down"). setTarget() closes a live
+    // connection only when an identity field actually changed.
+    let poolWarning = ''
+    if (!ephemeral && store.currentId === rec.id) {
+      try {
+        await applyActiveMachine()
+      } catch (err) {
+        poolWarning = String((err && err.message) || err)
+      }
+    }
     // Issue #67: an EDITED connection identity (host/user/port) must
     // carry the machine's existing workspaces over — without this the
     // mirrors stayed bound to the old address and the user had to
@@ -3923,6 +4576,7 @@ export async function apply(ctx, config) {
       ...(reboundMirrors ? { reboundMirrors } : {}),
       ...(warning ? { warning, warningDetail } : {}),
       ...(sshConfigWarning ? { sshConfigWarning } : {}),
+      ...(poolWarning ? { poolWarning } : {}),
     }
   }
 
@@ -4046,7 +4700,9 @@ export async function apply(ctx, config) {
     const started = Date.now()
     try {
       await probe.connect()
-      await probe.exec('true', { timeoutMs: 10000 })
+      // `echo ok`, not `true`: cmd.exe (default shell of a stock Windows OpenSSH
+      // server) has no `true`, which made a healthy host probe as "unavailable".
+      await probe.exec('echo ok', { timeoutMs: 10000 })
     } finally {
       probe.close()
     }
@@ -4121,6 +4777,7 @@ export async function apply(ctx, config) {
         port: t.aliasNative ? 22 : (Number(eff.port) || 22),
         username: t.aliasNative ? '' : String(eff.username || ''),
         alias: aliasOf(eff),
+        mirrorOrigin: mirrorOrigin(eff),
       }
     }
     const rec = store.currentId && machineIndex(store.currentId) >= 0 ? machines[machineIndex(store.currentId)] : null
@@ -4137,6 +4794,7 @@ export async function apply(ctx, config) {
       port: t.aliasNative ? 22 : (Number(m.port) || 22),
       username: t.aliasNative ? '' : String(m.username || ''),
       alias: aliasOf(m),
+      mirrorOrigin: mirrorOrigin(m),
     }
   }
 
@@ -4348,81 +5006,22 @@ export async function apply(ctx, config) {
       handler: async (req, res) => {
         if (req.method !== 'GET') return sendJson(res, 405, { error: 'method not allowed' })
         try {
-          const q = new URL(req.url, 'http://localhost').searchParams
-          let local = q.get('local') ? decodeURIComponent(q.get('local')) : ''
-          const sessionId = q.get('sessionId') ? decodeURIComponent(q.get('sessionId')) : ''
+          let { local, sessionId } = requestSessionHint(req)
           let resolvedVia = 'query'
           if (!local && sessionId) {
-            // 1) Live in-memory session header (active sessions only).
-            try {
-              const sessions = ctx && typeof ctx.get === 'function' ? ctx.get('sessions') : null
-              const session = sessions && typeof sessions.get === 'function' ? sessions.get(sessionId) : null
-              const header = session && session.header ? session.header : null
-              if (header && header.cwd) {
-                local = String(header.cwd)
-                resolvedVia = 'session'
-              }
-            } catch { /* sessions service unavailable */ }
-            // 2) Durable session log header (works for historical sessions too):
-            //    walk $DSH_HOME/sessions/<projectKey>/<sessionId>/session.jsonl.zstd
-            //    and read the header line (first zstd frame) for cwd.
-            if (!local) {
-              try {
-                const sessionsRoot = path.join(dshBase(), 'sessions')
-                if (existsSync(sessionsRoot)) {
-                  const targetDir = encodeSegmentSafe(sessionId)
-                  for (const projDir of readdirSync(sessionsRoot)) {
-                    const projPath = path.join(sessionsRoot, projDir)
-                    if (!statSync(projPath, { throwIfNoEntry: false })?.isDirectory?.()) continue
-                    const sessDir = path.join(projPath, targetDir)
-                    if (!statSync(sessDir, { throwIfNoEntry: false })?.isDirectory?.()) continue
-                    const logFile = ['session.jsonl.zstd', 'session.jsonl', 'session.jsonl.gz'].map((n) => path.join(sessDir, n)).find((p) => existsSync(p))
-                    if (!logFile) continue
-                    const cwd = readSessionHeaderCwd(logFile)
-                    if (cwd) {
-                      local = cwd
-                      resolvedVia = 'session-log'
-                      break
-                    }
-                  }
-                }
-              } catch { /* session log scan failed */ }
+            local = lookupSessionCwd(sessionId, { sessions: sessionsSvc() })
+            if (local) resolvedVia = 'session'
+            else {
+              local = lookupSessionCwd(sessionId, { dshHome: dshBase() })
+              if (local) resolvedVia = 'session-log'
             }
           }
-          const root = remoteWorkspacesRoot()
-          const norm = (p) => path.resolve(String(p || '')).replace(/[\\/]+$/, '') || ''
-          let matched = ''
-          let matchedRemote = ''
-          if (local && existsSync(root)) {
-            const base = norm(local)
-            for (const hostDir of readdirSync(root)) {
-              const hostPath = path.join(root, hostDir)
-              if (!statSync(hostPath, { throwIfNoEntry: false })?.isDirectory?.()) continue
-              for (const mirrorDir of readdirSync(hostPath)) {
-                const metaPath = path.join(hostPath, mirrorDir, '.dsh-remote-meta.json')
-                if (!existsSync(metaPath)) continue
-                try {
-                  const meta = JSON.parse(readFileSync(metaPath, 'utf8'))
-                  const mirrorAbs = norm(path.join(hostPath, mirrorDir))
-                  // Exact mirror dir match, or the local path is inside the mirror dir.
-                  if (mirrorAbs === base || base.startsWith(mirrorAbs + path.sep) || base.startsWith(mirrorAbs + '/')) {
-                    if (mirrorAbs.length > matched.length) {
-                      matched = mirrorAbs
-                      matchedRemote = String(meta.remotePath || '')
-                    }
-                  }
-                } catch { /* skip unparsable meta */ }
-              }
-            }
-          }
-          // Issue #13: a non-mirror session is LOCAL — remotePath stays empty.
-          const remotePath = matchedRemote || ''
+          const { remotePath, mirrorDir } = resolveMirrorForLocal(local)
+          // Issue #13: sessions without a mirror never fall back to the active machine.
           return sendJson(res, 200, {
-            local, remotePath, mirrorDir: matched || null,
-            // `fallback:true` now means "this session is NOT a remote session"
-            // (used to mean "fell back to machine workspace").
-            fallback: !matchedRemote,
-            mode: matchedRemote ? 'remote' : 'local',
+            local, remotePath, mirrorDir,
+            fallback: !remotePath,
+            mode: remotePath ? 'remote' : 'local',
             resolvedVia,
           })
         } catch (err) {
@@ -4454,14 +5053,15 @@ export async function apply(ctx, config) {
     // Mirror/connection surface (extracted for issue #82).
     ...createWorkspaceRoutes({
       sendJson, readBody, parseJsonObject, config, pool, backendFor, status, isRemoteDir, persistWorkspace, ensureMirror,
-      aliasOf, activeMachine, startAutoPush, applyRequestedMachine, registerMirroredWorkspace, localPickCapability,
+      aliasOf, activeMachine, activeMirrorOrigin, startAutoPush, applyRequestedMachine, registerMirroredWorkspace, localPickCapability,
       pickLocalNative, listLocalDrives, probeMachineRecord, setCurrent, knownHostsFile, prepareMirrorTarget, machineForId: (id) => machines.find((m) => m.id === id),
     }),
     ...createSearchRoutes({ searches: workspaceSearches, sendJson, readBody, resolveRequestBinding: resolveWorkbenchBinding, isIgnoredFor: searchIgnoreMatcher }),
     ...createGitRoutes({ sendJson, resolveRequestBinding: resolveWorkbenchBinding, decodeBuf, config }),
     ...createFsRoutes({
-      sendJson, readBody, resolveRequestBinding: resolveWorkbenchBinding, decodeBuf, encodeText, audit, config, mirrorDirFor,
+      sendJson, readBody, resolveRequestBinding: resolveWorkbenchBinding, decodeBuf, encodeText, audit, config, mirrorDirFor, ensureBoundMirror,
       onRemoteMutation: () => { if (remoteSkills) remoteSkills.invalidate() },
+      openLocalPath, mirrorRoot: remoteWorkspacesRoot,
     }),
 
     // Embedded terminal (P1): one host-owned PTY session per machine, polled.
@@ -4605,7 +5205,10 @@ export async function apply(ctx, config) {
       resolveDirBinding: listDirBindingForApi,
       listRemoteProjects: listRemoteProjectsForApi,
       revealMirrorFolderRecord: revealMirrorFolderForApi,
-      resolveMachine: resolveMachineForApi,
+      resolveMachine: (id) => {
+        const machine = resolveMachineForApi(id)
+        return { ...machine, ...machine.mirrorOrigin }
+      },
       ensureMirror,
       registerMirroredWorkspace,
       checkRemoteDir: checkRemoteDirForApi,
@@ -4627,6 +5230,7 @@ export async function apply(ctx, config) {
       workspaceRegistry: () => (ctx && typeof ctx.get === 'function' ? ctx.get('workspaceRegistry') : undefined),
       forgetRemotePath,
       isSessionLive,
+      listLiveWorkspaceSessions,
     })
     // cordis 4: `ctx.provide(name, value)` is the raw service registry (the
     // `Service` base class is only sugar around it). Guarded because a minimal

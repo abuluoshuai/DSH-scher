@@ -5,14 +5,18 @@
 // files with the newer npm tarball. This module owns the version check and the
 // tarball apply:
 //
-//   • checkLatestVersion() — query the npm registry for the `latest` dist-tag;
+//   • fetchLatestVersion() — query npm latest, falling back to an official stable GitHub release;
 //   • applyUpdate() — download the tarball, extract package/{lib,package.json,
 //     cordis.patch.yml} with a minimal tar reader, verify the version, then
 //     replace the installed files atomically (temp file + rename, never a
-//     half-written lib/*.js). A `.dsh-remote-updated` marker records the version
-//     that landed; the host half removes it once that version is the code it is
-//     actually running (see LOADED_VERSION), so the marker means "restart still
-//     required" rather than "an update once happened".
+//     half-written lib/*.js) and remove managed files the new tarball dropped,
+//     so the tree ends up exactly what shipped. A failure rolls back EVERY
+//     file it touched — the tree is always fully old or fully new, never
+//     half-applied (the #164 promise, completed). A `.dsh-remote-updated`
+//     marker records the version that landed; the host half removes it once
+//     that version is the code it is actually running (see LOADED_VERSION), so
+//     the marker means "restart still required" rather than "an update once
+//     happened".
 //   • reloadSelf() — swap the RUNNING host half to the code now on disk: drop
 //     Node's module caches for this package's own files, then dispose + re-init
 //     the loader entry so apply() runs again from the fresh module. Without it
@@ -22,10 +26,127 @@
 // Every failure aborts without touching the installed files (a bad download or
 // a version mismatch must never break the running plugin).
 
+import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import http from 'node:http'
+import https from 'node:https'
+import tls from 'node:tls'
+import { gunzipSync, inflateSync, brotliDecompressSync } from 'node:zlib'
+// Update-only proxy support uses builtins so partial-install self-healing
+// never needs to import an unavailable package or missing sibling module.
+const CAP = 32 * 1024 * 1024
+
+export function updateProxyFor(url, env = process.env) {
+  const target = new URL(url)
+  const bypass = env.no_proxy ?? env.NO_PROXY ?? ''
+  const host = target.hostname.toLowerCase()
+  for (const item of bypass.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)) {
+    if (item === '*') return ''
+    const match = /^(.*?)(?::(\d+))?$/.exec(item)
+    if (match[2] && match[2] !== (target.port || '443')) continue
+    const domain = match[1].replace(/^\*?\./, '')
+    if (host === domain || host.endsWith('.' + domain)) return ''
+  }
+  return env.https_proxy || env.HTTPS_PROXY || env.http_proxy || env.HTTP_PROXY || ''
+}
+
+export async function requestThroughProxy(url, options, proxyUrl) {
+  const target = new URL(url), proxy = new URL(proxyUrl)
+  if (target.protocol !== 'https:' || !['http:', 'https:'].includes(proxy.protocol)) throw new Error('Update HTTPS proxy must use http:// or https://')
+  if (options.signal?.aborted) throw new DOMException('Update request aborted', 'AbortError')
+  return new Promise((resolve, reject) => {
+    let socket, secure, request, agent, done = false
+    const cleanup = () => { options.signal?.removeEventListener('abort', abort); agent?.destroy(); request?.destroy(); secure?.destroy(); socket?.destroy(); tunnel.destroy() }
+    const fail = error => { if (done) return; done = true; cleanup(); reject(error) }
+    const abort = () => fail(new DOMException('Update request aborted', 'AbortError'))
+    const headers = { host: target.host }
+    if (proxy.username || proxy.password) headers['proxy-authorization'] = 'Basic ' + Buffer.from(decodeURIComponent(proxy.username) + ':' + decodeURIComponent(proxy.password)).toString('base64')
+    const transport = proxy.protocol === 'https:' ? https : http
+    const tunnel = transport.request({ hostname: proxy.hostname, port: proxy.port || (proxy.protocol === 'https:' ? 443 : 80), method: 'CONNECT', path: target.host.includes(':') ? target.host : target.host + ':443', headers })
+    tunnel.on('error', fail)
+    tunnel.on('connect', (response, connected, head) => {
+      socket = connected
+      if (response.statusCode !== 200) { fail(Object.assign(new Error('HTTPS proxy CONNECT returned HTTP ' + response.statusCode), { code: 'PROXY_HTTP_' + response.statusCode })); return }
+      if (head.length) socket.unshift(head)
+      secure = tls.connect({ socket, servername: target.hostname, ...(options.ca ? { ca: options.ca } : {}) })
+      secure.on('error', fail)
+      secure.once('secureConnect', () => {
+        agent = new https.Agent({ keepAlive: false }); agent.createConnection = () => secure
+        request = https.request(target, { method: options.method || 'GET', headers: options.headers, agent }, response => {
+          const chunks = []; let size = 0
+          response.on('error', fail)
+          response.on('aborted', () => fail(new Error('Update response interrupted')))
+          response.on('data', chunk => { size += chunk.length; if (size > CAP) fail(new Error('Update response exceeds size limit')); else chunks.push(chunk) })
+          response.on('end', () => {
+            if (done) return
+            try {
+              let bytes = Buffer.concat(chunks)
+              const encoding = response.headers['content-encoding']
+              if (encoding === 'gzip') bytes = gunzipSync(bytes, { maxOutputLength: CAP })
+              else if (encoding === 'deflate') bytes = inflateSync(bytes, { maxOutputLength: CAP })
+              else if (encoding === 'br') bytes = brotliDecompressSync(bytes, { maxOutputLength: CAP })
+              done = true; cleanup()
+              resolve({ ok: response.statusCode >= 200 && response.statusCode < 300, status: response.statusCode, headers: new Headers(response.headers), json: async () => JSON.parse(bytes.toString('utf8')), arrayBuffer: async () => bytes })
+            } catch (error) { fail(error) }
+          })
+        })
+        request.on('error', fail); request.end()
+      })
+    })
+    options.signal?.addEventListener('abort', abort, { once: true })
+    if (options.signal?.aborted) abort(); else tunnel.end()
+  })
+}
+
+export async function fetchUpdate(url, options = {}, hops = 0) {
+  const proxy = updateProxyFor(url)
+  // Unit tests retain their injected global fetch and never contact production.
+  if (!proxy || process.env.NODE_TEST_CONTEXT) return fetch(url, options)
+  const response = await requestThroughProxy(url, options, proxy)
+  if ([301, 302, 303, 307, 308].includes(response.status) && response.headers.get('location')) {
+    if (hops >= 5) throw new Error('Too many update redirects')
+    const next = new URL(response.headers.get('location'), url)
+    if (next.protocol !== 'https:') throw new Error('Update redirect must retain HTTPS')
+    const headers = new Headers(options.headers)
+    if (next.origin !== new URL(url).origin) { headers.delete('authorization'); headers.delete('cookie') }
+    return fetchUpdate(next.href, { ...options, headers: Object.fromEntries(headers) }, hops + 1)
+  }
+  return response
+}
+
+// Official release fallback only. Never install an unchecked mirror response.
+const REPO = 'https://api.github.com/repos/flymysql/dsh-remote/releases/'
+export const stableVersion = value => typeof value === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value)
+export async function fetchRelease(version, fetchImpl = fetchUpdate, timeoutMs = 8000) {
+  if (version !== undefined && !stableVersion(version)) throw new Error('Invalid stable release version')
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs)
+  timer.unref?.()
+  try {
+    const response = await fetchImpl(REPO + (version ? 'tags/v' + version : 'latest'), { signal: controller.signal, headers: { accept: 'application/vnd.github+json', 'user-agent': 'dsh-remote-updater' } })
+    if (!response.ok) throw new Error('GitHub Release HTTP ' + response.status)
+    const release = await response.json()
+    const found = String(release?.tag_name || '').replace(/^v/, '')
+    if (!stableVersion(found) || version && found !== version || release.draft !== false || release.prerelease !== false) throw new Error('GitHub Release is not the requested stable release')
+    const filename = 'dsh-remote-' + found + '.tgz'
+    const asset = release.assets?.find(a => a.name === filename && a.state === 'uploaded')
+    if (!asset || !/^sha256:[a-f0-9]{64}$/i.test(asset.digest || '') || !Number.isFinite(asset.size) || asset.size <= 0 || asset.size > 32 * 1024 * 1024) throw new Error('GitHub Release has no verified installation archive')
+    return { version: found, source: 'github', url: 'https://github.com/flymysql/dsh-remote/releases/download/v' + found + '/' + filename, integrity: 'sha256-' + Buffer.from(asset.digest.slice(7), 'hex').toString('base64') }
+  } finally { clearTimeout(timer) }
+}
+
+export async function downloadReleaseBytes(url, fetchImpl = fetchUpdate, timeoutMs = 60000) {
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetchImpl(url, { signal: controller.signal })
+    if (!response.ok) throw new Error('download failed (HTTP ' + response.status + ')')
+    const bytes = Buffer.from(await response.arrayBuffer())
+    if (bytes.length > 32 * 1024 * 1024) throw new Error('Update archive exceeds size limit')
+    return bytes
+  } finally { clearTimeout(timer) }
+}
 
 const NPM_PACKAGE = 'dsh-remote'
 const REGISTRY_URL = 'https://registry.npmjs.org/' + NPM_PACKAGE + '/latest'
@@ -108,7 +229,7 @@ export function gtVersion(a, b) {
  * 三者的处置完全不同，必须让用户看到真实原因。
  * @param timeoutMs - 超时（看门狗只负责中止，不影响进程存活）。
  */
-export async function fetchLatestVersion(timeoutMs = 8000) {
+async function fetchNpmLatestVersion(timeoutMs = 8000, fetchImpl = fetchUpdate) {
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -117,27 +238,84 @@ export async function fetchLatestVersion(timeoutMs = 8000) {
     if (typeof timer.unref === 'function') timer.unref()
     let res
     try {
-      res = await fetch(REGISTRY_URL, { signal: controller.signal, headers: { accept: 'application/json' } })
-    } finally {
-      clearTimeout(timer)
-    }
-    if (res.status === 429) {
-      return { error: 'npm registry 限流（HTTP 429）——请求过于频繁，稍后会自动恢复', reason: 'rate-limited', status: 429 }
-    }
-    if (!res.ok) {
-      return { error: `npm registry 返回 HTTP ${res.status}`, reason: 'http', status: res.status }
-    }
-    const data = await res.json().catch(() => null)
-    const version = typeof data?.version === 'string' && data.version ? data.version : null
-    if (!version) return { error: 'npm registry 响应里没有可用的版本号', reason: 'malformed' }
-    return { version }
+      res = await fetchImpl(REGISTRY_URL, { signal: controller.signal, headers: { accept: 'application/json' } })
+      if (res.status === 429) {
+        return { error: 'npm registry 限流（HTTP 429）——请求过于频繁，稍后会自动恢复', reason: 'rate-limited', status: 429 }
+      }
+      if (!res.ok) {
+        return { error: `npm registry 返回 HTTP ${res.status}`, reason: 'http', status: res.status }
+      }
+      const data = await res.json().catch(error => { if (error?.name === 'AbortError') throw error; return null })
+      const version = stableVersion(data?.version) ? data.version : null
+      if (!version) return { error: 'npm registry 响应里没有可用的版本号', reason: 'malformed' }
+      return { version }
+    } finally { clearTimeout(timer) }
   } catch (err) {
     const aborted = err?.name === 'AbortError'
     return {
       error: aborted ? `连接 npm registry 超时（${timeoutMs}ms）` : '无法连接 npm registry',
       reason: aborted ? 'timeout' : 'network',
+      ...((err?.cause?.code || err?.code) ? { networkCode: String(err.cause?.code || err.code) } : {}),
     }
   }
+}
+
+/** npm preferred; a registry outage does not disable official GitHub releases. */
+export async function fetchLatestVersion(timeoutMs = 8000, { fetchImpl = fetchUpdate } = {}) {
+  const primary = await fetchNpmLatestVersion(timeoutMs, fetchImpl)
+  if (!primary.error) return primary
+  try {
+    const release = await fetchRelease(undefined, fetchImpl, timeoutMs)
+    return { version: release.version, source: release.source }
+  } catch (error) {
+    return { ...primary, error: primary.error + (primary.networkCode ? '（' + primary.networkCode + '）' : '') + '；GitHub 备用来源也不可用', fallbackError: String(error.message || error) }
+  }
+}
+
+/**
+ * Fetch the npm metadata for one exact published version and return its
+ * `dist.integrity` (issue #169) — the SRI string the registry itself computed
+ * over the tarball bytes. This is the root of trust `applyUpdate` verifies
+ * the downloaded bytes against: TLS protects the transport, not the content.
+ *
+ * @param {string} version - exact published version.
+ * @param {Function} [fetchImpl] - fetch stand-in (tests inject here).
+ * @param {number} [timeoutMs] - watchdog budget; the caller does not await the timer.
+ * @returns {Promise<string>} the SRI string ("sha512-…").
+ */
+export async function fetchDistIntegrity(version, fetchImpl = fetchUpdate, timeoutMs = 15000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  if (typeof timer.unref === 'function') timer.unref()
+  try {
+    const res = await fetchImpl(`https://registry.npmjs.org/${NPM_PACKAGE}/${encodeURIComponent(version)}`, {
+      signal: controller.signal,
+      headers: { accept: 'application/vnd.npm.install-v1+json' },
+    })
+    if (!res.ok) throw new Error(`registry metadata returned HTTP ${res.status}`)
+    const data = await res.json().catch(error => { if (error?.name === 'AbortError') throw error; return null })
+    const integrity = data?.dist?.integrity
+    if (typeof integrity !== 'string' || !/^(sha512|sha256)-[A-Za-z0-9+/=]+$/.test(integrity)) {
+      throw new Error('registry metadata carries no usable dist.integrity')
+    }
+    return integrity
+  } finally { clearTimeout(timer) }
+}
+
+/**
+ * Verify downloaded bytes against an npm `dist.integrity` SRI string.
+ * Throws (never returns false) so a mismatch aborts the update before the
+ * tar is even gunzipped.
+ * @param {Buffer} buf - the downloaded tarball bytes.
+ * @param {string} integrity - SRI string from the registry metadata.
+ */
+export function assertIntegrity(buf, integrity) {
+  const [alg, expected] = String(integrity || '').split('-')
+  if ((alg !== 'sha512' && alg !== 'sha256') || !expected) {
+    throw new Error(`unsupported dist.integrity: ${integrity}`)
+  }
+  const actual = createHash(alg).update(buf).digest('base64')
+  if (actual !== expected) throw new Error(`tarball integrity mismatch: expected ${alg}-${expected}, got ${alg}-${actual}`)
 }
 
 /** Minimal POSIX ustar reader (regular files only) — npm tarballs are gzipped tar. */
@@ -161,9 +339,11 @@ function parseTar(buf) {
 
 /**
  * Download the given version's tarball and atomically replace the installed
- * package files (lib/*.js, cordis.patch.yml, package.json). On success writes
- * `.dsh-remote-updated` in the install dir; throws on any failure (leaves the
- * installed files untouched).
+ * package files (lib/**, cordis.patch.yml, package.json), removing managed
+ * files the new tarball no longer ships so the tree is exactly what shipped.
+ * On success writes `.dsh-remote-updated` in the install dir and returns
+ * `{ok, to, changed, removed}`; throws on any failure after attempting to
+ * roll back every touched file (the tree ends up old, never half-applied).
  * @param targetVersion - exact npm version to install (e.g. "0.8.0").
  */
 export async function applyUpdate(targetVersion, options = {}) {
@@ -176,7 +356,7 @@ export async function applyUpdate(targetVersion, options = {}) {
   }
   const tarballUrl = `https://registry.npmjs.org/${NPM_PACKAGE}/-/${NPM_PACKAGE}-${targetVersion}.tgz`
   const dir = path.resolve(options.dir || selfDir())
-  const doFetch = options.fetchImpl || fetch
+  const doFetch = options.fetchImpl || fetchUpdate
   const writeAtomic = options.writeFileAtomic || writeFileAtomic
   const restoreFile = options.restoreFile || copyFileSync
   const tmpRoot = path.join(dir, `.dsh-remote-update-${Date.now()}`)
@@ -188,16 +368,26 @@ export async function applyUpdate(targetVersion, options = {}) {
       // Offline repair must not contact the registry at all.
       buf = readFileSync(options.tarballPath)
     } else {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 60000)
-      let res
+      if (!stableVersion(targetVersion)) throw new Error('Invalid stable update version')
+      let integrity, registryFailure
       try {
-        res = await doFetch(tarballUrl, { signal: controller.signal })
-      } finally {
-        clearTimeout(timer)
+        integrity = options.integrity ?? await fetchDistIntegrity(targetVersion, doFetch)
+        buf = await downloadReleaseBytes(tarballUrl, doFetch)
+      } catch (error) { registryFailure = error }
+      if (registryFailure) {
+        // A malformed integrity response is not a connectivity failure: do not
+        // turn a failed trust check into a less strict installation path.
+        if (/no usable dist\.integrity|unsupported dist\.integrity/i.test(registryFailure.message)) throw registryFailure
+        try {
+          const release = await fetchRelease(targetVersion, doFetch)
+          integrity = release.integrity
+          buf = await downloadReleaseBytes(release.url, doFetch)
+        } catch (fallback) {
+          throw new Error(String(registryFailure.message) + '; GitHub fallback failed: ' + String(fallback.message))
+        }
       }
-      if (!res.ok) throw new Error(`download failed (HTTP ${res.status})`)
-      buf = Buffer.from(await res.arrayBuffer())
+      // Hash mismatches never trigger source switching and never touch files.
+      assertIntegrity(buf, integrity)
     }
     // npm tarballs are gzipped tar; extract the package/ directory.
     const { gunzipSync } = await import('node:zlib')
@@ -267,6 +457,19 @@ export async function applyUpdate(targetVersion, options = {}) {
       writeAtomic(dest, bytes)
       changed.push(path.relative(dir, dest).split(path.sep).join('/'))
     }
+    // Completing #164 (commit 25e0e95): its promise is that a failed update
+    // can never leave a half-applied tree, so the rollback must attempt EVERY
+    // file — stopping at the first restore failure strands the files behind
+    // it and produces exactly the mixed tree this function exists to prevent.
+    // Verified shape: an old tree shipping the extension-less file `lib/tui`
+    // met a tarball adding `lib/tui/helper.js`; the install died ENOTDIR
+    // after lib/index.js landed, the reverse-order restore hit the
+    // never-existed helper.js first (rmSync ENOTDIR, its parent still being
+    // the old file), and the old `break` left index.js NEW while
+    // package.json stayed OLD — auto-update then retried the doomed swap
+    // forever. Keep the FIRST failure in the message (the backup is retained
+    // either way) but keep restoring, so the tree ends fully old even when
+    // some restores keep failing.
     const rollback = () => {
       if (!mutationStarted) return
       for (const [dest, saved] of [...backups].reverse()) {
@@ -275,14 +478,50 @@ export async function applyUpdate(targetVersion, options = {}) {
           if (saved.existed) restoreFile(saved.path, dest)
           else rmSync(dest, { force: true })
         } catch (error) {
-          rollbackError = `rollback failed at ${path.relative(dir, dest)}: ${(error && error.message) || error}; backup retained at ${backupRoot}`
-          break
+          if (!rollbackError) {
+            rollbackError = `rollback failed at ${path.relative(dir, dest)}: ${(error && error.message) || error}; backup retained at ${backupRoot}`
+          }
         }
       }
+    }
+    // Files the new tarball no longer ships must not outlive the swap: the
+    // marker names the version whose tree is on disk, so a leftover
+    // lib/legacy-helper.js makes the install claim a version whose tree is
+    // not what shipped (verified: a dropped file survived every update, and
+    // the repairInstall path drives this same code, so a repaired tree must
+    // drop the leftovers too). The walk stays bounded to the surface this
+    // updater manages — everything under lib/ plus cordis.patch.yml — so
+    // package-local state it must not own (update-mode, the marker, README…)
+    // is never touched. Each removal joins the SAME transaction: the file is
+    // backed up first, so a later failure resurrects it through the ordinary
+    // rollback and the tree returns fully old. Best-effort per file; removals
+    // that landed are reported in the `removed` list.
+    const removeStale = () => {
+      const wanted = new Set(manifest.map((entry) => entry.dest))
+      const stale = []
+      for (const rel of listFilesRecursive(installLib)) {
+        const dest = path.join(installLib, rel)
+        if (!wanted.has(dest)) stale.push(dest)
+      }
+      const patchYml = path.join(dir, 'cordis.patch.yml')
+      if (existsSync(patchYml) && !wanted.has(patchYml)) stale.push(patchYml)
+      const removed = []
+      for (const dest of stale) {
+        try {
+          backup(dest)
+          rmSync(dest, { force: true })
+          mutationStarted = true
+          removed.push(path.relative(dir, dest).split(path.sep).join('/'))
+        } catch { /* best-effort: one undeletable leftover must not fail the swap */ }
+      }
+      return removed
     }
 
     try {
       for (const { src, dest } of manifest) install(src, dest)
+      // Completing the transaction also means clearing what the new tarball
+      // dropped; the removals share the backup table the rollback restores.
+      const removed = removeStale()
       // Do not trust the writes alone: verify every selected tarball file after
       // the install, including nested .cjs/.js files and package metadata.
       for (const { src, dest } of manifest) {
@@ -297,7 +536,7 @@ export async function applyUpdate(targetVersion, options = {}) {
       backup(marker)
       mutationStarted = true
       writeAtomic(marker, Buffer.from(String(targetVersion)))
-      return { ok: true, to: targetVersion, changed }
+      return { ok: true, to: targetVersion, changed, removed }
     } catch (error) {
       rollback()
       if (rollbackError) {

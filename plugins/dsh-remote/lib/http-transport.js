@@ -1,9 +1,49 @@
-// The routes in index.js are bounded JSON handlers, not arbitrary HTTP proxy
-// handlers. Keep their implementation shared with legacy Web hosts while using
-// Connection's authenticated, carrier-neutral channel on portless Desktop.
+// Share plugin handlers with legacy Web hosts while using Connection's
+// authenticated, carrier-neutral Fetch channel on Desktop.
 import { Readable } from 'node:stream'
 
 const MAX_BODY_BYTES = 1024 * 1024
+
+function streamBody(chunks, signal) {
+  let onAbort
+  let stopped = false
+  const stop = () => {
+    stopped = true
+    signal.removeEventListener('abort', onAbort)
+  }
+  return new ReadableStream({
+    start(controller) {
+      onAbort = () => {
+        stop()
+        controller.error(signal.reason)
+        // SFTP range reads close their own handle. Finish the iterator as soon
+        // as any in-flight read settles, without delaying the client's abort.
+        void chunks.return().catch(() => {})
+      }
+      if (signal.aborted) onAbort()
+      else signal.addEventListener('abort', onAbort, { once: true })
+    },
+    async pull(controller) {
+      try {
+        const { done, value } = await chunks.next()
+        if (stopped) return
+        if (done) {
+          stop()
+          controller.close()
+        } else {
+          controller.enqueue(value)
+        }
+      } catch (error) {
+        stop()
+        controller.error(error)
+      }
+    },
+    cancel() {
+      stop()
+      return chunks.return()
+    },
+  }, { highWaterMark: 0 })
+}
 
 export function connectionRoute(route) {
   // Only the prefix is a real invariant here. `kind`/`exact` belongs to
@@ -49,16 +89,21 @@ export function connectionRoute(route) {
       const req = Readable.from(size ? [Buffer.concat(chunks, size)] : [])
       req.method = request.method
       req.url = route.path + url.search
+      req.signal = request.signal
       const headers = new Headers()
       let response
       const res = {
         statusCode: 200,
         setHeader(key, value) { headers.set(key, value) },
         end(body) { response = new Response(body, { status: this.statusCode, headers }) },
+        stream(chunks) { this.end(streamBody(chunks, request.signal)) },
       }
       try {
         await route.handler(req, res)
-        if (!response) throw new Error('JSON handler did not finish its response')
+        if (!response) {
+          request.signal.throwIfAborted()
+          throw new Error('JSON handler did not finish its response')
+        }
         return response
       } finally {
         req.destroy()
@@ -168,8 +213,30 @@ export function registerHttpTransports(ctx, routes) {
     // Apply DSH's own browser fence to every legacy route; the Connection
     // service is read per request so a late-arriving authenticator still counts.
     const guarded = routes.map((route) => guardRoute(route, () => ctx.get('connection')))
-    const disposers = guarded.map((route) => inner.get('webServer').register(route))
+    // Issue #227: register routes ONE AT A TIME, so a duplicate on route k
+    // does not strand routes 1..k-1 on an unloaded plugin. webServer.register
+    // returns a bare disposer and THROWS on a duplicate; the old
+    // guarded.map(...) + a single trailing effect() never reached that
+    // effect() when route k threw, so the earlier registrations outlived the
+    // plugin (401 instead of 404) and re-enabling collided with them until
+    // the host restarted. Each disposer is collected as it is produced, and
+    // ONE effect hands the whole list to the child fiber — a throw from
+    // route k therefore still reaches the effect line below, which disposes
+    // every registration this callback actually made (the earlier ones), and
+    // only those.
+    const disposers = []
+    const failed = []
+    for (const route of guarded) {
+      try {
+        disposers.push(inner.get('webServer').register(route))
+      } catch (err) {
+        failed.push(route.path + ': ' + String((err && err.message) || err))
+      }
+    }
     inner.effect(() => () => disposers.forEach((dispose) => dispose()), 'dsh-remote.web-routes')
+    if (failed.length) {
+      console.warn('[dsh-remote] some webServer routes did not register:', failed.join('; '))
+    }
   })
   ctx.inject(['connection'], (inner) => {
     const connection = inner.get('connection')

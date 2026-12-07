@@ -37,6 +37,7 @@ async function runGit(pool, cwd, args, signal, limit = LIMIT) {
   signal?.addEventListener('abort', abort, { once: true })
   let output = [], size = 0, tapped = false, truncated = false
   try {
+    cancel.signal.throwIfAborted()
     const argv = [ '--no-pager', '--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.quotePath=false', '-c', 'color.ui=false', '-C', gitPath(cwd), ...args]
     const options = { timeoutMs: 15000, signal: cancel.signal, onData(channel, chunk) {
       if (channel !== 'stdout') return
@@ -52,12 +53,80 @@ async function runGit(pool, cwd, args, signal, limit = LIMIT) {
   } finally { signal?.removeEventListener('abort', abort) }
 }
 
-export async function inspectRemoteGit(binding, { action = 'status', path: relative, staged = false, signal, decodeBuf, encoding } = {}) {
+/**
+ * Enumerate the checkouts a workspace can offer: the root repository and all
+ * its worktrees, or independent repositories below a non-repository root.
+ * `commonDir` identifies the shared object database, so worktrees of one
+ * repository can be labelled as such instead of mistaken for independent ones.
+ */
+export async function listRemoteCheckouts(binding, { signal, maxResults = 50 } = {}) {
   const { pool, ws } = binding
   if (!binding.bound || !ws) throw Object.assign(new Error('Git inspection requires a session bound to a remote workspace'), { httpStatus: 403 })
-  if (!['status', 'diff'].includes(action)) throw Object.assign(new Error('action must be status or diff'), { httpStatus: 400 })
-  if (action === 'diff' && !safeRelative(relative)) throw Object.assign(new Error('A repository-relative Git file path is required'), { httpStatus: 400 })
+  signal?.throwIfAborted()
   await pool.detect()
+  signal?.throwIfAborted()
+  if (!pool.local && pool.platform === 'windows' && !pool.gitBashPath) return { ok: true, available: false, reason: 'unsupported-shell' }
+
+  const entries = []
+  const seen = new Set()
+  const inspect = async (candidate) => {
+    signal?.throwIfAborted()
+    const path = normalizeRemotePath(candidate)
+    if (seen.has(path) || entries.length >= maxResults) return
+    const top = await runGit(pool, path, ['rev-parse', '--show-toplevel', '--git-common-dir', '--is-inside-work-tree'], signal, 16384)
+    if (top.code !== 0) return
+    const lines = top.stdout.replace(/\r\n/g, '\n').split('\n')
+    if (lines.length < 3 || lines[2].trim() !== 'true') return
+    const repo = normalizeRemotePath(lines[0] || path)
+    if (!repo || seen.has(repo)) return
+    const commonRaw = String(lines[1] || '').trim()
+    const commonIsAbsolute = commonRaw.startsWith('/') || (commonRaw.length > 2 && commonRaw[1] === ':') || commonRaw.startsWith(String.fromCharCode(92, 92))
+    const commonDir = commonRaw && !commonIsAbsolute ? joinRemotePath(repo, commonRaw) : normalizeRemotePath(commonRaw)
+    const head = await runGit(pool, repo, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal, 4096)
+    const detached = head.code === 1
+    const branch = head.code === 0 ? head.stdout.trim() : 'HEAD'
+    seen.add(repo)
+    entries.push({ path: repo, commonDir, branch, detached, label: `${branch} · ${repo}` })
+  }
+
+  // Root repository + its worktrees (including worktrees outside the root).
+  const worktrees = await runGit(pool, ws, ['worktree', 'list', '--porcelain'], signal, 64 * 1024)
+  if (worktrees.code === 0) {
+    for (const line of worktrees.stdout.split('\n')) {
+      if (line.startsWith('worktree ')) await inspect(line.slice(9).trim())
+    }
+  } else {
+    // A non-repository root: find .git entries at a bounded depth, including
+    // .git FILES (worktree/submodule pointers), then let rev-parse decide.
+    const script = `cd ${shq(ws)} && find . -maxdepth 4 -name .git -print0`
+    const res = await pool.exec(script, { timeoutMs: 15000, signal })
+    if (res.signal === 'TIMEOUT') throw new Error('checkout discovery timed out')
+    if (res.signal === 'ABORTED') throw new Error('checkout discovery cancelled')
+    if (res.code !== 0 && res.code !== 1 && res.code !== 127) throw new Error(String(res.stderr || `find exited ${res.code}`))
+    for (const record of String(res.stdout || '').split('\0')) {
+      if (!record) continue
+      const rel = record.replace(/^\.\//, '').replace(/\/\.git$/, '')
+      if (rel && rel !== '.') await inspect(joinRemotePath(ws, rel))
+      if (entries.length >= maxResults) break
+    }
+  }
+  return {
+    ok: true, available: true, workspace: ws,
+    repo: entries[0]?.path || '',
+    entries,
+    truncated: entries.length >= maxResults,
+  }
+}
+
+export async function inspectRemoteGit(binding, { action = 'status', path: relative, staged = false, signal, decodeBuf, encoding, count = 50, branch = '', repoPath = '' } = {}) {
+  const { pool, ws: workspace } = binding
+  const ws = normalizeRemotePath(repoPath || workspace)
+  if (!binding.bound || !ws) throw Object.assign(new Error('Git inspection requires a session bound to a remote workspace'), { httpStatus: 403 })
+  if (!['status', 'diff', 'graph'].includes(action)) throw Object.assign(new Error('action must be status, diff or graph'), { httpStatus: 400 })
+  if (action === 'diff' && !safeRelative(relative)) throw Object.assign(new Error('A repository-relative Git file path is required'), { httpStatus: 400 })
+  signal?.throwIfAborted()
+  await pool.detect()
+  signal?.throwIfAborted()
   if (!pool.local && pool.platform === 'windows' && !pool.gitBashPath) return { ok: true, available: false, reason: 'unsupported-shell' }
   const top = await runGit(pool, ws, ['rev-parse', '--show-toplevel', '--show-prefix'], signal, 8192)
   if (top.code !== 0) {
@@ -78,6 +147,48 @@ export async function inspectRemoteGit(binding, { action = 'status', path: relat
     return within === null ? null : within ? joinRemotePath(ws, within) : ws
   }
   if (signal?.aborted) throw new Error('Git inspection cancelled')
+  if (action === 'graph') {
+    // Issue #260: a read-only commit graph for the remote workspace. The UI
+    // (better-sidebar's Git tab) can render history only when the DATA comes
+    // from the remote — the local mirror deliberately never carries .git.
+    // parents drives fork/merge edges, refs drives the ref badges.
+    const limit = Math.min(Math.max(Number(count) || 50, 1), 200)
+    const branchArg = branch && /^refs\/heads\/[\w./-]+$/.test(branch) ? [branch] : ['--all']
+    const format = '%H%x1f%h%x1f%P%x1f%an%x1f%ad%x1f%D%x1f%s%x1e'
+    const log = await runGit(pool, repo, ['log', ...branchArg, `--max-count=${limit}`, '--date=iso-strict', `--pretty=format:${format}`], signal, 512 * 1024)
+    if (log.code !== 0 && !log.truncated) throw new Error(errorText(log))
+    const forEachRef = await runGit(pool, repo, ['for-each-ref', '--format=%(refname:short)%1f%(objectname)%1f%(refname)', 'refs/heads', 'refs/remotes'], signal, 256 * 1024)
+    if (forEachRef.code !== 0 && !forEachRef.truncated) throw new Error(errorText(forEachRef))
+    const head = await runGit(pool, repo, ['symbolic-ref', '--quiet', '--short', 'HEAD'], signal, 4096)
+    if (![0, 1].includes(head.code)) throw new Error(errorText(head))
+    const entries = []
+    for (const record of log.stdout.split('\x1e')) {
+      const fields = record.replace(/^[\r\n]+/, '').split('\x1f')
+      if (fields.length < 7) continue
+      const [hashFull, hash, parentsRaw, author, date, refsRaw, ...subjectRest] = fields
+      entries.push({
+        hashFull, hash,
+        parents: parentsRaw.trim() ? parentsRaw.trim().split(/\s+/) : [],
+        author, date,
+        refs: refsRaw.trim() ? refsRaw.trim().split(',').map((r) => r.trim()).filter(Boolean) : [],
+        subject: subjectRest.join('\x1f').trim(),
+      })
+    }
+    const branches = []
+    for (const line of forEachRef.stdout.split('\n')) {
+      if (!line.trim()) continue
+      const [name, hashFull, ref] = line.split('\x1f')
+      if (name && ref && /^refs\/(heads|remotes)\//.test(ref)) branches.push({ ref, name, hashFull })
+    }
+    return {
+      ok: true, available: true, repo,
+      current: head.code === 0 ? head.stdout.trim() : '',
+      detached: head.code === 1,
+      entries,
+      branches,
+      truncated: log.truncated || forEachRef.truncated,
+    }
+  }
   if (action === 'status') {
     const status = await runGit(pool, ws, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all', '--', '.'], signal)
     if (status.code !== 0 && !status.truncated) throw new Error(errorText(status))
@@ -116,14 +227,20 @@ export function createGitRoutes({ sendJson, resolveRequestBinding, decodeBuf, co
   return [{ kind: 'exact', path: '/dsh-remote/git', async handler(req, res) {
     if (req.method !== 'GET') return sendJson(res, 405, { ok: false, error: 'method not allowed' })
     const cancel = new AbortController(), close = () => cancel.abort()
+    const signal = req.signal ? AbortSignal.any([req.signal, cancel.signal]) : cancel.signal
     res.on?.('close', close)
     try {
+      signal.throwIfAborted()
       const q = new URL(req.url, 'http://localhost').searchParams
       if (!q.get('sessionId') && !q.get('local')) return sendJson(res, 400, { ok: false, error: 'sessionId or local workspace context is required' })
       const binding = await resolveRequestBinding(req)
-      const result = await inspectRemoteGit(binding, { action: q.get('action') || 'status', path: q.get('path'), staged: q.get('staged') === '1', signal: cancel.signal, decodeBuf, encoding: config.encoding })
-      if (!cancel.signal.aborted) sendJson(res, 200, result)
-    } catch (error) { if (!cancel.signal.aborted) sendJson(res, error.httpStatus || 500, { ok: false, error: error.message || String(error) }) }
+      signal.throwIfAborted()
+      const action = q.get('action') || 'status'
+      const result = action === 'checkouts'
+        ? await listRemoteCheckouts(binding, { signal })
+        : await inspectRemoteGit(binding, { action, path: q.get('path'), staged: q.get('staged') === '1', count: q.get('count'), branch: q.get('branch') || '', repoPath: q.get('repoPath') || '', signal, decodeBuf, encoding: config.encoding })
+      if (!signal.aborted) sendJson(res, 200, result)
+    } catch (error) { if (!signal.aborted) sendJson(res, error.httpStatus || 500, { ok: false, error: error.message || String(error) }) }
     finally { res.off?.('close', close) }
   } }]
 }

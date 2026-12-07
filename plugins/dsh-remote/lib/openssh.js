@@ -62,7 +62,10 @@ import { EventEmitter } from 'node:events'
 import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { Duplex } from 'node:stream'
+import { setTimeout as delay } from 'node:timers/promises'
 import { buildSftpSurface } from './sftp-surface.js'
+import { detectPlatform } from './detect-platform.js'
+import { PersistentPowerShellSession, POWERSHELL_WORKER_SCRIPT } from './powershell-session.js'
 import { truncate } from './paths.js'
 
 // The SFTP protocol engine lives at lib/protocol/SFTP.js inside ssh2 and is not
@@ -226,6 +229,74 @@ export function sshBinaryAvailable(binary) {
   return false
 }
 
+/** Backoff between the two connect attempts (issue #188).
+ *
+ * Short on purpose: the failure being retried is a dropped SYN / unanswered
+ * dial, not a slow host, and a caller's read budget is usually far shorter than
+ * the 15s connect timeout. A re-dial after this kind of failure was measured at
+ * ~700ms, so 400ms of backoff is enough to land on a different path without
+ * making the user wait twice for nothing.
+ */
+export const CONNECT_RETRY_DELAY_MS = 400
+
+
+// Connect-stage failures that are DETERMINISTIC, so a second dial only doubles
+// the wait the user stares at. Checked BEFORE the transient list: OpenSSH
+// prefixes several of these with "Connection closed by ...", which would
+// otherwise look retryable.
+const NON_TRANSIENT_CONNECT_PATTERNS = [
+  /permission denied/i,
+  /too many authentication failures/i,
+  /no supported authentication/i,
+  /host key verification failed/i,
+  /remote host identification has changed/i,
+  /could not resolve hostname/i,
+  /name or service not known/i,
+  /connection refused/i,
+  /no route to host/i,
+  /network is unreachable/i,
+  /no matching (?:key exchange|host key|ciphers|mac)/i,
+]
+
+// Connect-stage failures that are TRANSIENT: the dial or the pre-auth banner
+// exchange was dropped, and the very next attempt usually succeeds.
+const TRANSIENT_CONNECT_PATTERNS = [
+  /connection timed out/i,
+  /operation timed out/i,
+  /connection reset by peer/i,
+  // OpenSSH prints an address here, not the word "host":
+  //   Connection closed by 10.0.0.1 port 22
+  /connection closed by /i,
+  /kex_exchange_identification/i,
+  /connection lost/i,
+]
+
+/**
+ * Was this failed connect probe a transient, worth-retrying dial failure?
+ *
+ * Issue #188: on a corporate link ~6% of fresh openssh connects died with
+ * `Connection timed out` after the full 15s `ConnectTimeout`, and an immediate
+ * re-dial succeeded in ~700ms every time. The native backend has retried the
+ * equivalent case (`SSH_HANDSHAKE_CLOSED`) since #185; this is the same
+ * contract for the `ssh` CLI backend.
+ *
+ * Only the CONNECT stage is classified here. The probe is a bare
+ * `ssh -- <host> true`, so nothing authenticated is ever replayed, and host-key
+ * / handshake policy is untouched — the retry spawns the identical argv.
+ *
+ * @param {{code: number|null, signal: string|null, stderr: string}} probe
+ * @returns {boolean}
+ */
+export function transientConnectFailure(probe) {
+  if (!probe) return false
+  // Our own timer fired: the host never answered within the connect budget.
+  if (probe.signal === 'TIMEOUT') return true
+  const text = String(probe.stderr || '')
+  if (!text) return false
+  if (NON_TRANSIENT_CONNECT_PATTERNS.some((re) => re.test(text))) return false
+  return TRANSIENT_CONNECT_PATTERNS.some((re) => re.test(text))
+}
+
 /**
  * Options shared by every `ssh` invocation for this target.
  *
@@ -249,9 +320,25 @@ export function baseSshArgs(config, { forSecret = false } = {}) {
   // A jump host that comes from ~/.ssh/config needs nothing here.
   const proxy = config.proxy
   if (proxy && proxy.host) {
-    const user = proxy.username ? `${proxy.username}@` : ''
-    const port = proxy.port && Number(proxy.port) !== 22 ? `:${Number(proxy.port)}` : ''
-    args.push('-J', `${user}${proxy.host}${port}`)
+    // `-J` makes OpenSSH spawn an IMPLICIT `ssh -W` for the bastion, and that
+    // inner process does NOT inherit our host-key/batch/known_hosts options —
+    // it stops at the bastion's host-key prompt and the outer call ends as a
+    // handshake timeout (issue #351). An explicit ProxyCommand gets the SAME
+    // options as the outer connection, including credentials and trust mode.
+    const { quotePosix } = require_('./posix-shell.cjs')
+    const hopConfig = {
+      ...config,
+      port: Number(proxy.port) || 22,
+      username: proxy.username || config.username || 'root',
+      privateKeyPath: proxy.privateKeyPath || '',
+      passphrase: proxy.passphrase || '',
+      hostKeyMode: proxy.hostKeyMode || config.hostKeyMode,
+      proxy: undefined,
+    }
+    const hopArgs = baseSshArgs(hopConfig, { forSecret })
+    const destination = `${hopConfig.username ? hopConfig.username + '@' : ''}${proxy.host}`
+    const command = ['ssh', '-W', '%h:%p', ...hopArgs.map(quotePosix), quotePosix(destination)].join(' ')
+    args.push('-o', `ProxyCommand=${command}`)
   }
   // An explicit known_hosts file (tests keep loopback keys OUT of the user's
   // real ~/.ssh/known_hosts with this; ssh ignores $HOME on some platforms).
@@ -479,6 +566,8 @@ export class SystemOpenSshPool {
     this.client = null
     this.connecting = null
     this.proxyPool = null
+    this._spawn = opts.spawn || spawn
+    this._powerShell = null
     // Generational token, exactly as the native pool: a stale in-flight connect
     // must never hand this pool a connection to an old host.
     this.epoch = 0
@@ -492,6 +581,8 @@ export class SystemOpenSshPool {
     /** The persistent `ssh -s ... sftp` session (kept across calls). */
     this._sftpSession = null
     this._sftpChild = null
+    /** Live `ssh` command children (_runSsh) for close()/invalidate() to reap. */
+    this._commandChildren = new Set()
     /** Memoized askpass secret for this target (null = not resolved yet). */
     this._secret = null
     this._secretPromise = null
@@ -517,7 +608,7 @@ export class SystemOpenSshPool {
     return String(this.config.host || '')
   }
 
-  setTarget({ host, port, username, password, privateKeyPath, passphrase, workspace, useAgent, keyboardInteractive, proxy, hostKeyMode, backend, sshBinary }, previous) {
+  setTarget({ host, port, username, password, privateKeyPath, passphrase, workspace, useAgent, keyboardInteractive, proxy, hostKeyMode, backend, sshBinary, shell }, previous) {
     const base = previous || this.config
     const wanted = []
     if (host !== undefined) wanted.push(['host', String(host)])
@@ -536,6 +627,9 @@ export class SystemOpenSshPool {
     // a field one of them diffs must not be silently ignored by the other.
     if (backend !== undefined) wanted.push(['backend', String(backend)])
     if (sshBinary !== undefined) wanted.push(['sshBinary', String(sshBinary)])
+    // Issue #206: kept in step with the native pool's setTarget (same contract
+    // as sshBinary above) — a shell change resets the cached detection.
+    if (shell !== undefined) wanted.push(['shell', String(shell)])
     const differs = ([k, v]) => (k === 'proxy'
       ? JSON.stringify(base[k] ?? null) !== JSON.stringify(v ?? null)
       : base[k] !== v)
@@ -579,11 +673,52 @@ export class SystemOpenSshPool {
     if (this.client) return Promise.resolve(this.client)
     if (this.connecting) return this.connecting
     const epoch = this.epoch
-    const pending = this._doConnect(epoch)
+    const pending = this._connectWithRetry(epoch)
     this.connecting = pending
     const clear = () => { if (this.epoch === epoch && this.connecting === pending) this.connecting = null }
     pending.then(clear, clear)
     return pending
+  }
+
+  /**
+   * Dial, and on a TRANSIENT connect failure dial ONCE more (issue #188).
+   *
+   * The retry is shared by every concurrent caller because `connect()` memoizes
+   * this promise: N simultaneous reads of a dropped link cost exactly one extra
+   * dial, not N. Nothing authenticated is replayed — `_doConnect` only runs the
+   * `ssh -- <host> true` probe, and the retry spawns the identical argv, so the
+   * host-key and handshake policy of the first attempt still applies.
+   *
+   * A deterministic failure (bad credentials, changed host key, DNS, refused,
+   * unreachable) is NOT tagged transient by `transientConnectFailure`, so it
+   * surfaces on the first attempt with no extra wait.
+   */
+  async _connectWithRetry(epoch) {
+    const firstStarted = Date.now()
+    try {
+      return await this._doConnect(epoch)
+    } catch (error) {
+      if (!error || error.code !== 'SSH_CONNECT_TRANSIENT' || this.epoch !== epoch) throw error
+      const firstMs = Date.now() - firstStarted
+      await delay(CONNECT_RETRY_DELAY_MS)
+      if (this.epoch !== epoch) throw new Error('ssh target changed during connect retry')
+      const retryStarted = Date.now()
+      try {
+        return await this._doConnect(epoch)
+      } catch (retryError) {
+        const retryMs = Date.now() - retryStarted
+        // Both dials failed. Say so explicitly, with BOTH durations: from a
+        // single timeout "flaky link" and "host is down" are indistinguishable,
+        // and the user's next move differs (retry later vs. check the host).
+        const wrapped = new Error(
+          String((retryError && retryError.message) || retryError)
+          + ` (connect retried once: first attempt ${firstMs}ms, retry ${retryMs}ms)`,
+        )
+        wrapped.code = retryError && retryError.code
+        wrapped.cause = retryError
+        throw wrapped
+      }
+    }
   }
 
   async _doConnect(epoch) {
@@ -601,16 +736,23 @@ export class SystemOpenSshPool {
     // Native semantics are "connect() throws when the SSH connection fails", and
     // a probe also gives the settings page a real latency number. The CLI has no
     // socket to keep, so this is the only point where the target is proven.
-    const probe = await this._runSsh(['--', this.destination(), 'true'], { timeoutMs: this.config.connectTimeoutMs || 15000 })
+    // `echo ok` rather than a bare `true`: cmd.exe (the default shell of a
+    // stock Windows OpenSSH server) has no `true`, so the probe failed on
+    // healthy Windows hosts. `echo ok` works under cmd.exe, PowerShell and POSIX shells.
+    const probe = await this._runSsh(['--', this.destination(), 'echo ok'], { timeoutMs: this.config.connectTimeoutMs || 15000 })
     if (!isCurrent()) throw new Error('ssh target changed during connect')
     if (probe.code !== 0) {
       // dsh-remote-fix3: _runSsh reports its own timer as code -1 / signal
       // TIMEOUT with empty stderr, so the old message degraded to a bare
       // `ssh failed (exit -1)` and told the settings page nothing actionable.
-      if (probe.signal === 'TIMEOUT') {
-        throw new Error(`ssh timed out after ${this.config.connectTimeoutMs || 15000}ms (no reply from the host — raise the connect timeout if this link is just slow)`)
-      }
-      throw new Error(`ssh failed (exit ${probe.code})${String(probe.stderr || '').trim() ? ': ' + String(probe.stderr).trim() : ''}`)
+      const stderrText = String(probe.stderr || '').trim()
+      const failure = probe.signal === 'TIMEOUT'
+        ? new Error(`ssh timed out after ${this.config.connectTimeoutMs || 15000}ms (no reply from the host — raise the connect timeout if this link is just slow)`)
+        : new Error(`ssh failed (exit ${probe.code})${stderrText ? ': ' + stderrText : ''}`)
+      // Issue #188: tag the retryable class HERE, where the probe result is
+      // known, so the retry decision never has to sniff a message at a distance.
+      if (transientConnectFailure(probe)) failure.code = 'SSH_CONNECT_TRANSIENT'
+      throw failure
     }
     void secret
     const conn = new OpenSshConnection(this, { sshBinary, secret })
@@ -638,6 +780,12 @@ export class SystemOpenSshPool {
     const sshBinary = resolveSshBinary(this.config)
     const args = [...baseSshArgs(this._argConfig(), { forSecret: !!secret }), ...extraArgs]
     return new Promise((resolve) => {
+      // A pre-aborted signal must stop BEFORE the ssh child exists: the old
+      // order spawned first and killed after, so the command was already on
+      // its way to the host when the cancellation was honoured.
+      if (opts.signal?.aborted) {
+        return resolve({ code: -1, signal: 'ABORTED', stdout: '', stderr: '' })
+      }
       let child
       try {
         child = spawn(sshBinary, args, { stdio: ['pipe', 'pipe', 'pipe'], env: secret ? askpassEnv(secret) : undefined })
@@ -648,8 +796,19 @@ export class SystemOpenSshPool {
       // after the command already exited (Git Bash); a broken pipe there must
       // fail the call, not the process (issue #118).
       guardChildStdin(child)
+      // Track the child for close()/invalidate(): a no-deadline call
+      // (timeoutMs 0, a promoted background job) arms NO timer, so without this
+      // bookkeeping a close() reported success while the command kept running.
+      this._commandChildren.add(child)
+      const reapChild = () => this._commandChildren.delete(child)
+      child.on('close', reapChild)
+      child.on('error', reapChild)
       let stdout = ''
       let stderr = ''
+      // See pool.js: decode each channel incrementally, because SSH process
+      // output chunks may split a multi-byte UTF-8 character.
+      const stdoutDecoder = new TextDecoder('utf-8')
+      const stderrDecoder = new TextDecoder('utf-8')
       let settled = false
       let exitCode = null
       let exitSignal = null
@@ -662,6 +821,8 @@ export class SystemOpenSshPool {
         settled = true
         clearTimeout(timer)
         cleanupAbort()
+        stdout += stdoutDecoder.decode()
+        stderr += stderrDecoder.decode()
         resolve({
           code: exitCode,
           signal: exitSignal,
@@ -699,11 +860,11 @@ export class SystemOpenSshPool {
       // backend's: a promoted job's ring has its own bounds and must keep
       // receiving output the truncated return value no longer holds.
       child.stdout.on('data', (d) => {
-        if (stdout.length < cap) stdout += d
+        if (stdout.length < cap) stdout += stdoutDecoder.decode(d, { stream: true })
         if (onData) { try { onData('stdout', d) } catch { /* tap errors are not command errors */ } }
       })
       child.stderr.on('data', (d) => {
-        if (stderr.length < cap) stderr += d
+        if (stderr.length < cap) stderr += stderrDecoder.decode(d, { stream: true })
         if (onData) { try { onData('stderr', d) } catch { /* tap errors are not command errors */ } }
       })
       child.on('error', (e) => {
@@ -731,58 +892,25 @@ export class SystemOpenSshPool {
   }
 
   async _detect() {
-    let res
-    try {
-      res = await this._runSsh(['--', this.destination(), 'cmd /c ver'], { timeoutMs: Math.min(this.config.commandTimeoutMs, 8000) })
-    } catch {
-      this.platform = 'unknown'
-      this.shellMode = 'native'
-      return
-    }
-    const out = String(res.stdout || '') + '\n' + String(res.stderr || '')
-    if (res.code === 0 && /microsoft windows/i.test(out)) {
-      this.platform = 'windows'
-      await this._resolveGitBash()
-      return
-    }
-    try {
-      const u = await this._runSsh(['--', this.destination(), 'uname -s'], { timeoutMs: Math.min(this.config.commandTimeoutMs, 8000) })
-      if (/mingw|msys|cygwin/i.test(String(u.stdout || ''))) {
-        this.platform = 'windows'
-        await this._resolveGitBash()
-        return
-      }
-    } catch { /* inconclusive — fall through to posix */ }
-    this.platform = 'posix'
-    this.shellMode = 'native'
-    this.gitBashPath = ''
+    // The probes live in lib/detect-platform.js — the single implementation
+    // shared with the native ssh2 backend (see the header comment there for
+    // the issue #197 / #199 probe-order and quoting rules).
+    const r = await detectPlatform(
+      (cmd, timeoutMs) => this._runSsh(['--', this.destination(), cmd], { timeoutMs }),
+      { commandTimeoutMs: this.config.commandTimeoutMs, shell: this.config.shell },
+    )
+    this.platform = r.platform
+    this.shellMode = r.shellMode
+    this.gitBashPath = r.gitBashPath
   }
 
-  async _resolveGitBash() {
-    const cfg = String(this.config.shell || '').trim()
-    const exists = async (p) => {
-      const r = await this._runSsh(['--', this.destination(), `cmd /c if exist "${p}" (echo Y) else (echo N)`], { timeoutMs: 8000 })
-      return /Y/.test(String(r.stdout || ''))
+  _getPowerShellSession() {
+    if (!this._powerShell) {
+      const encoded = Buffer.from(POWERSHELL_WORKER_SCRIPT, 'utf16le').toString('base64')
+      const args = [...baseSshArgs(this._argConfig()), '--', this.destination(), 'pwsh', '-NoLogo', '-NoProfile', '-NoExit', '-EncodedCommand', encoded]
+      this._powerShell = new PersistentPowerShellSession({ spawn: this._spawn, command: resolveSshBinary(this.config), args })
     }
-    if (cfg && cfg !== 'git-bash' && cfg !== 'native') {
-      if (await exists(cfg)) { this.gitBashPath = cfg; this.shellMode = 'git-bash'; return }
-    }
-    if (cfg === 'native') { this.shellMode = 'native'; this.gitBashPath = ''; return }
-    try {
-      const r = await this._runSsh(['--', this.destination(), 'cmd /c where bash'], { timeoutMs: 8000 })
-      const first = String(r.stdout || '').trim().split(/\r?\n/)[0].trim()
-      if (first) { this.gitBashPath = first; this.shellMode = 'git-bash'; return }
-    } catch { /* fall through to the candidate list */ }
-    const candidates = [
-      'C:\\Program Files\\Git\\bin\\bash.exe',
-      'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
-      ...(process.env.LOCALAPPDATA ? [process.env.LOCALAPPDATA + '\\Programs\\Git\\bin\\bash.exe'] : []),
-    ]
-    for (const c of candidates) {
-      if (await exists(c)) { this.gitBashPath = c; this.shellMode = 'git-bash'; return }
-    }
-    this.shellMode = 'git-bash'
-    this.gitBashPath = ''
+    return this._powerShell
   }
 
   /** Run one remote command (Windows + Git Bash is wrapped exactly as native). */
@@ -790,6 +918,12 @@ export class SystemOpenSshPool {
     const opts = timeoutMsOrOpts && typeof timeoutMsOrOpts === 'object' ? timeoutMsOrOpts : { timeoutMs: timeoutMsOrOpts }
     return this.detect().then(() => {
       const timeoutMs = opts.timeoutMs === 0 ? 0 : (opts.timeoutMs || this.config.commandTimeoutMs)
+      // Optional persistent PowerShell runspace (issue #352). This preserves
+      // cwd/env/modules across rw_exec calls instead of re-wrapping every
+      // command in a fresh Git Bash process. Other backends/shells are unchanged.
+      if (this.config.persistentPowerShell && this.platform === 'windows') {
+        return this._getPowerShellSession().exec(command, { timeoutMs, signal: opts.signal, onData: opts.onData })
+      }
       if (this.platform === 'windows' && this.gitBashPath) {
         // Pipe the script to `bash -s` over stdin: no quoting round-trip, so
         // quotes/backslashes/newlines survive verbatim (same as the native pool).
@@ -806,6 +940,12 @@ export class SystemOpenSshPool {
     const sshBinary = resolveSshBinary(this.config)
     const args = [...baseSshArgs(this._argConfig(), { forSecret: !!secret }), '-s', this.destination(), 'sftp']
     const child = spawn(sshBinary, args, { stdio: ['pipe', 'pipe', 'pipe'], env: secret ? askpassEnv(secret) : undefined })
+    // Adopt the child BEFORE the handshake: `this._sftpChild` used to be assigned
+    // only once the handshake completed, so a close()/invalidate() while it was
+    // still pending killed nothing and the fresh `ssh -s sftp` child lived until
+    // its own commandTimeoutMs timer. _dropSftpSession() reaps this field, so a
+    // pending child now dies with the pool.
+    this._sftpChild = child
 
     // ssh2's SFTP engine only reaches `_protocol` for channelData/channelClose,
     // and reads `_remoteIdentRaw` to pick its packet sizes.
@@ -898,7 +1038,13 @@ export class SystemOpenSshPool {
         if (settled) return
         settled = true
         clearTimeout(timer)
-        if (err) { try { child.kill() } catch {} ; reject(err) } else resolve({ child, sftp })
+        if (err) {
+          // The handshake failed: drop the child adopted at spawn so a later
+          // close() never mistakes a dead pid for a live session.
+          if (this._sftpChild === child) this._sftpChild = null
+          try { child.kill() } catch {}
+          reject(err)
+        } else resolve({ child, sftp })
       }
       const timer = setTimeout(() => {
         done(new Error(`sftp session to ${this.destination()} timed out${stderr ? ': ' + stderr.trim() : ''}`))
@@ -935,6 +1081,9 @@ export class SystemOpenSshPool {
       // A target switch during the handshake must not adopt the old host's
       // session (the same generational guard connect() uses).
       if (this.epoch !== epoch) {
+        // The epoch change already dropped the session; make sure the child
+        // adopted at spawn does not linger as this pool's sftp child either.
+        if (this._sftpChild === child) this._sftpChild = null
         try { child.kill() } catch {}
         throw new Error('ssh target changed while opening sftp')
       }
@@ -966,8 +1115,29 @@ export class SystemOpenSshPool {
     this._secretPromise = null
     if (client) { try { client.close() } catch {} }
     this._dropSftpSession()
+    this._killCommandChildren()
+    if (this._powerShell) { try { this._powerShell.close() } catch { /* already gone */ } }
+    this._powerShell = null
     if (this.proxyPool) { try { this.proxyPool.close() } catch {} ; this.proxyPool = null }
     if (this.onCloseHook) { try { this.onCloseHook() } catch {} }
+  }
+
+  /**
+   * Reap every live command child. A no-deadline `ssh` child (timeoutMs 0, a
+   * promoted background job) has NO timer of its own, so without this a
+   * close()/invalidate() reported success while remote commands kept running
+   * (the audit3 leak). Each child gets the escalation a timed-out command
+   * gets: SIGTERM, backed by an unref'd SIGKILL backstop.
+   */
+  _killCommandChildren() {
+    const children = [...this._commandChildren]
+    this._commandChildren.clear()
+    for (const child of children) {
+      try { child.kill() } catch { /* already gone */ }
+      try {
+        setTimeout(() => { try { child.kill('SIGKILL') } catch { /* already gone */ } }, 800).unref?.()
+      } catch { /* timer allocation failed; the SIGTERM stands */ }
+    }
   }
 
   _dropSftpSession() {
@@ -990,6 +1160,9 @@ export class SystemOpenSshPool {
     this._secretPromise = null
     if (client) { try { client.close() } catch {} }
     this._dropSftpSession()
+    this._killCommandChildren()
+    if (this._powerShell) { try { this._powerShell.close() } catch { /* already gone */ } }
+    this._powerShell = null
     if (this.proxyPool) { try { this.proxyPool.close() } catch {} ; this.proxyPool = null }
     if (this.onCloseHook) { try { this.onCloseHook() } catch {} }
   }
