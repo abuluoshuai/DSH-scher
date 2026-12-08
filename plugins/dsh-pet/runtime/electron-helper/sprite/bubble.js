@@ -389,7 +389,7 @@ Object.assign(PetSprite.prototype, {
         const overdue = due
           .filter((item) => item.ms < now)
           .sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo))
-          .map((item) => item.todo);
+          .map((item) => ({ ...item.todo, __supervisorOverdue: true }));
         let upcoming = [];
         const future = due.filter((item) => item.ms >= now);
         if (future.length > 0) {
@@ -418,7 +418,7 @@ Object.assign(PetSprite.prototype, {
       }
       for (const todo of todos) {
         if (!this.supervisorActive || token !== this.supervisorRun) return;
-        this.supervisorText = '待办：' + String(todo.title ?? '未命名');
+        this.supervisorText = (todo.__supervisorOverdue ? '已过期：' : '待办：') + String(todo.title ?? '未命名');
         this.supervisorColor = colors[todo.priority] ?? colors.normal;
         this.supervisorOn = true;
         this.renderBubble();

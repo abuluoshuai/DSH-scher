@@ -11861,7 +11861,7 @@ function createBubbleSlots(rt, components) {
 			const now = Date.now();
 			const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 			const byPriority = (a, b) => supervisorPriority(a) - supervisorPriority(b) || String(a?.title ?? "").localeCompare(String(b?.title ?? ""));
-			const overdue = due.filter((item) => item.ms < now).sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo)).map((item) => item.todo);
+			const overdue = due.filter((item) => item.ms < now).sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo)).map((item) => ({ ...item.todo, __supervisorOverdue: true }));
 			const future = due.filter((item) => item.ms >= now);
 			let upcoming = [];
 			if (future.length > 0) {
@@ -11905,7 +11905,7 @@ function createBubbleSlots(rt, components) {
 				}
 				for (const todo of items) {
 					if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
-					setSupervisorText("待办：" + String(todo.title ?? "未命名"));
+					setSupervisorText((todo.__supervisorOverdue ? "已过期：" : "待办：") + String(todo.title ?? "未命名"));
 					setSupervisorColor(SUPERVISOR_COLORS[todo.priority] ?? SUPERVISOR_COLORS.normal);
 					setSupervisorOn(true);
 					await supervisorWait(5_000);
