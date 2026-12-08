@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.20 — 2026-12-09
+
+- **dsh-pet 默认显示方式**：
+  - `pets[0].display` 默认从 `both` 改为 `desktop`（仅桌面透明窗，单显示器只出现一只）；
+  - `confineToScreen` 默认从 `false` 改为 `true`：抛掷和自主漫游锁定在当前屏幕，不跨显示器。
+
 ## 0.9.19 — 2026-12-09
 
 - **dsh-pet 改为 Scher 子插件行**：
