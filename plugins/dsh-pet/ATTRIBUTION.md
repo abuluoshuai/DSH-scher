@@ -30,3 +30,10 @@ author's project URL:
 This repository does so in its root `README.md`, `modules.json`, the bundle
 patch comment and this file. Keep the link (and the non-commercial asset terms)
 when redistributing DSH-Scher.
+
+## DSH-Scher integration
+
+This vendored copy is mounted as a normal plugin row by DSH-Scher's root
+`cordis.patch.yml`. Its upstream `dsh.bundle.patch` metadata and
+`cordis.patch.yml` are intentionally removed so Plugin Manager does not list it
+as a second, standalone bundle; enable/disable it from the Scher module list.

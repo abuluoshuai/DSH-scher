@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.19 — 2026-12-09
+
+- **dsh-pet 改为 Scher 子插件行**：
+  - 移除 vendored `dsh-pet` 的 `dsh.bundle.patch` 元数据与 `cordis.patch.yml`；
+  - 只由 Scher 根 patch 的 `dsh-pet` 行挂载，插件管理页不再显示成独立 bundle；
+  - 在 Scher 的模块/行列表里开关；默认仍为启用；
+  - 署名与素材许可不变（见 `plugins/dsh-pet/ATTRIBUTION.md`）。
+
 ## 0.9.18 — 2026-12-09
 
 - **集成 dsh-pet 0.4.13（默认启用）**：

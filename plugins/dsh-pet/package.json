@@ -55,7 +55,6 @@
       "default": "./lib/client.js"
     },
     "./src/*": "./src/*",
-    "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "files": [
@@ -70,8 +69,7 @@
     "assets/config.jsonc",
     "assets/logo.png",
     "assets/main-character.png",
-    "scripts/ensure-electron.mjs",
-    "cordis.patch.yml"
+    "scripts/ensure-electron.mjs"
   ],
   "scripts": {
     "bundle": "tsdown",
@@ -112,9 +110,6 @@
     "zod": "4.6.7"
   },
   "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
     "compatibility": {
       "dshReleases": {
         "0.2.2-alpha.2": "compatible",
