@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
 
     const React = require('react')
     const name = 'dsh-remote'
-    const CLIENT_VERSION = '1.6.10'
+    const CLIENT_VERSION = '1.6.11'
 
     // ── optional host primitives ────────────────────────────────────────────
     // Issue #74: a remote session's .md link must open over SFTP, NOT via the
@@ -5226,6 +5226,12 @@ window.__ModuleLoader__.load({
         download: 'M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13h11',
         size: 'M2.5 13.5v-4M8 13.5v-7M13.5 13.5v-10',
       }
+      if (name === 'sigma') {
+        return React.createElement('span', {
+          'aria-hidden': true,
+          style: { fontSize: 13, fontWeight: 700, lineHeight: 1, fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace' },
+        }, '\u03a3')
+      }
       return React.createElement('svg', { width: size, height: size, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className, style: { flexShrink: 0 } }, React.createElement('path', { d: paths[name] || paths.file }))
     }
     function WorkbenchAction({ icon, label, onClick, disabled, pressed }) {
@@ -5774,6 +5780,12 @@ window.__ModuleLoader__.load({
           for (const pair of (res && res.entries) || []) {
             if (Array.isArray(pair) && pair.length >= 2) map.set(String(pair[0]), Number(pair[1]) || 0)
           }
+          // A root-only answer (du on a symlinked target, a du that could not
+          // descend, or a parser mismatch) must not fall back to the directory
+          // inode's own 4 KiB size. Walk the ordinary listing route instead.
+          if (map.size <= 1) {
+            return scanSizesViaListing(target, sessionId).then((out) => settle(out.map, out.truncated))
+          }
           settle(map, !!(res && res.truncated))
         }).catch(() => {
           if (viewRef.current !== view) return
@@ -5787,7 +5799,9 @@ window.__ModuleLoader__.load({
         const pad = depth * 22 + 6
         // Off: no size column at all (the action is the opt-in). On: the
         // recursive total for directories, the file's own size for files.
-        const rowSize = sizes ? (sizes.has(entry.path) ? sizes.get(entry.path) : entry.size) : null
+        const rowSize = sizes
+          ? (sizes.has(entry.path) ? sizes.get(entry.path) : (entry.isDir ? void 0 : entry.size))
+          : null
         const hovered = hoverPath === entry.path
         const base = {
           display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', paddingLeft: pad, minHeight: 28, boxSizing: 'border-box',
@@ -5896,7 +5910,7 @@ window.__ModuleLoader__.load({
             React.createElement(WorkbenchAction, { icon: 'branch', label: tr('changes.title'), disabled: !root, onClick: () => { if (props.onOpenChanges) props.onOpenChanges(); else if (SIDEBAR_RIGHT?.openTabIn) SIDEBAR_RIGHT.openTabIn(sessionId, NATIVE_CHANGES); else if (SIDEBAR_RIGHT?.mounted?.getSnapshot?.() === sessionId) SIDEBAR_RIGHT.openTab?.(NATIVE_CHANGES) } }),
             React.createElement(WorkbenchAction, { icon: 'search', label: tr('workbench.filter'), pressed: filterOpen, disabled: !root, onClick: () => { setFilterOpen((v) => !v); setFilter('') } }),
             React.createElement(WorkbenchAction, { icon: 'refresh', label: tr('explorer.refresh'), onClick: () => refreshStatus({ force: true }) }),
-            React.createElement(WorkbenchAction, { icon: 'size', label: sizeBusy ? tr('explorer.sizesBusy') : tr('explorer.sizes'), pressed: sizes !== null, disabled: !root || sizeBusy, onClick: toggleSizes }),
+            React.createElement(WorkbenchAction, { icon: 'sigma', label: sizeBusy ? tr('explorer.sizesBusy') : tr('explorer.sizes'), pressed: sizes !== null, disabled: !root || sizeBusy, onClick: toggleSizes }),
             // Issue #180: this entry point disappeared in 1.0.0 (b28fcc3) while
             // the empty state still told the user to click it, so "pick a remote
             // workspace" had no way in at all. `explorer.more` ("…") survived

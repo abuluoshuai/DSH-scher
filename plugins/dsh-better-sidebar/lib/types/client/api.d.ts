@@ -28,6 +28,8 @@ export interface FsEntry {
     isSymlink: boolean;
     /** For symlinks: the target is missing or unreadable (stat failed). */
     broken: boolean;
+    /** File size in bytes; absent for directories, symlinks and unreadable files. */
+    size?: number;
     /** Directory rows only: the contents are exactly one non-symlink child
      *  — the explorer folds such chains into one breadcrumb row. */
     compact?: boolean;

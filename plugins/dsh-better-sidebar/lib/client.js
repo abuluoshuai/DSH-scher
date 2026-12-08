@@ -2833,6 +2833,8 @@ window.__ModuleLoader__.load({
 			newFilePlaceholder: "文件名称",
 			newFileInvalid: "文件名称无效",
 			newFileExists: "同名文件已存在",
+			folderSize: "统计文件夹大小",
+			folderSizeTruncated: "统计达到上限，结果偏小",
 			sort: "排序",
 			sortByName: "按名称排序",
 			sortByType: "按类型排序",
@@ -3563,6 +3565,8 @@ window.__ModuleLoader__.load({
 			newFilePlaceholder: "File name",
 			newFileInvalid: "Invalid file name",
 			newFileExists: "A file with this name already exists",
+			folderSize: "Calculate folder size",
+			folderSizeTruncated: "Size calculation hit its limit; the result is a lower bound",
 			sort: "Sort",
 			sortByName: "Sort by name",
 			sortByType: "Sort by type",
@@ -4809,6 +4813,7 @@ window.__ModuleLoader__.load({
 			*  directory). `exclude` carries the explorerExclude pref: matched entries
 			*  never match and are never descended (host-side, in lockstep with the
 			*  tree; a pasted direct-open path is explicit intent and skips it). */
+			fsSizes: (scope, paths, signal) => call("fs.sizes", scopePayload(scope, { paths: [...paths] }), signal),
 			fsSearch: (scope, query, exclude, signal) => call("fs.search", scopePayload(scope, {
 				query,
 				exclude
@@ -7472,7 +7477,7 @@ window.__ModuleLoader__.load({
 			});
 		}
 		const FileRow$1 = (0, react.memo)(function FileRow(props) {
-			const { entry, depth, iconsVersion, service, selected, revealed, dropTarget, copied, gitTone, gitLetter, fileActions, root, sessionId, actions } = props;
+			const { entry, depth, iconsVersion, service, selected, revealed, dropTarget, copied, gitTone, gitLetter, fileActions, root, sessionId, size, actions } = props;
 			const icon = service !== void 0 ? service.fileIcon(entry.path, 14) : builtinFileIcon(entry.path, 14);
 			const rowButtons = applicableFileActions(fileActions, {
 				path: entry.path,
@@ -7514,6 +7519,10 @@ window.__ModuleLoader__.load({
 						"data-git-tone": gitTone,
 						children: entry.name
 					}),
+					size !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					style: { marginLeft: "auto", opacity: 0.55, fontSize: "11px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", flexShrink: 0 },
+					children: formatBytes(size.bytes)
+				}),
 					entry.isSymlink && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutlineRegular, {
 						size: 12,
 						className: sidebar_module_css_default.explorerSymlink
@@ -7552,7 +7561,7 @@ window.__ModuleLoader__.load({
 			});
 		});
 		const DirRow$1 = (0, react.memo)(function DirRow(props) {
-			const { entry, chain, depth, expanded, iconsVersion, service, selected, revealed, dropTarget, gitChanged, copied, actions } = props;
+			const { entry, chain, depth, expanded, iconsVersion, service, selected, revealed, dropTarget, gitChanged, copied, size, actions } = props;
 			const target = chain[chain.length - 1];
 			const icon = service !== void 0 ? service.folderIcon(target.path, expanded, 14) : builtinFolderIcon(expanded, 14);
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -7588,6 +7597,11 @@ window.__ModuleLoader__.load({
 						className: clsx(sidebar_module_css_default.explorerName, gitChanged && sidebar_module_css_default.explorerDirChanged),
 						children: chain.length > 1 ? chain.map((link) => link.name).join("/") : entry.name
 					}),
+					size !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					style: { marginLeft: "auto", opacity: 0.55, fontSize: "11px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", flexShrink: 0 },
+					title: size.truncated ? t("folderSizeTruncated") : void 0,
+					children: formatBytes(size.bytes) + (size.truncated ? "+" : "")
+				}),
 					entry.isSymlink && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconLinkOutlineRegular, {
 						size: 12,
 						className: sidebar_module_css_default.explorerSymlink
@@ -7610,7 +7624,7 @@ window.__ModuleLoader__.load({
 			});
 		});
 		const RootRow = (0, react.memo)(function RootRow(props) {
-			const { path, iconsVersion, service, dropTarget, gitChanged, copied, actions } = props;
+			const { path, iconsVersion, service, dropTarget, gitChanged, copied, size, actions } = props;
 			const icon = service !== void 0 ? service.folderIcon(path, true, 14) : builtinFolderIcon(true, 14);
 			return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 				className: clsx(sidebar_module_css_default.explorerRow, dropTarget && sidebar_module_css_default.explorerRowDropTarget),
@@ -7631,6 +7645,11 @@ window.__ModuleLoader__.load({
 						className: clsx(sidebar_module_css_default.explorerName, gitChanged && sidebar_module_css_default.explorerDirChanged),
 						children: baseName(path)
 					}),
+					size !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+					style: { marginLeft: "auto", opacity: 0.55, fontSize: "11px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", flexShrink: 0 },
+					title: size.truncated ? t("folderSizeTruncated") : void 0,
+					children: formatBytes(size.bytes) + (size.truncated ? "+" : "")
+				}),
 					copied ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
 						className: sidebar_module_css_default.explorerCopied,
 						children: t("copied")
@@ -7677,7 +7696,7 @@ window.__ModuleLoader__.load({
 			return armed !== void 0 && live !== void 0 && armed.sessionId === live.sessionId && armed.cwd === live.cwd;
 		}
 		function FileTree(props) {
-			const { sessionId, cwd, expanded, revealed, onOpenFileNewTab, onOpenFileSide, openInApp, openWithTargets, openWithPinned, openWithSsh, onOpenWith, onToggleOpenWithPin, openWithShowPluginTargets, exclude, onPathRenamed, onPathDeleted, refreshTick, onUploadRequest, busy, hidden, visible, service } = props;
+			const { sessionId, cwd, expanded, revealed, onOpenFileNewTab, onOpenFileSide, openInApp, openWithTargets, openWithPinned, openWithSsh, onOpenWith, onToggleOpenWithPin, openWithShowPluginTargets, exclude, onPathRenamed, onPathDeleted, refreshTick, sizeTick, onUploadRequest, busy, hidden, visible, service } = props;
 			const sort = props.sort ?? DEFAULT_FILE_TREE_SORT;
 			/** The live props for the stable callbacks below (identity churns per render). */
 			const propsRef = (0, react.useRef)(props);
@@ -7686,6 +7705,10 @@ window.__ModuleLoader__.load({
 			const visibleRef = (0, react.useRef)(visible !== false);
 			visibleRef.current = visible !== false;
 			const [data, setData] = (0, react.useState)({});
+			const [folderSizes, setFolderSizes] = (0, react.useState)({});
+			const folderSizesRef = (0, react.useRef)(folderSizes);
+			folderSizesRef.current = folderSizes;
+			const [sizeBusy, setSizeBusy] = (0, react.useState)(false);
 			/**
 			* Registry revision for the file-icon feature: bumps on ANY registry
 			* change (register/dispose of tabs, viewers, or icons — one listener
@@ -8187,6 +8210,7 @@ window.__ModuleLoader__.load({
 			* on screen.
 			*/
 			(0, react.useEffect)(() => {
+				setFolderSizes({});
 				clearSelection();
 				anchorRef.current = null;
 				kindRef.current.clear();
@@ -8276,6 +8300,20 @@ window.__ModuleLoader__.load({
 					y: event.clientY
 				});
 			}, [setSelection]);
+			const calculateFolderSize = (0, react.useCallback)((path) => {
+				const scope = scopeOf(propsRef.current);
+				if (scope === void 0) return;
+				const generation = scopeGenRef.current;
+				api.fsSizes(scope, [path]).then((result) => {
+					if (generation !== scopeGenRef.current) return;
+					const item = (result.sizes ?? [])[0];
+					if (item === void 0) return;
+					setFolderSizes((previous) => ({ ...previous, [path]: item }));
+				}).catch((error) => {
+					if (generation !== scopeGenRef.current) return;
+					setActionError(error instanceof Error ? error.message : String(error));
+				});
+			}, []);
 			const handleReference = (0, react.useCallback)((path, isDir) => {
 				propsRef.current.onReferenceFile(path, isDir);
 			}, []);
@@ -8992,6 +9030,54 @@ window.__ModuleLoader__.load({
 				expandedSet,
 				root
 			]);
+			const lastSizeTick = (0, react.useRef)(sizeTick ?? 0);
+			(0, react.useEffect)(() => {
+				const tick = sizeTick ?? 0;
+				if (tick === 0 || tick === lastSizeTick.current) return;
+				lastSizeTick.current = tick;
+				const scope = scopeOf(propsRef.current);
+				if (scope === void 0) return;
+				const generation = scopeGenRef.current;
+				const dirs = visibleRowsRef.current.filter((row) => row.isDir).map((row) => row.path).slice(0, 200);
+				if (dirs.length === 0 && root !== void 0) dirs.push(root);
+				if (dirs.length === 0) return;
+				setSizeBusy(true);
+				api.fsSizes(scope, dirs).then((result) => {
+					if (generation !== scopeGenRef.current) return;
+					const next = {};
+					for (const item of result.sizes ?? []) next[item.path] = item;
+					setFolderSizes((previous) => ({ ...previous, ...next }));
+				}).catch((error) => {
+					if (generation !== scopeGenRef.current) return;
+					setActionError(error instanceof Error ? error.message : String(error));
+				}).finally(() => {
+					if (generation === scopeGenRef.current) setSizeBusy(false);
+				});
+			}, [sizeTick, root]);
+			(0, react.useEffect)(() => {
+				if (visibleRef.current === false) return;
+				const scope = scopeOf(propsRef.current);
+				if (scope === void 0) return;
+				const pending = visibleRowsRef.current
+					.filter((row) => folderSizesRef.current[row.path] === void 0)
+					.map((row) => row.path);
+				if (root !== void 0 && folderSizesRef.current[root] === void 0) pending.unshift(root);
+				if (pending.length === 0) return;
+				const generation = scopeGenRef.current;
+				let cancelled = false;
+				const timer = setTimeout(async () => {
+					for (let index = 0; index < pending.length && !cancelled; index += 32) {
+						try {
+							const result = await api.fsSizes(scope, pending.slice(index, index + 32));
+							if (cancelled || generation !== scopeGenRef.current) return;
+							const next = {};
+							for (const item of result.sizes ?? []) next[item.path] = item;
+							setFolderSizes((previous) => ({ ...previous, ...next }));
+						} catch { return; }
+					}
+				}, 250);
+				return () => { cancelled = true; clearTimeout(timer); };
+			}, [data, expanded, sort]);
 			/**
 			* Focus + select an inline editor once, on mount. The callback identity
 			* must stay STABLE (useCallback []): an inline arrow re-runs on every
@@ -9154,6 +9240,7 @@ window.__ModuleLoader__.load({
 								dropTarget: dropTarget === tail.path,
 								gitChanged: gitStatus.dirHasChanges(entry.path),
 								copied: copiedPath === entry.path,
+								size: folderSizes[entry.path],
 								actions
 							}), isOpen && renderLevel(tail.path, depth + 1)] }, entry.path);
 						}
@@ -9163,6 +9250,7 @@ window.__ModuleLoader__.load({
 							depth,
 							iconsVersion,
 							service,
+							size: folderSizes[entry.path] ?? (entry.size !== void 0 ? { bytes: entry.size, truncated: false } : void 0),
 							selected: selected.has(entry.path),
 							revealed: revealedSet.has(entry.path),
 							dropTarget: dropTarget === parentOf(entry.path),
@@ -9220,6 +9308,12 @@ window.__ModuleLoader__.load({
 							tone: "inline",
 							children: loadError
 						}),
+						sizeBusy && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(Notice, {
+							kind: "loading",
+							tone: "inline",
+							role: "status",
+							children: t("loading")
+						}),
 						archiveBusy && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(Notice, {
 							kind: "loading",
 							tone: "inline",
@@ -9233,6 +9327,7 @@ window.__ModuleLoader__.load({
 							dropTarget: dropTarget === root,
 							gitChanged: gitStatus.dirHasChanges(root),
 							copied: copiedPath === root,
+							size: folderSizes[root],
 							actions
 						}),
 						renderLevel(root, 1),
@@ -9335,6 +9430,11 @@ window.__ModuleLoader__.load({
 								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(IconUploadOutline16, { size: 14 })
 							}] : [],
 							...rowMenu?.isDir === true ? [{
+								id: "folder-size",
+								label: t("folderSize"),
+								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconFolderOpenRegular, { size: 14 })
+							}] : [],
+							...rowMenu?.isDir === true ? [{
 								id: "new-folder",
 								label: t("newFolder"),
 								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconPlusOutlineRegular, { size: 14 })
@@ -9426,6 +9526,10 @@ window.__ModuleLoader__.load({
 							}
 							if (id === "new-folder") {
 								startNewFolder(target.path);
+								return;
+							}
+							if (id === "folder-size") {
+								calculateFolderSize(target.path);
 								return;
 							}
 							if (id === "new-file") {
@@ -10562,6 +10666,7 @@ window.__ModuleLoader__.load({
 			*/
 			const [sort, setSort] = (0, react.useState)(DEFAULT_FILE_TREE_SORT);
 			const [sortOpen, setSortOpen] = (0, react.useState)(false);
+			const [sizeTick, setSizeTick] = (0, react.useState)(0);
 			(0, react.useEffect)(() => {
 				if (visible === false) return;
 				const bump = () => {
@@ -10766,6 +10871,12 @@ window.__ModuleLoader__.load({
 								})
 							}),
 							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(IconButton, {
+								label: t("folderSize"),
+								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { style: { fontSize: "13px", fontWeight: 700 }, children: "\u03a3" }),
+								disabled: busy,
+								onClick: () => setSizeTick((tick) => tick + 1)
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(IconButton, {
 								label: t("uploadFiles"),
 								icon: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(IconUploadOutline16, { size: 14 }),
 								disabled: busy,
@@ -10874,6 +10985,7 @@ window.__ModuleLoader__.load({
 						hidden: searching,
 						visible: visible !== false,
 						sort,
+						sizeTick,
 						service
 					}),
 					upload !== null && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(UploadOverlay, {
@@ -15634,7 +15746,9 @@ window.__ModuleLoader__.load({
 		function formatBytes(bytes) {
 			if (bytes < 1024) return `${String(bytes)} B`;
 			if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-			return `${(bytes / 1048576).toFixed(1)} MB`;
+			if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(1)} MB`;
+			if (bytes < 1099511627776) return `${(bytes / 1073741824).toFixed(1)} GB`;
+			return `${(bytes / 1099511627776).toFixed(1)} TB`;
 		}
 		/** Parse the hunk header `@@ -a[,b] +c[,d] @@ section` (section may contain '@@'). */
 		function parseHunkHeader(line) {

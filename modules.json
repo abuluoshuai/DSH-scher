@@ -55,7 +55,7 @@
       "id": "better-sidebar",
       "row": "better-sidebar",
       "package": "dsh-better-sidebar",
-      "version": "0.32.1",
+      "version": "0.32.2",
       "directory": "plugins/dsh-better-sidebar",
       "title": {
         "zh": "右侧栏",
@@ -71,15 +71,15 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。",
-        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved."
+        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。",
+        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s."
       }
     },
     {
       "id": "remote",
       "row": "dsh-remote",
       "package": "dsh-remote",
-      "version": "1.6.10",
+      "version": "1.6.11",
       "directory": "plugins/dsh-remote",
       "title": {
         "zh": "远程工作区",
@@ -106,8 +106,8 @@
         }
       ],
       "notes": {
-        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。",
-        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output."
+        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。 远程文件夹大小统计：/du 只返回根目录 4KB 时回退到 SFTP 递归遍历，客户端也不再拿目录 inode 大小兜底。",
+        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output. Remote folder sizes fall back to an SFTP recursive walk when /du returns only the 4 KiB root row; the client no longer falls back to a directory inode size."
       }
     },
     {

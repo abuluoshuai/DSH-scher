@@ -1462,6 +1462,45 @@ async function listDirectoryCached(path, maxEntries, exclude, gate) {
 async function listDirectory(path, maxEntries = 1e3, exclude, gate) {
 	return await listDirectoryCached(path, maxEntries, exclude, gate);
 }
+/** Bounds for one recursive folder-size request from the explorer. */
+const DIRECTORY_SIZE_MAX_ENTRIES = 200000;
+const DIRECTORY_SIZE_MAX_MS = 5000;
+/**
+ * Recursively measure a file or directory. Symlinks are skipped (a self-linked
+ * tree must never loop), unreadable directories/files are skipped, and both an
+ * entry budget and a wall-clock budget stop pathological trees. The watcher
+ * only needs an approximate count; the truncation flag is surfaced to the UI.
+ *
+ * @param {string} target - absolute path.
+ * @param {{ maxEntries?: number, maxMs?: number }} [bounds]
+ * @returns {Promise<{ bytes: number, entries: number, truncated: boolean }>}
+ */
+async function measurePathBytes(target, bounds = {}) {
+	const maxEntries = bounds.maxEntries ?? DIRECTORY_SIZE_MAX_ENTRIES;
+	const deadline = Date.now() + (bounds.maxMs ?? DIRECTORY_SIZE_MAX_MS);
+	let bytes = 0;
+	let entries = 0;
+	let truncated = false;
+	const info = await lstat(target);
+	if (!info.isDirectory()) return { bytes: info.size, entries: 1, truncated: false };
+	const stack = [target];
+	while (stack.length > 0) {
+		if (entries >= maxEntries || Date.now() > deadline) { truncated = true; break; }
+		const dir = stack.pop();
+		let dirents;
+		try { dirents = await readdir(dir, { withFileTypes: true }); } catch { continue; }
+		for (const dirent of dirents) {
+			if (entries >= maxEntries || Date.now() > deadline) { truncated = true; break; }
+			entries += 1;
+			if (dirent.isSymbolicLink()) continue;
+			const child = dir.endsWith(sep) ? dir + dirent.name : dir + sep + dirent.name;
+			if (dirent.isDirectory()) { stack.push(child); continue; }
+			if (!dirent.isFile()) continue;
+			try { bytes += (await stat(child)).size; } catch { /* unreadable file */ }
+		}
+	}
+	return { bytes, entries, truncated };
+}
 /** Read one level straight from the filesystem (the cache's slow path). */
 async function readDirectory(path, maxEntries, exclude, gate) {
 	let dirents;
@@ -1487,6 +1526,7 @@ async function readDirectory(path, maxEntries, exclude, gate) {
 		};
 	}
 	await probeSymlinkTargets(rows, gate);
+	await probeFileSizes(rows, gate);
 	if (!truncated) await probeCompactRows(rows, exclude, gate);
 	rows.sort(compareEntries);
 	return {
@@ -1565,6 +1605,16 @@ async function probeSymlinkTargets(rows, gate, concurrency = SYMLINK_PROBE_CONCU
 		const info = await runProbe(gate, () => stat(row.path)).catch(() => void 0);
 		row.isDir = info !== void 0 ? info.isDirectory() : row.isDir;
 		row.broken = info === void 0;
+	});
+}
+/** How many stat probes run in flight while adding file sizes to a level. */
+const FILE_SIZE_PROBE_CONCURRENCY = 32;
+/** Attach each non-directory row own size (bytes) in one bounded pass. */
+async function probeFileSizes(rows, gate, concurrency = FILE_SIZE_PROBE_CONCURRENCY) {
+	await forEachRow(rows, concurrency, async (row) => {
+		if (row.isDir || row.isSymlink || row.broken) return;
+		const info = await runProbe(gate, () => stat(row.path)).catch(() => void 0);
+		if (info !== void 0) row.size = info.size;
 	});
 }
 /** How many compact probes run in flight during one level listing. */
@@ -9635,6 +9685,24 @@ function buildApi(ctx, resolved, getSettings, assistantLive, archiveTasks, sidec
 			const target = record.path === void 0 ? cwd : await ensureWorkspacePath(cwd, requireString(payload, "path"));
 			const exclude = compileExcludePatterns(record.exclude, cwd);
 			return listDirectory(target, resolved.listLimit, exclude, createProbeGate());
+		},
+		"fs.sizes": async (payload) => {
+			const { cwd } = await cwdOf(payload);
+			const record = payload;
+			const paths = Array.isArray(record?.paths) ? record.paths.filter((value) => typeof value === "string" && value !== "") : [];
+			if (paths.length === 0) throw new SidebarError("bad-request", "paths must be a non-empty array");
+			if (paths.length > 32) throw new SidebarError("bad-request", `too many paths (max 32)`);
+			const sizes = await Promise.all(paths.map(async (raw) => {
+				const homeRelative = raw === "~" || raw.startsWith("~/") || raw.startsWith("~\\");
+				const requested = isAbsolute(raw) || homeRelative ? raw : `${cwd}${sep}${raw}`;
+				try {
+					const target = await ensureWorkspacePath(cwd, requested);
+					return { path: target, ...(await measurePathBytes(target)) };
+				} catch (error) {
+					return { path: requested, bytes: 0, entries: 0, truncated: false, error: messageOf(error) };
+				}
+			}));
+			return { sizes };
 		},
 		"fs.trees": async (payload) => {
 			const { cwd } = await cwdOf(payload);

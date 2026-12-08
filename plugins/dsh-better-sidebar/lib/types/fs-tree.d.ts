@@ -9,6 +9,8 @@ export interface SidebarFsEntry {
     isSymlink: boolean;
     /** For symlinks: the target is missing or unreadable (stat failed). */
     broken: boolean;
+    /** File size in bytes; absent for directories, symlinks and unreadable files. */
+    size?: number;
     /**
      * Directory rows only: the contents are EXACTLY one child — the explorer
      * folds such singleton chains into one breadcrumb row (VSCode's "compact

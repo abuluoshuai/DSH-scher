@@ -260,9 +260,6 @@ export function createFsRoutes({
               result = await run('du -ak ' + shq(String(target)) + ' 2>/dev/null')
               scale = 1024
             }
-            if (!String(result.stdout || '').trim()) {
-              return sendJson(res, 500, { ok: false, error: String(result.stderr || 'du failed').slice(0, 400) })
-            }
             for (const line of String(result.stdout || '').split('\n')) {
               if (!line) continue
               const at = line.indexOf('\t')
@@ -272,6 +269,38 @@ export function createFsRoutes({
               if (!Number.isFinite(size) || !p) continue
               if (entries.length >= MAX_ENTRIES) { truncated = true; break }
               entries.push([toDisplayPath(p, 'posix'), size * scale])
+            }
+            // Some Linux hosts report only the directory's own apparent size
+            // (du on a symlinked target, permission-denied descendants, or a
+            // busybox du without --apparent-size). A single 4 KiB root row for
+            // a non-empty tree is worse than a slower SFTP walk, so fall back
+            // to an explicit recursive listing when du returned only the root
+            // (or nothing at all).
+            if (entries.length <= 1) {
+              const sftp = await b.pool.sftp()
+              const walkViaSftpForSizes = async (dir) => {
+                let list
+                try { list = await sftp.readdir(dir) } catch { return 0 }
+                let total = 0
+                for (const item of list) {
+                  if (entries.length >= MAX_ENTRIES || Date.now() > deadline) { truncated = true; return total }
+                  const child = joinRemotePath(dir, item.filename)
+                  const attrs = item.attrs || {}
+                  if (typeof attrs.isSymbolicLink === 'function' && attrs.isSymbolicLink()) continue
+                  const isDir = typeof attrs.isDirectory === 'function' && attrs.isDirectory()
+                  const size = isDir ? await walkViaSftpForSizes(child) : (typeof attrs.size === 'number' ? attrs.size : 0)
+                  entries.push([toDisplayPath(child, 'posix'), size])
+                  total += size
+                }
+                return total
+              }
+              try {
+                entries.length = 0
+                const rootTotal = await walkViaSftpForSizes(target)
+                entries.push([toDisplayPath(target, 'posix'), rootTotal])
+              } catch (err) {
+                return sendJson(res, 500, { ok: false, error: String((err && err.message) || err).slice(0, 400) })
+              }
             }
           }
 
