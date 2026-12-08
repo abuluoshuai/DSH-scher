@@ -15,7 +15,7 @@
 
 # 这是什么
 
-把 10 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 10 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
+把 11 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 11 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
 
 **所有插件代码都是直接落盘的**——`plugins/` 里放的就是整合前正在运行的那一份（含本地定制），
 不通过 git clone / submodule 跟随上游。原因很简单：其中若干包（`dsh-ws-recency`、
@@ -27,7 +27,7 @@
 
 - `plugins/` 下每个插件都是完整、独立的包，原来的 `package.json`、`exports`、
   `dsh.client`、`locale`、`icon` 原样保留；
-- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 10 个 Host 行
+- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 11 个 Host 行
   插进 Loader；
 - Client 半边按「最近的 `package.json`」认定身份，所以每个插件继续用**自己原来的包名**
   注册客户端模块——槽位、locale、图标、`/plugins/<包名>/…` 资源路由都与单独安装时一样；
@@ -46,9 +46,28 @@
 | `dsh-offwork-countdown` | 0.2.5 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
 | `dsh-system-monitor` | 0.2.0 | 自研（本仓库） | dock 里的 CPU／内存／显卡／显存进度条；支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列；当前会话绑定 dsh-remote 远程工作区时，通过 `dshRemote.exec` 在远程 Linux/macOS 主机上采集，展示远程机器的指标 |
 | `dsh-global-todo` | 0.24.3 | [LUgABeEEE/dsh-global-todo](https://github.com/LUgABeEEE/dsh-global-todo) | 跨会话全局待办：Agent 报「完成」只进待确认，人点头才算数；支持步骤计划、文档与地址、多机同步；**本地改动**：注册进 better-sidebar 的 tab，「交给」默认当前会话，添加待办不绑定工作区/会话；待办状态底色跟随 color-style 会话状态配色（进行中为流光带），整行右键弹出同一菜单；**树形子事项**：子事项是带 `parentId` 的完整待办，父状态自动派生，折叠按钮显示递归完成进度环；支持添加子事项、自动拆分子任务、设置为完成；子事项派发强制落在顶层父待办绑定的会话（未绑定时用当前会话并绑定）；截止时间使用自定义日期+有限时/分列表，不循环滚动；子事项可标「∥ 可并行」，执行时按并行组推进；拆分期间快速刷新/自动展开并锁定完成按钮；右键可解绑整棵树会话 |
+| `dsh-pet` | 0.4.13 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.10.0 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.0 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
 | `dsh-comfyui-workspace` | 0.7.0 | 自研（本仓库） | ComfyUI 简易工作台：导入工作流、卡片式调参、跑图/跑视频、归档每次参数与种子 |
+
+### dsh-pet 署名与素材授权
+
+`dsh-pet` 由 **PC2005-cloud** 开发，源码集成自
+[`PC2005-cloud/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)。
+按原作者要求，任何公开渠道的二创、改版、换皮或整合都必须保留：
+
+<https://github.com/PC2005-cloud/dsh-pet>
+
+- 代码：MIT；
+- 动画 / 图片 / 源视频素材：仅限非商业使用；
+- 角色素材：CC BY-NC-SA 4.0（署名 · 非商业 · 相同方式共享）；
+- 宠物形象「大肥鱼」非 DeepSeek 官方形象；原型「溟月」出自 B 站
+  [@上善无形](https://space.bilibili.com/4456176)，DeepSeek 版设计出自
+  [@ZipZipPipe](https://space.bilibili.com/4168597)。
+
+完整说明见 [`plugins/dsh-pet/ATTRIBUTION.md`](plugins/dsh-pet/ATTRIBUTION.md) 与
+上游 [`LICENSE`](https://github.com/PC2005-cloud/dsh-pet/blob/main/LICENSE)。
 
 # 安装
 
@@ -56,7 +75,7 @@
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
-2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 10 个插件行。
+2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 11 个插件行。
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
@@ -67,7 +86,7 @@
 > [INSTALL.md](INSTALL.md)。
 
 1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 10 个模块全挂上再拆。
+   或 GitHub 地址），`enabled: false`。这样不会先把 11 个模块全挂上再拆。
 2. **读模块目录**：[modules.json](modules.json)，或运行
    `node scripts/select-modules.mjs list`（`--json` 供 Agent 解析）。把模块清单**逐条**问
    用户「这个需要吗？」——一次只问一个，附一句话说明和体积。`im`、`feishu-notify`、
@@ -119,9 +138,10 @@
 可以直接被 profile 链接使用。`node_modules/` 不进 git；从仓库重新检出后，在本目录执行
 `pnpm install` 重建（会按 `pnpm-workspace.yaml` 把 `plugins/*` 的依赖装成 hoisted 布局）。
 
-已落盘的第三方依赖（约 41 MB）：
+已落盘的第三方依赖（约 330 MB）：
 
 - `dsh-remote`：`ssh2` 及其原生依赖、`iconv-lite`、`yaml`；
+- `dsh-pet`：`@andresaya/edge-tts`、`@anthropic-ai/sdk`、`@electron/get`、`openai`、`zod`（素材约 66 MB，随插件目录分发）；
 - `dsh-better-sidebar`：`ws`、`yaml`；
 - `@xmanrui/dsh-im`：`sharp` + `@img/sharp-win32-x64`（图片处理，可选依赖）、
   `dingtalk-stream`/`axios`/`ws`、`imapflow`、`mailparser`、`nodemailer`、`qrcode`、
@@ -140,7 +160,7 @@ DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
 ├── scripts/              # select-modules.mjs：维护 profile 里的模块选择
-├── cordis.patch.yml      # 九个 Host 行的唯一配置层（相对路径行）
+├── cordis.patch.yml      # 十一个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）
 ├── icon/                 # 组合包图标（Scher）
@@ -150,6 +170,7 @@ DSH-scher/
     ├── dsh-better-sidebar/
     ├── dsh-remote/
     ├── dsh-offwork-countdown/
+    ├── dsh-pet/                    # 桌面宠物；素材与源码一并保留，见 ATTRIBUTION.md
     ├── dsh-system-monitor/
     ├── dsh-global-todo/
     ├── dsh-im/                     # 包名仍是 @xmanrui/dsh-im
@@ -164,7 +185,7 @@ DSH-scher/
 
 # 配置
 
-九个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
+十一个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
 
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
@@ -203,7 +224,7 @@ DSH-scher/
 - 行名是相对路径而不是裸包名，因此：
   - `better-sidebar` 的「聚合 bundle 重复挂载保护」`!!js` 表达式按包名 `dsh-better-sidebar`
     判断——本整合包内不会自己触发；若以后另装一个以该包名挂载的聚合包，保护仍生效。
-  - 需要按包名解析的少数诊断/兼容性检查不会把这九行当成独立安装的包。
+  - 需要按包名解析的少数诊断/兼容性检查不会把这十一行当成独立安装的包。
 - 组合包只有一个（Scher），各插件原来的独立组合包开关变成 Scher 这一个开关；
   按模块启停用 `node scripts/select-modules.mjs apply --modules …`（等价于给对应行加
   `disabled: true`）。

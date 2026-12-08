@@ -1,7 +1,7 @@
 {
   "name": "dsh-scher",
-  "version": "0.9.17",
-  "description": "Scher 个人插件整合包：工作区侧栏、配色方案（含完成时闪烁任务栏）、右侧栏、远程工作区、下班倒计时、系统监控、全局待办、IM 机器人、ComfyUI 工作台；安装时可逐模块选择要哪些。",
+  "version": "0.9.18",
+  "description": "Scher 个人插件整合包：工作区侧栏、配色方案（含完成时闪烁任务栏）、右侧栏、远程工作区、下班倒计时、系统监控、全局待办、桌面宠物（dsh-pet）、IM 机器人、ComfyUI 工作台；安装时可逐模块选择要哪些。",
   "license": "MIT",
   "type": "module",
   "icon": "./icon/icon-256.png",
@@ -44,7 +44,13 @@
     "@matrix-org/olm": "3.2.15",
     "@tencent-connect/qqbot-connector": "1.2.0",
     "@tencent-connect/qqbot-nodejs": "1.0.4",
-    "@wecom/aibot-node-sdk": "1.0.7"
+    "@wecom/aibot-node-sdk": "1.0.7",
+    "@andresaya/edge-tts": "^1.9.1",
+    "@anthropic-ai/sdk": "0.135.0",
+    "@electron-internal/extract-zip": "^1.0.5",
+    "@electron/get": "^5.1.0",
+    "openai": "7.39.0",
+    "zod": "4.6.7"
   },
   "dsh": {
     "manifestVersion": 1,

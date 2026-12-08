@@ -80,6 +80,12 @@
     - id: dsh-remote
       name: './plugins/dsh-remote/lib/boot.js'
 
+    # ── 桌面宠物（dsh-pet 0.4.13，原作者 PC2005-cloud）────────────────────
+    # 默认启用。素材不可商用；二创/整合须保留作者与项目地址：
+    # https://github.com/PC2005-cloud/dsh-pet
+    - id: dsh-pet
+      name: './plugins/dsh-pet/lib/index.js'
+
     # ── 系统监控 dock（dsh-system-monitor 0.1.0）───────────────────────────
     - id: system-monitor
       name: './plugins/dsh-system-monitor/lib/index.js'

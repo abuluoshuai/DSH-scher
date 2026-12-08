@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.18 — 2026-12-09
+
+- **集成 dsh-pet 0.4.13（默认启用）**：
+  - 源码/运行产物/动画素材来自 PC2005-cloud/dsh-pet 的 `dsh-pet/dsh-pet` 包；
+  - 新增 Loader 行 `dsh-pet`，默认启用；模块目录 `pet` 默认选中；
+  - 第三方运行依赖加入仓库 `package.json`（edge-tts、Anthropic SDK、Electron downloader、openai、zod）；
+  - 署名：作者 PC2005-cloud，代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合保留
+    https://github.com/PC2005-cloud/dsh-pet；详情见 `plugins/dsh-pet/ATTRIBUTION.md`。
+- 插件行数 10 → 11；README / INSTALL / modules.json 同步。
+
 ## 0.9.17 — 2026-12-09
 
 - **默认选项（安装流程）**：

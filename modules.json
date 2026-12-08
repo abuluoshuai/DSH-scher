@@ -164,6 +164,38 @@
       }
     },
     {
+      "id": "pet",
+      "row": "dsh-pet",
+      "package": "dsh-pet",
+      "version": "0.4.13",
+      "directory": "plugins/dsh-pet",
+      "title": {
+        "zh": "桌面宠物（大肥鱼）",
+        "en": "Desktop pet (dsh-pet)"
+      },
+      "summary": {
+        "zh": "住在 DSH 里的桌面宠物：一百余段透明动画，待机/玩耍/工作/对话/睡觉，可多开、拖拽甩抛、屏幕漫游；跟随会话事件切换工作状态，支持余额、待办、天气、系统通知与语音。浏览器 overlay、桌面透明置顶窗、独立模式三种形态。",
+        "en": "A desktop pet inside DSH: 100+ transparent animations for idle, play, work, chat and sleep; multiple pets, drag/throw physics, screen roaming, session work-status reactions, balance, todos, weather, system notifications and voice. Runs as a browser overlay, a transparent desktop window, or standalone."
+      },
+      "sizeMB": 76.7,
+      "defaultSelected": true,
+      "requires": [],
+      "recommends": [
+        "better-sidebar"
+      ],
+      "external": [
+        {
+          "name": "desktop-runtime",
+          "zh": "桌面透明置顶窗模式需要 Electron（首次使用会按平台自动下载；浏览器 overlay 不需要）。",
+          "en": "The transparent desktop window needs Electron (downloaded automatically per platform on first use; the browser overlay does not)."
+        }
+      ],
+      "notes": {
+        "zh": "原作者 PC2005-cloud：https://github.com/PC2005-cloud/dsh-pet。代码 MIT；动画/图片素材为 CC BY-NC-SA 4.0，禁止商用；二创、改版、换皮或整合在 GitHub / 官网等公开渠道必须附上作者项目地址。宠物形象「大肥鱼」非 DeepSeek 官方形象，原型出自 B 站 @上善无形，DeepSeek 版设计出自 @ZipZipPipe。",
+        "en": "Original author PC2005-cloud: https://github.com/PC2005-cloud/dsh-pet. Code MIT; animation/image assets CC BY-NC-SA 4.0, non-commercial only. Forks, reskins and integrations must link the original project on public channels. The character is not an official DeepSeek mascot; see ATTRIBUTION.md."
+      }
+    },
+    {
       "id": "global-todo",
       "row": "global-todo",
       "package": "dsh-global-todo",
