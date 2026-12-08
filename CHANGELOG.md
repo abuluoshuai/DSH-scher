@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.15 — 2026-12-08
+
+- **历史折叠（dsh-ws-recency 0.29.2）**：未读会话不再被折叠。
+  - 完成未读 / 手动未读 / 等待交互 / 异常状态（`data-dcs-state` 为 completed、attention、error）永不折叠；
+  - 该豁免不依赖「保持活跃」设置；
+  - MutationObserver 监听 `data-dcs-state`，任务结束后立即重算折叠；
+  - 设置说明同步更新。
+
 ## 0.9.14 — 2026-12-08
 
 - **文件浏览器文件夹大小（better-sidebar 0.32.2）**：

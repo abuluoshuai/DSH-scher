@@ -337,7 +337,7 @@
         var ZH = {
           "settings.title": "\u5386\u53f2\u6298\u53e0\u5929\u6570",
           "settings.description": "\u4f1a\u8bdd\u8d85\u8fc7\u8fd9\u4e48\u591a\u5929\u6ca1\u6709\u66f4\u65b0\u5c31\u6298\u53e0\uff1b\u6574\u4e2a\u5de5\u4f5c\u533a\u90fd\u8fc7\u671f\u65f6\u53ea\u5269\u5de5\u4f5c\u533a\u6807\u9898\u3002",
-          "settings.exempt": "选中 / 运行中 / 等待处理的会话不折叠",
+          "settings.exempt": "选中 / 运行中 / 等待处理 / 未读的会话不折叠",
           "fold.show": "\u5c55\u5f00\u5386\u53f2 {n}",
           "fold.hide": "\u6536\u8d77\u5386\u53f2",
           "pins.title": "置顶的工作区",
@@ -510,7 +510,7 @@
         var EN = {
           "settings.title": "Fold history after (days)",
           "settings.description": "Sessions with no update for this many days are folded; a workspace older than that shows as a bare header.",
-          "settings.exempt": "Never fold the selected, running or waiting session",
+          "settings.exempt": "Never fold the selected, running, waiting or unread session",
           "fold.show": "Show history ({n})",
           "fold.hide": "Hide history",
           "pins.title": "Pinned workspaces",
@@ -969,6 +969,20 @@
           return row.getAttribute("aria-selected") === "true";
         }
 
+        // dsh-color-style publishes the session's unread/attention state on the
+        // row itself. Completed (including manual unread), attention and error
+        // are all states the user has not acknowledged yet: folding them away
+        // hides the very background that says "look here".
+        var UNREAD_STATES = { completed: true, attention: true, error: true };
+        function isUnreadRow(row) {
+          if (typeof row.getAttribute === "function") {
+            var state = row.getAttribute("data-dcs-state");
+            if (typeof state === "string" && UNREAD_STATES[state] === true) return true;
+          }
+          if (typeof row.querySelector !== "function") return false;
+          return row.querySelector('[data-dcs-state="completed"], [data-dcs-state="attention"], [data-dcs-state="error"]') !== null;
+        }
+
         function sessionIdOf(row) {
           var key = typeof row.getAttribute === "function" ? row.getAttribute("data-row-key") : null;
           if (typeof key !== "string" || key.indexOf(SESSION_PREFIX) !== 0) {
@@ -1106,7 +1120,9 @@
               var updated = updatedAtOf(row, sessions);
               var stale = updated !== null && updated < cutoff;
               var blank = isBlankRow(row, sessions);
-              var exempt = settings.keepActive && (isActiveRow(row) || isSelectedRow(row));
+              // Unread always wins: a session that finished (or needs input) while
+              // the user was away must not disappear into the folded history.
+              var exempt = isUnreadRow(row) || (settings.keepActive && (isActiveRow(row) || isSelectedRow(row)));
               var hide = !expanded && stale && !exempt && !blank;
               if (hide) {
                 if (row.getAttribute(HIDDEN_ATTR) !== "true") row.setAttribute(HIDDEN_ATTR, "true");
@@ -4604,7 +4620,7 @@
               childList: true,
               subtree: true,
               attributes: true,
-              attributeFilter: [BUSY_RANK_ATTR, "data-row-key", "aria-expanded", "aria-selected", "draggable"],
+              attributeFilter: [BUSY_RANK_ATTR, "data-row-key", "aria-expanded", "aria-selected", "draggable", "data-dcs-state"],
             });
           }
 

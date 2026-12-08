@@ -39,7 +39,7 @@
 
 | 插件 | 版本 | 上游 / 来源 | 在 Scher 里做的事 |
 | --- | --- | --- | --- |
-| `dsh-ws-recency` | 0.29.1 | [chyxhtc/dsh-ws-recency](https://github.com/chyxhtc/dsh-ws-recency) | 侧栏工作区按最近活跃排序；**本地定制**：拖动或表头图钉把整个工作区固定顶部，去掉颜色标记与「全局置顶」区；保留过期历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；新增「历史」Tab：直接读会话日志列出全部真人提问（过滤系统注入），进入时停在最近提问，点击气泡跳回原消息；搜索页打开时自动聚焦输入框 |
+| `dsh-ws-recency` | 0.29.2 | [chyxhtc/dsh-ws-recency](https://github.com/chyxhtc/dsh-ws-recency) | 侧栏工作区按最近活跃排序；**本地定制**：拖动或表头图钉把整个工作区固定顶部，去掉颜色标记与「全局置顶」区；保留过期历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；新增「历史」Tab：直接读会话日志列出全部真人提问（过滤系统注入），进入时停在最近提问，点击气泡跳回原消息；搜索页打开时自动聚焦输入框 |
 | `dsh-color-style` | 0.8.2 | [abuluoshuai/dsh-color-style](https://github.com/abuluoshuai/DSH-color-style) | 十种 Markdown 阅读配色：整窗背景、正文排版、左上角主题色；对话中历史用户消息气泡的文字颜色与背景色可单独自定义；**Host 半边**在会话完成一轮、或需要你审批/回答提问而窗口不在前台时闪烁 Windows 任务栏图标（可单独关）；**本地修复**：异常会话打开后不再残留红色，历史错误重挂载不会重复标红；会话状态配色发布为 `--dcs-status-*` CSS 变量，供待办等面板联动；当前会话行加 1px 左上角主题色边框 |
 | `dsh-better-sidebar` | 0.32.2 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 右侧栏：文件树、编辑器、变更、任务、侧边对话，每个会话独立 |
 | `dsh-remote` | 1.6.11 | [flymysql/dsh-remote](https://github.com/flymysql/dsh-remote) | SSH 远程工作区、远程终端、远程文件浏览与搜索；**本地同步到上游 1.6.7**（入口重组为 boot → main，新增本地工作区 / 连接摘要模块），并保留注册进右侧栏、X11 转发、macOS 主机支持、远程文件树 VS Code 风格图标；**本地 UI 定制**：远程目录选择器改为服务器列表 + 可展开目录树（上一级 / 主目录 / 刷新），本机按钮为「浏览文件夹」；**本地新增** `dshRemote.exec({cwd, command, timeoutMs})`，供 system-monitor 复用远程 SSH 池采集远程主机指标；远程工作区选择器为 SSH 主机 chips + 目录树，并接管新版 DSH 的目录流座位；**本地新增**「统计文件夹大小」：资源管理器工具栏一键递归统计（POSIX `du` / 远程 Windows 一次 PowerShell 枚举 / 本地宿主遍历），一次返回整棵树、每行常显大小 |
