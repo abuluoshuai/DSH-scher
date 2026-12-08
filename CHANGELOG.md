@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.13 — 2026-12-08
+
+- **Git Bash（dsh-remote 1.6.10）**：Windows 工作区终端自动检测 Git Bash；
+  - 查找 `GIT_BASH` / `GIT_BASH_PATH` / `GIT_INSTALL_ROOT`、Program Files 与 PATH 里的 Git 安装；
+  - 贡献 `git-bash.cmd` 到宿主终端 shell 列表；
+  - 启动器设置 `chcp 65001`、`LANG` / `LC_ALL` 为 UTF-8，修复中文显示；
+- Scher 0.9.13；modules.json / README / CHANGELOG 同步。
+
 ## 0.9.12 — 2026-12-08
 
 - **远程工作区（dsh-remote 1.6.9 本地补丁）**：资源管理器工具栏新增「统计文件夹大小」，点击后在后台递归统计，并在每行右侧**常显**文件夹/文件大小（再点关闭）。

@@ -63,7 +63,7 @@ import {
 import { createTerminalManager } from './terminal.js'
 import { createTerminalRoutes } from './routes-term.js'
 import { searchRemote } from './search.js'
-import { installTerminalShell } from './remote-shell.js'
+import { installTerminalShell, installGitBashShell } from './remote-shell.js'
 import { resolveMirror, poolKey, lookupSessionCwd, requestSessionHint } from './binding.js'
 import { TaskManager } from './tasks.js'
 import { ForwardManager } from './forwards.js'
@@ -5166,6 +5166,7 @@ export async function apply(ctx, config) {
       ...remoteShellSpec(),
       claimDefault: config.remoteTerminalDefault !== false,
     })
+    installGitBashShell(ctx, inner.get('terminalController'), { dir: remoteTerminalRoot() })
   })
 
   // Automatic mode is read on every operation; a live settings change can

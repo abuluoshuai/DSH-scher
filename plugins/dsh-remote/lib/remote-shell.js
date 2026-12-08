@@ -565,6 +565,81 @@ function claimDefaultShell(controller, launcherPath) {
  *           launcher menu-only (never touches `config.shell`)
  * @returns {boolean} whether the option is (or already was) in the menu
  */
+/**
+ * Locate Git for Windows' bash.exe without spawning a shell.
+ *
+ * Search order: explicit environment overrides, the usual Program Files
+ * locations, then the PATH entries a Git for Windows installer adds
+ * (\Git\cmd and \Git\bin).
+ *
+ * @param {{ platform?: string, env?: object, fs?: { existsSync: (p: string) => boolean } }} [deps]
+ * @returns {string} absolute bash.exe path, or ''
+ */
+export function findGitBash(deps = {}) {
+  const platform = deps.platform || process.platform
+  if (platform !== 'win32') return ''
+  const env = deps.env || process.env
+  const exists = (deps.fs && deps.fs.existsSync) || existsSync
+  const candidates = []
+  const push = (p) => { if (p && !candidates.includes(p)) candidates.push(p) }
+  push(env.GIT_BASH)
+  push(env.GIT_BASH_PATH)
+  push(env.GIT_INSTALL_ROOT ? path.join(env.GIT_INSTALL_ROOT, 'bin', 'bash.exe') : '')
+  for (const root of [
+    env.ProgramFiles,
+    env['ProgramFiles(x86)'],
+    env.ProgramW6432,
+    env.LOCALAPPDATA ? path.join(env.LOCALAPPDATA, 'Programs') : '',
+  ]) {
+    push(root ? path.join(root, 'Git', 'bin', 'bash.exe') : '')
+  }
+  for (const entry of String(env.PATH || '').split(';')) {
+    const dir = entry.replace(/[\\/]+$/, '')
+    if (!dir) continue
+    if (/[\\/]Git[\\/]cmd$/i.test(dir)) push(path.join(path.dirname(dir), 'bin', 'bash.exe'))
+    else if (/[\\/]Git[\\/]bin$/i.test(dir)) push(path.join(dir, 'bash.exe'))
+  }
+  for (const candidate of candidates) {
+    try { if (exists(candidate)) return candidate } catch { /* unreadable path */ }
+  }
+  return ''
+}
+
+/**
+ * Add a "Git Bash" option to the host terminal's shell list when Git for
+ * Windows is installed. The terminal's shell catalog is a plain string list,
+ * so a small .cmd launcher is contributed by absolute path; the label is its
+ * basename and no PATH mutation is needed.
+ *
+ * @param {object} ctx - plugin context (only effect is used)
+ * @param {object} controller - terminalController service
+ * @param {{ dir: string, platform?: string, env?: object, fs?: object }} spec
+ * @returns {boolean} whether the option is present
+ */
+export function installGitBashShell(ctx, controller, spec = {}) {
+  if (spec.platform && spec.platform !== 'win32') return false
+  if (!spec.dir) return false
+  const bash = spec.bashPath || findGitBash(spec)
+  if (!bash) return false
+  const list = controller && controller.config && controller.config.shellCandidates
+  if (!Array.isArray(list)) return false
+  const launcher = path.join(spec.dir, 'git-bash.cmd')
+  try {
+    mkdirSync(spec.dir, { recursive: true })
+    writeFileSync(launcher, ['@echo off', 'chcp 65001 >nul', 'set LANG=zh_CN.UTF-8', 'set LC_ALL=zh_CN.UTF-8', '"' + bash + '" %*', ''].join('\r\n'), 'utf8')
+  } catch {
+    return false
+  }
+  if (list.includes(launcher)) return true
+  list.push(launcher)
+  const undo = () => {
+    const at = list.indexOf(launcher)
+    if (at >= 0) list.splice(at, 1)
+  }
+  if (ctx && typeof ctx.effect === 'function') ctx.effect(() => undo, 'dsh-remote.git-bash-shell')
+  return true
+}
+
 export function installTerminalShell(ctx, controller, spec = {}) {
   const logger = spec.logger !== undefined
     ? spec.logger
