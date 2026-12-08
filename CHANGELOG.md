@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.22 — 2026-12-09
+
+- **dsh-pet「监工」桌面端补齐**：
+  - 桌面透明窗右键一级菜单同样有「监工 / 停止监工」；
+  - 新增宿主路由 `GET /dsh-pet-7340/supervisor/todos`，服务端读取 `$DSH_HOME/global-todo/todos.json`，网页与桌面 helper 共用；
+  - 桌面 helper 不再直接跨域请求 `/api/global-todo/list`；
+  - 保持 5 秒/2 秒/10 分钟与优先级颜色规则。
+
 ## 0.9.21 — 2026-12-09
 
 - **dsh-pet「监工」菜单**：

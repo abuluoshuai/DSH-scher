@@ -70,9 +70,12 @@ Object.assign(PetSprite.prototype, {
     const whisperOn = !!(this.whisperOn && this.whisperView);
     const balanceOn = !!(this.bubbleOn && this.balanceView);
     const envOn = !!(this.envOn && this.envState);
+    const supervisorOn = !!(this.supervisorOn && this.supervisorText);
     const workTerminal = this.workState === 'success' || this.workState === 'error';
     const slot =
-      workTerminal && workOn
+      supervisorOn
+        ? 'supervisor'
+        : workTerminal && workOn
         ? 'work'
         : whisperOn
           ? 'whisper'
@@ -95,7 +98,7 @@ Object.assign(PetSprite.prototype, {
     this.bubble.classList.toggle(
       'is-whisper',
       // 余额「文字说明」也套紧凑变体：字号更小、宽度下限更窄，多行说明更紧凑
-      slot === 'whisper' || slot === 'work' || (slot === 'balance' && this.balanceWrap),
+      slot === 'whisper' || slot === 'work' || slot === 'supervisor' || (slot === 'balance' && this.balanceWrap),
     );
     this.bubble.classList.toggle(S.MEME_BUBBLE_CLASS, !!whisperImg);
     // 可点/展开两个状态类：可点 → 气泡参与命中区（见 syncInputRegions）；index>0 → 更宽的盒与紧凑字号。
@@ -117,7 +120,12 @@ Object.assign(PetSprite.prototype, {
     this.bubble.innerHTML = '';
     // 档位气泡的宽度开关只属于本次渲染：先清掉，避免从余额切到其它 slot 时残留
     this.bubble.classList.remove('is-tier');
-    if (slot === 'work') {
+    if (slot === 'supervisor') {
+      const line = document.createElement('div');
+      line.textContent = this.supervisorText;
+      line.style.color = this.supervisorColor || '';
+      this.bubble.appendChild(line);
+    } else if (slot === 'work') {
       const line = document.createElement('div');
       line.textContent = this.workText;
       this.bubble.appendChild(line);
@@ -330,4 +338,103 @@ Object.assign(PetSprite.prototype, {
     wrap.appendChild(svg);
     return wrap;
   },
+  startSupervisor() {
+    if (this.supervisorActive) return;
+    this.supervisorActive = true;
+    this.supervisorRun += 1;
+    const token = this.supervisorRun;
+    this.supervisorOn = false;
+    this.supervisorText = null;
+    this.renderBubble();
+    const wait = (ms) =>
+      new Promise((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          if (this.supervisorTimer === timer) this.supervisorTimer = null;
+          if (this.supervisorWaitFinish === finish) this.supervisorWaitFinish = null;
+          resolve();
+        };
+        const timer = window.setTimeout(finish, ms);
+        this.supervisorTimer = timer;
+        this.supervisorWaitFinish = finish;
+      });
+    const cycle = async () => {
+      if (!this.supervisorActive || token !== this.supervisorRun) return;
+      const startedAt = Date.now();
+      let todos = [];
+      try {
+        const response = await fetch(BASE + '/supervisor/todos', {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const body = await response.json();
+        const due = [];
+        for (const todo of Array.isArray(body.todos) ? body.todos : []) {
+          if (!todo || (todo.status !== 'open' && todo.status !== 'doing')) continue;
+          const value = todo.dueAt;
+          const ms = typeof value === 'number' ? value : Date.parse(String(value ?? ''));
+          if (Number.isFinite(ms)) due.push({ todo, ms });
+        }
+        if (due.length > 0) {
+          const earliest = Math.min(...due.map((item) => item.ms));
+          const dayKey = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+          const key = dayKey(new Date(earliest));
+          const rank = { urgent: 0, high: 1, normal: 2, low: 3 };
+          todos = due
+            .filter((item) => dayKey(new Date(item.ms)) === key)
+            .map((item) => item.todo)
+            .sort((a, b) => {
+              const ra = rank[a.priority] ?? rank.normal;
+              const rb = rank[b.priority] ?? rank.normal;
+              return ra - rb || String(a.title ?? '').localeCompare(String(b.title ?? ''));
+            });
+        }
+      } catch (error) {
+        console.warn('[dsh-pet] 监工读取待办失败', error);
+      }
+      const colors = { urgent: '#d94f3d', high: '#e8890c', normal: '#2b63ff', low: '#6b7280' };
+      for (const todo of todos) {
+        if (!this.supervisorActive || token !== this.supervisorRun) return;
+        this.supervisorText = '待办：' + String(todo.title ?? '未命名');
+        this.supervisorColor = colors[todo.priority] ?? colors.normal;
+        this.supervisorOn = true;
+        this.renderBubble();
+        await wait(5000);
+        if (!this.supervisorActive || token !== this.supervisorRun) return;
+        this.supervisorOn = false;
+        this.renderBubble();
+        await wait(2000);
+      }
+      if (!this.supervisorActive || token !== this.supervisorRun) return;
+      this.supervisorOn = false;
+      this.supervisorText = null;
+      this.renderBubble();
+      await wait(Math.max(0, 10 * 60_000 - (Date.now() - startedAt)));
+      if (this.supervisorActive && token === this.supervisorRun) void cycle();
+    };
+    void cycle();
+  },
+
+  stopSupervisor() {
+    this.supervisorActive = false;
+    this.supervisorRun += 1;
+    const finish = this.supervisorWaitFinish;
+    if (finish) finish();
+    if (this.supervisorTimer !== null) {
+      window.clearTimeout(this.supervisorTimer);
+      this.supervisorTimer = null;
+    }
+    this.supervisorOn = false;
+    this.supervisorText = null;
+    this.renderBubble();
+  },
+
+  toggleSupervisor() {
+    if (this.supervisorActive) this.stopSupervisor();
+    else this.startSupervisor();
+  },
+
 });

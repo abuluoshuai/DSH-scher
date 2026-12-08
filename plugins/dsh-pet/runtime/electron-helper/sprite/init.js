@@ -108,6 +108,14 @@ Object.assign(PetSprite.prototype, {
     this.workText = null;
     this.workState = null; // 最近一次工作状态（互动/事件动画播完恢复档位循环用）
     this.workSessionId = null; // 当前展示条目所属会话：有值才让工作气泡可点（点了跳过去）
+    // 监工模式：暂停工作状态气泡，按全局待办周期提醒；状态挂在宠物实例上。
+    this.supervisorActive = false;
+    this.supervisorOn = false;
+    this.supervisorText = null;
+    this.supervisorColor = null;
+    this.supervisorTimer = null;
+    this.supervisorWaitFinish = null;
+    this.supervisorRun = 0;
     this.bubbleSlot = 'none'; // 当前显示的气泡槽位（renderBubble 写）：点击处理据此分清翻页与跳会话
     this.prevWorkState = null; // 上一档状态（气泡只在状态变化时点亮/收起）
     this.prevWorkTick = 0;

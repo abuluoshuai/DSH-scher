@@ -6066,6 +6066,16 @@ async function handleSessionRoutes(deps, input) {
 async function handleStateRoutes(deps, input) {
 	const { EXTERNAL_WORK_SESSION, ctx, nextExternalWorkSeq, publishWorkStatus, state, workStatus } = deps;
 	const { body, method, rest, signal, url } = input;
+	if (rest === "supervisor/todos") {
+		if (method !== "GET") return methodNotAllowed();
+		try {
+			const raw = await readFile(join(dshHomeDir(), "global-todo", "todos.json"), "utf8");
+			const doc = JSON.parse(raw);
+			return okResult({ todos: Array.isArray(doc.todos) ? doc.todos : [] });
+		} catch (error) {
+			return okResult({ todos: [] });
+		}
+	}
 	if (rest === "models") {
 		if (method !== "GET") return methodNotAllowed();
 		try {

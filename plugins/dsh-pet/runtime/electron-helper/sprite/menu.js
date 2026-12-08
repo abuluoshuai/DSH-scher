@@ -30,6 +30,7 @@ Object.assign(PetSprite.prototype, {
         hint: OPEN_SHORTCUT_HINT,
       },
       // 「查看余额」无条件显示：关了 balanceEnabled 的宠物也能点，手动请求不受开关限制，点了一定给答复。
+      { label: this.supervisorActive ? '停止监工' : '监工', action: 'supervisor' },
       { label: S.MENU_LABELS['show-balance'], action: 'show-balance' },
       // 「查询天气」与余额同一类：宿主强制刷新并写 sections.env，气泡由 /state 驱动。
       { label: S.MENU_LABELS['show-environment'], action: 'show-environment' },
@@ -142,6 +143,10 @@ Object.assign(PetSprite.prototype, {
     }
     if (leaf.action === 'chat') {
       this.showChatFromMenu(); // 打开对话弹窗（记忆经 host /chat 读写，浏览器/桌面同一实例共享）
+      return;
+    }
+    if (leaf.action === 'supervisor') {
+      this.toggleSupervisor();
       return;
     }
     if (leaf.action === 'todo') {

@@ -11871,7 +11871,7 @@ function createBubbleSlots(rt, components) {
 			});
 		};
 		const supervisorFetch = async () => {
-			const url = new URL("api/global-todo/list?status=active&limit=1000", document.baseURI);
+			const url = ROUTE_PATH + "/supervisor/todos";
 			const response = await fetch(url, { cache: "no-store" });
 			if (!response.ok) throw new Error("HTTP " + response.status);
 			const body = await response.json();
