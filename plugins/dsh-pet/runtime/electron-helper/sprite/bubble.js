@@ -400,14 +400,13 @@ Object.assign(PetSprite.prototype, {
             .map((item) => item.todo)
             .sort(byPriority);
         }
-        const dated = [...overdue, ...upcoming];
-        todos = dated.length > 0 ? dated : active.slice().sort(byPriority);
+        todos = [...overdue, ...upcoming];
       } catch (error) {
         console.warn('[dsh-pet] 监工读取待办失败', error);
       }
       const colors = { urgent: '#d94f3d', high: '#e8890c', normal: '#2b63ff', low: '#6b7280' };
       if (todos.length === 0) {
-        this.supervisorText = '监工中：暂无可提醒待办';
+        this.supervisorText = '全都干完啦，真开心！';
         this.supervisorColor = colors.normal;
         this.supervisorOn = true;
         this.renderBubble();

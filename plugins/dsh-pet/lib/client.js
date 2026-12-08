@@ -11852,23 +11852,24 @@ function createBubbleSlots(rt, components) {
 		};
 		const supervisorPriority = (todo) => SUPERVISOR_RANK[todo?.priority] ?? SUPERVISOR_RANK.normal;
 		const supervisorItems = (todos) => {
-			const active = (Array.isArray(todos) ? todos : []).filter((todo) => supervisorDueOf(todo) !== null || (todo && todo.status !== "done" && todo.status !== "archived"));
-			const due = active.map((todo) => ({ todo, ms: supervisorDueOf(todo) })).filter((item) => item.ms !== null);
+			const active = (Array.isArray(todos) ? todos : []).filter((todo) => todo && todo.status !== "done" && todo.status !== "archived");
+			const due = active.map((todo) => {
+				const value = todo.dueAt;
+				const ms = typeof value === "number" ? value : Date.parse(String(value ?? ""));
+				return Number.isFinite(ms) ? { todo, ms } : null;
+			}).filter((item) => item !== null);
 			const now = Date.now();
 			const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 			const byPriority = (a, b) => supervisorPriority(a) - supervisorPriority(b) || String(a?.title ?? "").localeCompare(String(b?.title ?? ""));
 			const overdue = due.filter((item) => item.ms < now).sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo)).map((item) => item.todo);
-			let upcoming = [];
 			const future = due.filter((item) => item.ms >= now);
+			let upcoming = [];
 			if (future.length > 0) {
 				const earliest = Math.min(...future.map((item) => item.ms));
 				const key = dayKey(new Date(earliest));
 				upcoming = future.filter((item) => dayKey(new Date(item.ms)) === key).map((item) => item.todo).sort(byPriority);
 			}
-			const dated = [...overdue, ...upcoming];
-			if (dated.length > 0) return dated;
-			// 没有任何带截止时间的条目时，退化为提醒全部未完成待办（否则监工开启后永远没反应）。
-			return active.filter((todo) => todo && todo.status !== "done" && todo.status !== "archived").sort(byPriority);
+			return [...overdue, ...upcoming];
 		};
 		const supervisorFetch = async () => {
 			const url = ROUTE_PATH + "/supervisor/todos";
@@ -11894,7 +11895,7 @@ function createBubbleSlots(rt, components) {
 					console.warn("[dsh-pet] 监工读取待办失败", error);
 				}
 				if (items.length === 0) {
-					setSupervisorText("监工中：暂无可提醒待办");
+					setSupervisorText("全都干完啦，真开心！");
 					setSupervisorColor(SUPERVISOR_COLORS.normal);
 					setSupervisorOn(true);
 					await supervisorWait(5_000);
