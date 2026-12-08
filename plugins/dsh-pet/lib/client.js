@@ -11845,30 +11845,30 @@ function createBubbleSlots(rt, components) {
 		});
 		const supervisorDueOf = (todo) => {
 			if (todo === null || typeof todo !== "object") return null;
-			if (todo.status !== "open" && todo.status !== "doing") return null;
+			if (todo.status === "done" || todo.status === "archived") return null;
 			const value = todo.dueAt;
 			const ms = typeof value === "number" ? value : Date.parse(String(value ?? ""));
 			return Number.isFinite(ms) ? ms : null;
 		};
+		const supervisorPriority = (todo) => SUPERVISOR_RANK[todo?.priority] ?? SUPERVISOR_RANK.normal;
 		const supervisorItems = (todos) => {
-			const due = [];
-			for (const todo of Array.isArray(todos) ? todos : []) {
-				const ms = supervisorDueOf(todo);
-				if (ms !== null) due.push({
-					todo,
-					ms
-				});
-			}
-			if (due.length === 0) return [];
-			const earliest = Math.min(...due.map((item) => item.ms));
+			const active = (Array.isArray(todos) ? todos : []).filter((todo) => supervisorDueOf(todo) !== null || (todo && todo.status !== "done" && todo.status !== "archived"));
+			const due = active.map((todo) => ({ todo, ms: supervisorDueOf(todo) })).filter((item) => item.ms !== null);
+			const now = Date.now();
 			const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-			const key = dayKey(new Date(earliest));
-			return due.filter((item) => dayKey(new Date(item.ms)) === key).map((item) => item.todo).sort((a, b) => {
-				const ra = SUPERVISOR_RANK[a.priority] ?? SUPERVISOR_RANK.normal;
-				const rb = SUPERVISOR_RANK[b.priority] ?? SUPERVISOR_RANK.normal;
-				if (ra !== rb) return ra - rb;
-				return String(a.title ?? "").localeCompare(String(b.title ?? ""));
-			});
+			const byPriority = (a, b) => supervisorPriority(a) - supervisorPriority(b) || String(a?.title ?? "").localeCompare(String(b?.title ?? ""));
+			const overdue = due.filter((item) => item.ms < now).sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo)).map((item) => item.todo);
+			let upcoming = [];
+			const future = due.filter((item) => item.ms >= now);
+			if (future.length > 0) {
+				const earliest = Math.min(...future.map((item) => item.ms));
+				const key = dayKey(new Date(earliest));
+				upcoming = future.filter((item) => dayKey(new Date(item.ms)) === key).map((item) => item.todo).sort(byPriority);
+			}
+			const dated = [...overdue, ...upcoming];
+			if (dated.length > 0) return dated;
+			// 没有任何带截止时间的条目时，退化为提醒全部未完成待办（否则监工开启后永远没反应）。
+			return active.filter((todo) => todo && todo.status !== "done" && todo.status !== "archived").sort(byPriority);
 		};
 		const supervisorFetch = async () => {
 			const url = ROUTE_PATH + "/supervisor/todos";
@@ -11892,6 +11892,15 @@ function createBubbleSlots(rt, components) {
 					items = await supervisorFetch();
 				} catch (error) {
 					console.warn("[dsh-pet] 监工读取待办失败", error);
+				}
+				if (items.length === 0) {
+					setSupervisorText("监工中：暂无可提醒待办");
+					setSupervisorColor(SUPERVISOR_COLORS.normal);
+					setSupervisorOn(true);
+					await supervisorWait(5_000);
+					if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
+					setSupervisorOn(false);
+					await supervisorWait(2_000);
 				}
 				for (const todo of items) {
 					if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;

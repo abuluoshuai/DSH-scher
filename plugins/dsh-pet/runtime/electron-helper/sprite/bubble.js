@@ -371,31 +371,52 @@ Object.assign(PetSprite.prototype, {
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const body = await response.json();
+        const active = (Array.isArray(body.todos) ? body.todos : []).filter(
+          (todo) => todo && todo.status !== 'done' && todo.status !== 'archived',
+        );
         const due = [];
-        for (const todo of Array.isArray(body.todos) ? body.todos : []) {
-          if (!todo || (todo.status !== 'open' && todo.status !== 'doing')) continue;
+        for (const todo of active) {
           const value = todo.dueAt;
           const ms = typeof value === 'number' ? value : Date.parse(String(value ?? ''));
           if (Number.isFinite(ms)) due.push({ todo, ms });
         }
-        if (due.length > 0) {
-          const earliest = Math.min(...due.map((item) => item.ms));
-          const dayKey = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        const rank = { urgent: 0, high: 1, normal: 2, low: 3 };
+        const byPriority = (a, b) =>
+          (rank[a.priority] ?? rank.normal) - (rank[b.priority] ?? rank.normal) ||
+          String(a.title ?? '').localeCompare(String(b.title ?? ''));
+        const now = Date.now();
+        const dayKey = (d) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        const overdue = due
+          .filter((item) => item.ms < now)
+          .sort((a, b) => a.ms - b.ms || byPriority(a.todo, b.todo))
+          .map((item) => item.todo);
+        let upcoming = [];
+        const future = due.filter((item) => item.ms >= now);
+        if (future.length > 0) {
+          const earliest = Math.min(...future.map((item) => item.ms));
           const key = dayKey(new Date(earliest));
-          const rank = { urgent: 0, high: 1, normal: 2, low: 3 };
-          todos = due
+          upcoming = future
             .filter((item) => dayKey(new Date(item.ms)) === key)
             .map((item) => item.todo)
-            .sort((a, b) => {
-              const ra = rank[a.priority] ?? rank.normal;
-              const rb = rank[b.priority] ?? rank.normal;
-              return ra - rb || String(a.title ?? '').localeCompare(String(b.title ?? ''));
-            });
+            .sort(byPriority);
         }
+        const dated = [...overdue, ...upcoming];
+        todos = dated.length > 0 ? dated : active.slice().sort(byPriority);
       } catch (error) {
         console.warn('[dsh-pet] 监工读取待办失败', error);
       }
       const colors = { urgent: '#d94f3d', high: '#e8890c', normal: '#2b63ff', low: '#6b7280' };
+      if (todos.length === 0) {
+        this.supervisorText = '监工中：暂无可提醒待办';
+        this.supervisorColor = colors.normal;
+        this.supervisorOn = true;
+        this.renderBubble();
+        await wait(5000);
+        if (!this.supervisorActive || token !== this.supervisorRun) return;
+        this.supervisorOn = false;
+        this.renderBubble();
+        await wait(2000);
+      }
       for (const todo of todos) {
         if (!this.supervisorActive || token !== this.supervisorRun) return;
         this.supervisorText = '待办：' + String(todo.title ?? '未命名');
