@@ -903,6 +903,8 @@ window.__ModuleLoader__.load({
     const FIREWORK_SHAPE_POOL = ['classic', 'heart', 'star', 'ring', 'double-ring', 'willow', 'spiral', 'smiley']
     /** 密度档位 → 粒子与发数倍率。 */
     const FIREWORK_DENSITY_FACTORS = { low: 0.7, normal: 1.2, high: 1.8, ultra: 2.6 }
+    /** 「爆量」在同时长内把发数和粒子预算放大 1.5 倍；其它档位不变。 */
+    const FIREWORK_ULTRA_MULTIPLIER = 1.5
     /** 持续时间档位（毫秒）。 */
     const FIREWORK_DURATIONS = { short: 3000, normal: 6000, long: 10000, longer: 15000 }
     const FIREWORK_DURATION_KEYS = ['short', 'normal', 'long', 'longer']
@@ -944,6 +946,7 @@ window.__ModuleLoader__.load({
       const scope = opts.scope === 'conversation' ? 'conversation' : 'window'
       const density = FIREWORK_DENSITIES.indexOf(opts.density) >= 0 ? opts.density : 'high'
       const densityFactor = FIREWORK_DENSITY_FACTORS[density]
+      const ultraBoost = density === 'ultra' ? FIREWORK_ULTRA_MULTIPLIER : 1
       const shapeChoice = FIREWORK_SHAPES.indexOf(opts.shape) >= 0 ? opts.shape : 'classic'
       const canvas = document.createElement('canvas')
       canvas.className = 'owc-fw'
@@ -955,12 +958,13 @@ window.__ModuleLoader__.load({
       const sparks = []
       const flashes = []
       const schedule = []
-      /** 画面上的粒子上限：密度再高也不让帧率塌掉。 */
-      const maxSparks = Math.round(1200 * densityFactor)
-      const burstCount = Math.max(
+      /** 画面上的粒子上限：密度再高也不让帧率塌掉；爆量同步放宽以容纳更多发数。 */
+      const maxSparks = Math.round(1200 * densityFactor * ultraBoost)
+      const baseBurstCount = Math.max(
         3,
         Math.min(18, Math.round((duration / 1000 / 1.2) * Math.min(1.8, densityFactor))),
       )
+      const burstCount = Math.round(baseBurstCount * ultraBoost)
       const lastLaunchAt = Math.max(600, duration - 3000)
       for (let index = 0; index < burstCount; index += 1) {
         schedule.push(Math.round((index / burstCount) * lastLaunchAt) + (index === 0 ? 0 : 80))
