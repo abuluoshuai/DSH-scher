@@ -406,7 +406,7 @@ Object.assign(PetSprite.prototype, {
       }
       const colors = { urgent: '#d94f3d', high: '#e8890c', normal: '#2b63ff', low: '#6b7280' };
       if (todos.length === 0) {
-        this.supervisorText = '全都干完啦，真开心！';
+        this.supervisorText = '全都干完啦！开始炫大白饭！';
         this.supervisorColor = colors.normal;
         this.supervisorOn = true;
         this.renderBubble();

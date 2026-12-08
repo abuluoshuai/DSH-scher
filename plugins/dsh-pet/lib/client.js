@@ -11895,7 +11895,7 @@ function createBubbleSlots(rt, components) {
 					console.warn("[dsh-pet] 监工读取待办失败", error);
 				}
 				if (items.length === 0) {
-					setSupervisorText("全都干完啦，真开心！");
+					setSupervisorText("全都干完啦！开始炫大白饭！");
 					setSupervisorColor(SUPERVISOR_COLORS.normal);
 					setSupervisorOn(true);
 					await supervisorWait(5_000);
