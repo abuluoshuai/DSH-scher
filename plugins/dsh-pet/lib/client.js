@@ -2851,7 +2851,7 @@ function makeWhisperBubble(rt) {
 	const { h, useEffect, useRef, useState } = rt;
 	injectBubbleCss();
 	injectMemeBubbleCss();
-	return function WhisperBubble({ text, image, url, assetRoot, on, voiceState: voiceState$1 = "idle", onClick, onPop }) {
+	return function WhisperBubble({ text, image, url, assetRoot, on, color, voiceState: voiceState$1 = "idle", onClick, onPop }) {
 		const [popping, setPopping] = useState(false);
 		const popTimerRef = useRef(null);
 		useEffect(() => {
@@ -2881,6 +2881,7 @@ function makeWhisperBubble(rt) {
 		const interactive = onPop !== void 0 || onClick !== void 0;
 		return h("div", {
 			className: "dsh-pet-bubble dsh-pet-whisper" + (src ? " " + MEME_BUBBLE_CLASS : "") + (on ? " is-on" : "") + (interactive ? " is-clickable" : "") + (popping ? " is-popping" : ""),
+			...color === void 0 ? {} : { style: { color } },
 			onClick: !interactive ? void 0 : (e) => {
 				e.stopPropagation();
 				if (popping) return;
@@ -11069,6 +11070,10 @@ function createMenuActions(deps) {
 			deps.openChat();
 			return;
 		}
+		if (leaf$1.action === "supervisor") {
+			deps.toggleSupervisor();
+			return;
+		}
 		if (leaf$1.action === "todo") {
 			deps.openTodo();
 			return;
@@ -11682,6 +11687,7 @@ const STATE_FALLBACK_MS = 1e3;
 //#endregion
 //#region src/client/pet/card/bubble-slots.ts
 function decideBubbleSlot(input) {
+	if (input.supervisorOn && input.supervisorText !== null) return "supervisor";
 	if (input.todoOn) return "todo";
 	if (input.workTerminal && input.workOn && input.workText && input.workStatusEnabled) return "work-terminal";
 	if (input.whisperOn && input.whisperText) return "whisper";
@@ -11716,6 +11722,13 @@ function createBubbleSlots(rt, components) {
 		const [workOn, setWorkOn] = useState(false);
 		const [workText, setWorkText] = useState(null);
 		const workTimerRef = useRef(null);
+		const [supervisorOn, setSupervisorOn] = useState(false);
+		const [supervisorText, setSupervisorText] = useState(null);
+		const [supervisorColor, setSupervisorColor] = useState(void 0);
+		const supervisorActiveRef = useRef(false);
+		const supervisorRunRef = useRef(0);
+		const supervisorTimerRef = useRef(null);
+		const supervisorWaitResolveRef = useRef(null);
 		const [voiceState$1, setVoiceState$1] = useState("idle");
 		useEffect(() => subscribeVoiceState(setVoiceState$1), []);
 		useEffect(() => () => {
@@ -11804,6 +11817,117 @@ function createBubbleSlots(rt, components) {
 		const showTodo = () => setTodoOn(true);
 		const hideTodo = () => setTodoOn(false);
 		const toggleTodo = () => setTodoOn((on) => !on);
+		const SUPERVISOR_COLORS = {
+			urgent: "#d94f3d",
+			high: "#e8890c",
+			normal: "#2b63ff",
+			low: "#6b7280"
+		};
+		const SUPERVISOR_RANK = {
+			urgent: 0,
+			high: 1,
+			normal: 2,
+			low: 3
+		};
+		const supervisorWait = (ms) => new Promise((resolve) => {
+			let settled = false;
+			const finish = () => {
+				if (settled) return;
+				settled = true;
+				window.clearTimeout(timer);
+				if (supervisorTimerRef.current === timer) supervisorTimerRef.current = null;
+				if (supervisorWaitResolveRef.current === finish) supervisorWaitResolveRef.current = null;
+				resolve();
+			};
+			const timer = window.setTimeout(finish, ms);
+			supervisorTimerRef.current = timer;
+			supervisorWaitResolveRef.current = finish;
+		});
+		const supervisorDueOf = (todo) => {
+			if (todo === null || typeof todo !== "object") return null;
+			if (todo.status !== "open" && todo.status !== "doing") return null;
+			const value = todo.dueAt;
+			const ms = typeof value === "number" ? value : Date.parse(String(value ?? ""));
+			return Number.isFinite(ms) ? ms : null;
+		};
+		const supervisorItems = (todos) => {
+			const due = [];
+			for (const todo of Array.isArray(todos) ? todos : []) {
+				const ms = supervisorDueOf(todo);
+				if (ms !== null) due.push({
+					todo,
+					ms
+				});
+			}
+			if (due.length === 0) return [];
+			const earliest = Math.min(...due.map((item) => item.ms));
+			const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+			const key = dayKey(new Date(earliest));
+			return due.filter((item) => dayKey(new Date(item.ms)) === key).map((item) => item.todo).sort((a, b) => {
+				const ra = SUPERVISOR_RANK[a.priority] ?? SUPERVISOR_RANK.normal;
+				const rb = SUPERVISOR_RANK[b.priority] ?? SUPERVISOR_RANK.normal;
+				if (ra !== rb) return ra - rb;
+				return String(a.title ?? "").localeCompare(String(b.title ?? ""));
+			});
+		};
+		const supervisorFetch = async () => {
+			const url = new URL("api/global-todo/list?status=active&limit=1000", document.baseURI);
+			const response = await fetch(url, { cache: "no-store" });
+			if (!response.ok) throw new Error("HTTP " + response.status);
+			const body = await response.json();
+			return supervisorItems(body.todos);
+		};
+		const startSupervisor = () => {
+			if (supervisorActiveRef.current) return;
+			supervisorActiveRef.current = true;
+			supervisorRunRef.current += 1;
+			const token = supervisorRunRef.current;
+			setSupervisorOn(false);
+			setSupervisorText(null);
+			const cycle = async () => {
+				if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
+				const cycleStartedAt = Date.now();
+				let items = [];
+				try {
+					items = await supervisorFetch();
+				} catch (error) {
+					console.warn("[dsh-pet] 监工读取待办失败", error);
+				}
+				for (const todo of items) {
+					if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
+					setSupervisorText("待办：" + String(todo.title ?? "未命名"));
+					setSupervisorColor(SUPERVISOR_COLORS[todo.priority] ?? SUPERVISOR_COLORS.normal);
+					setSupervisorOn(true);
+					await supervisorWait(5_000);
+					if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
+					setSupervisorOn(false);
+					await supervisorWait(2_000);
+				}
+				if (!supervisorActiveRef.current || token !== supervisorRunRef.current) return;
+				setSupervisorOn(false);
+				setSupervisorText(null);
+				const nextRoundIn = Math.max(0, 10 * 60_000 - (Date.now() - cycleStartedAt));
+				await supervisorWait(nextRoundIn);
+				if (supervisorActiveRef.current && token === supervisorRunRef.current) void cycle();
+			};
+			void cycle();
+		};
+		const stopSupervisor = () => {
+			supervisorActiveRef.current = false;
+			supervisorRunRef.current += 1;
+			const finish = supervisorWaitResolveRef.current;
+			if (finish !== null) finish();
+			if (supervisorTimerRef.current !== null) {
+				window.clearTimeout(supervisorTimerRef.current);
+				supervisorTimerRef.current = null;
+			}
+			setSupervisorOn(false);
+			setSupervisorText(null);
+		};
+		const toggleSupervisor = () => {
+			if (supervisorActiveRef.current) stopSupervisor();
+			else startSupervisor();
+		};
 		const node = () => {
 			const slot = decideBubbleSlot({
 				todoOn,
@@ -11811,6 +11935,8 @@ function createBubbleSlots(rt, components) {
 				workOn,
 				workText,
 				workStatusEnabled: input.workStatusEnabled,
+				supervisorOn,
+				supervisorText,
 				whisperOn,
 				whisperText,
 				balanceOn,
@@ -11819,6 +11945,11 @@ function createBubbleSlots(rt, components) {
 				balanceManual: input.balanceManual,
 				envOn,
 				envAvailable: input.env !== null
+			});
+			if (slot === "supervisor") return supervisorText === null ? null : h(WhisperBubble, {
+				text: supervisorText,
+				on: supervisorOn,
+				color: supervisorColor
 			});
 			if (slot === "todo") return h(TodoBubble, {
 				on: todoOn,
@@ -11864,6 +11995,10 @@ function createBubbleSlots(rt, components) {
 			lightWork,
 			node,
 			resetWork,
+			startSupervisor,
+			stopSupervisor,
+			supervisorActive: () => supervisorActiveRef.current,
+			toggleSupervisor,
 			showBalance,
 			showEnv,
 			showTodo,
@@ -13983,7 +14118,7 @@ function bindOpenChat(input) {
 function createCardEntry(rt) {
 	const { useEffect, useRef } = rt;
 	return function useCardEntry(input) {
-		const { card, cfgRef, drag, live, menuItemsRef, motion, runMenuAction, showTodo, stage, tipRef, toggleTodo } = input;
+		const { card, cfgRef, drag, live, menuItemsRef, motion, runMenuAction, showTodo, stage, supervisorActive, tipRef, toggleTodo } = input;
 		const menuRef = useRef(null);
 		const chatRef = useRef(null);
 		/** 把提示框摆到光标右下，放不下时翻边并夹回视口。
@@ -14212,6 +14347,10 @@ function createCardEntry(rt) {
 				hint: SLEEP_HOTKEY_HINT
 			};
 			const tools = [
+				{
+					label: supervisorActive() ? "停止监工" : "监工",
+					action: "supervisor"
+				},
 				{
 					label: MENU_LABELS["show-balance"],
 					action: "show-balance"
@@ -15406,6 +15545,7 @@ function createCueEffects(rt) {
 			const card = hub.card;
 			if (workStatusTick === 0 || workStatusTick === prevWorkRef.current) return;
 			prevWorkRef.current = workStatusTick;
+			if (hub.bubbles.supervisorActive()) return;
 			if (hub.ownAnim.isFrozen()) return;
 			if (hub.sleeping()) return;
 			if (!workStatus || workStatus.state === null) {
@@ -15728,6 +15868,7 @@ function createCardRuntime(rt) {
 			motion,
 			runMenuAction: (leaf$1, playbackId, keepFacing) => menuActionsRef.current?.run(leaf$1, playbackId, keepFacing),
 			showTodo: bubbles.showTodo,
+			supervisorActive: bubbles.supervisorActive,
 			stage: () => stageRef.current,
 			tipRef,
 			toggleTodo: bubbles.toggleTodo
@@ -15740,6 +15881,7 @@ function createCardRuntime(rt) {
 			isFacingRight: () => card.facingRef.current === "right",
 			openChat: () => entryRef.current?.openChat(),
 			openTodo: () => entryRef.current?.openTodo(),
+			toggleSupervisor: () => bubbles.toggleSupervisor(),
 			petId: cfg.id,
 			playOnce: (anim, playbackId) => {
 				actions.setOnce(true);
