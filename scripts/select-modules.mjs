@@ -11,7 +11,7 @@
  * 用法：
  *   node scripts/select-modules.mjs list    [--json]
  *   node scripts/select-modules.mjs status  [--profile-dir <dir>] [--json]
- *   node scripts/select-modules.mjs apply   --modules a,b,c|all|none
+ *   node scripts/select-modules.mjs apply   --modules a,b,c|all|none|defaults
  *                                          [--profile-dir <dir>] [--dry-run] [--no-backup] [--json]
  *
  * profile 目录的解析顺序：--profile-dir > $DSH_PROFILE_DIR > `~/.dsh/profiles/<--profile>` >
@@ -75,13 +75,13 @@ function usage() {
   console.log(`用法：
   node scripts/select-modules.mjs list    [--json]
   node scripts/select-modules.mjs status  [--profile-dir <dir>] [--json]
-  node scripts/select-modules.mjs apply   --modules <id,id,...|all|none>
+  node scripts/select-modules.mjs apply   --modules <id,id,...|all|none|defaults>
                                          [--profile-dir <dir>] [--dry-run] [--no-backup] [--json]
 
 选项：
   --profile-dir <dir>   profile 目录（默认 $DSH_PROFILE_DIR，其次 ~/.dsh/profiles/desktop）
   --profile <name>      ~/.dsh/profiles 下的 profile 名
-  --modules           apply 时要启用的模块 id，逗号分隔；all = 全部，none = 全部关闭
+  --modules           apply 时要启用的模块 id，逗号分隔；all = 全部，none = 全部关闭，defaults = 只启用 modules.json 里 defaultSelected !== false 的模块
   --dry-run           只打印将写入的内容，不修改文件
   --no-backup         不生成 cordis.patch.yml.bak-<时间> 备份
   --json              输出 JSON（给 Agent 逐条询问时使用）
@@ -214,6 +214,9 @@ function resolveSelection(catalog, value) {
   const ids = catalog.modules.map((module) => module.id)
   if (value === 'all') return new Set(ids)
   if (value === 'none') return new Set()
+  if (value === 'defaults') {
+    return new Set(catalog.modules.filter((module) => module.defaultSelected !== false).map((module) => module.id))
+  }
   const selected = new Set(
     value
       .split(',')

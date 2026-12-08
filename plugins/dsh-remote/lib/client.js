@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
 
     const React = require('react')
     const name = 'dsh-remote'
-    const CLIENT_VERSION = '1.6.11'
+    const CLIENT_VERSION = '1.6.12'
 
     // ── optional host primitives ────────────────────────────────────────────
     // Issue #74: a remote session's .md link must open over SFTP, NOT via the
@@ -7801,7 +7801,10 @@ window.__ModuleLoader__.load({
     const IDE_TOGGLE_KEY = 'dsh-remote.ide-toggle-visible'
     const ideToggleWatchers = new Set()
     let ideToggleVisible = (() => {
-      try { return window.localStorage.getItem(IDE_TOGGLE_KEY) !== '0' } catch { return true }
+      // IDE mode is off by default: offer the toggle only after the user opts in
+      // from settings (an explicit '1'). Existing users who already turned it on
+      // keep the button.
+      try { return window.localStorage.getItem(IDE_TOGGLE_KEY) === '1' } catch { return false }
     })()
     function ideToggleSetVisible(visible) {
       ideToggleVisible = !!visible

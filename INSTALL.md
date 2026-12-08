@@ -38,10 +38,15 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 
 - **一次只问一个模块**，等用户回答再问下一个；回答「不要」就记下来，不要装。
 - 每组依赖在问到**后面的模块时**再强调一次（见下表），不要只靠用户自己想起来。
-- 用户不想逐个选时，提供三个预设：`最小`（只装 `color-style`）、`推荐`（除 `im`、`feishu-notify`、`comfyui`）、
-  `全部`。
-- 不要替用户默认勾选 `im`（体积最大：约 22 MB 代码 + 40 MB 运行时依赖）或 `comfyui`
-  （需要外部 ComfyUI 服务）。
+- 用户不想逐个选时，提供预设：`默认`（除 `im`、`feishu-notify`、`comfyui`）、
+  `最小`（只装 `color-style`）、`全部`。`defaults` 就是「默认」：
+  ```sh
+  node scripts/select-modules.mjs apply --modules defaults
+  ```
+- 不要替用户默认勾选 `im`（体积最大：约 22 MB 代码 + 40 MB 运行时依赖）、`feishu-notify`
+  （依赖 IM 和飞书机器人）或 `comfyui`（需要外部 ComfyUI 服务）。
+- **更新已有安装时不要重跑模块选择器**：更新 bundle 不会改变 profile 里已有的模块选择；
+  模块的默认值只在首次安装/首次选择时生效。
 
 ## 3. 必须重点提醒的依赖关系
 
@@ -62,7 +67,16 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 ### A. 用 plugin_manager（推荐）
 
 1. `set_bundle target="dsh-scher" enabled=true`（挂载全部 10 行；此时先别让用户以为已经装完）。
-2. 对用户**不要**的每个模块，按 `modules.json` 的 `row` 关闭对应行：
+2. 用户选「默认」时，先关闭默认不启用的三行：
+
+   ```
+   set_plugin target="include:xmanrui-dsh-im" enabled=false
+   set_plugin target="include:feishu-notify" enabled=false
+   set_plugin target="include:comfyui-workspace" enabled=false
+   ```
+
+   再按用户逐项回答处理其它模块。
+3. 对用户**不要**的每个模块，按 `modules.json` 的 `row` 关闭对应行：
 
    ```
    set_plugin target="include:<row>" enabled=false
@@ -70,7 +84,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 
    例如不要 IM：`set_plugin target="include:xmanrui-dsh-im" enabled=false`；
    不要 ComfyUI：`set_plugin target="include:comfyui-workspace" enabled=false`。
-3. 用户之后改主意时，反过来 `enabled=true` 即可，不需要重装。
+4. 用户之后改主意时，反过来 `enabled=true` 即可，不需要重装。
 
 ### B. 用仓库脚本（本机 checkout 或已装进 profile 的副本）
 
@@ -80,8 +94,14 @@ node scripts/select-modules.mjs apply --modules color-style,ws-recency,better-si
 
 - 只接受 `modules.json` 里的模块 id（`im`、`comfyui`、`remote`…），未选中的行会写成
   `disabled: true`，维护的是 profile `cordis.patch.yml` 里一段带标记的块，不动用户其它内容。
+- `--modules defaults` 使用默认预设：`im`、`feishu-notify`、`comfyui` 默认关闭。
 - `--dry-run` 先预览；`--json` 输出机器可读结果。
 - 然后 `set_bundle target="dsh-scher" enabled=true`。
+
+### 更新已有安装
+
+只更新 bundle 时**不要重跑模块选择器**。Loader 行保持向后兼容的启用状态，用户已有的
+profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/首次选择时由上面的安装流程写入。
 
 ## 5. 验证并汇报
 

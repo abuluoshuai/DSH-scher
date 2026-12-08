@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.17 — 2026-12-09
+
+- **默认选项（安装流程）**：
+  - `im`、`feishu-notify`、`comfyui` 默认不启用；
+  - 新增 `select-modules apply --modules defaults` 默认预设；
+  - **只影响首次安装**：更新 bundle 不重写 profile 里的模块选择，已有用户配置保持不变；
+  - Loader 行保持启用以兼容升级，不在 bundle 层强制 disabled。
+- **IDE 模式（dsh-remote 1.6.12）**：
+  - IDE 模式按钮默认隐藏，布局默认仍为关闭；
+  - 需要时在 dsh-remote 设置里开启「显示 IDE 模式按钮」。
+
 ## 0.9.16 — 2026-12-09
 
 - **下班烟花（dsh-offwork-countdown 0.2.5）**：

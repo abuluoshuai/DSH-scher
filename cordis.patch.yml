@@ -90,6 +90,8 @@
     # ── IM 机器人（@xmanrui/dsh-im 5.10.0）─────────────────────────────────
     # 微信 / 飞书 / 企业微信 / 钉钉 / QQ / Telegram / WhatsApp / Slack /
     # Discord / Matrix 接入 DSH。配置、凭据与会话绑定仍在 $DSH_HOME/im。
+    # 默认由安装选择器关闭（modules.json: im.defaultSelected=false）；
+    # Loader 这里保持启用，避免升级已有 profile 时把用户已启用的模块关掉。
     - id: xmanrui-dsh-im
       name: './plugins/dsh-im/lib/index.js'
 
@@ -107,6 +109,8 @@
         maxChars: 8000
 
     # ── ComfyUI 简易工作台（dsh-comfyui-workspace 0.7.0）───────────────────
+    # 默认由安装选择器关闭（modules.json: comfyui.defaultSelected=false）；
+    # Loader 这里保持启用，避免升级已有 profile 时把用户已启用的模块关掉。
     # config 与插件自带 cordis.patch.yml 的默认值一致；面板 Settings 里保存的
     # 值（settings.json）优先于这里的默认值。profile 覆盖时需整体重述。
     - id: comfyui-workspace
