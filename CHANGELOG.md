@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.27 — 2026-12-14
+
+- **dsh-pet 兼容 DSH 0.3**：
+  - `peerDependencies` 的 DSH 包范围扩到 `^0.2.0-rc.1 || ^0.3.0-rc.1`；
+  - Cordis 接受 `^4.1.0`（当前 4.2.0），React 接受 18/19；
+  - Scher `engines.dsh` 扩到 `<0.4.0`；
+  - 兼容表加入 `0.3.0-rc.1`。
+
 ## 0.9.26 — 2026-12-09
 
 - **dsh-pet 监工**：过期待办气泡加前缀「已过期：」；网页 overlay 与桌面 helper 同步。
