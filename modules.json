@@ -71,8 +71,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。",
-        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s."
+        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。 合并上游 0.35.1 支持 DSH 0.3，并保留底部终端 Shell 选择（远程 SSH）与双列分屏定制。",
+        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s. Merged upstream 0.35.1 for DSH 0.3 while keeping custom bottom-terminal shell picker (remote SSH) and split-right columns."
       }
     },
     {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.30 — 2026-12-14
+
+- **better-sidebar 0.35.1（DSH 0.3 支持）**：
+  - 合并上游 0.35.1，peerDependencies / engines.dsh 支持 DSH 0.3.0-rc.2；
+  - 保留自定义底部终端 Shell 选择器（含 remote ssh）与双列分屏按钮；
+  - 旧 20 个 locale 文件按上游删除，自定义 3 个文案键迁入新 locales 目录；
+  - 154 项 core 测试、typecheck、build 通过。
+
 ## 0.9.29 — 2026-12-14
 
 - **dsh-pet 余额启动竞态**：DSH 重启早期账号服务尚未恢复授权时，`deepseek-account` 的「账号未登录」自动延迟 4 秒重试一次，避免启动即告警。
