@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.32 — 2026-12-15
+
+- **dsh-im 5.14.1**：
+  - 修复 DSH 0.3 下飞书/微信等渠道初始化失败（`feishu-startup-failed`）：5.10.0 仍读取已移除的 `session/modelCatalog`，5.13.0 起改用 DSH 0.3 模型控制器；
+  - 新增飞书 WebSocket 半开连接自动重连（5.13.0，#697）；
+  - `@tencent-connect/qqbot-nodejs` 升至 1.1.0。
+
 ## 0.9.31 — 2026-12-15
 
 - **color-style 0.8.4**：修复 DSH 0.3 / Cordis 4.2 下 `uiSession.sessionStatus` 未注入导致会话状态色全部失效（工作中波浪扫光、完成未读、等待交互、异常）的问题；当前会话边框保留。

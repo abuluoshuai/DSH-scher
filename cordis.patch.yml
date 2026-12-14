@@ -93,7 +93,7 @@
         intervalMs: 2000
         gpuCacheMs: 1500
 
-    # ── IM 机器人（@xmanrui/dsh-im 5.10.0）─────────────────────────────────
+    # ── IM 机器人（@xmanrui/dsh-im 5.14.1）─────────────────────────────────
     # 微信 / 飞书 / 企业微信 / 钉钉 / QQ / Telegram / WhatsApp / Slack /
     # Discord / Matrix 接入 DSH。配置、凭据与会话绑定仍在 $DSH_HOME/im。
     # 默认由安装选择器关闭（modules.json: im.defaultSelected=false）；

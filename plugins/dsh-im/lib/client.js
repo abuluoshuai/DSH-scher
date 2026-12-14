@@ -9,6 +9,9 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
@@ -34,10 +37,19 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// <define:__DSH_IM_DISABLED_CHANNELS__>
+var define_DSH_IM_DISABLED_CHANNELS_default;
+var init_define_DSH_IM_DISABLED_CHANNELS = __esm({
+  "<define:__DSH_IM_DISABLED_CHANNELS__>"() {
+    define_DSH_IM_DISABLED_CHANNELS_default = [];
+  }
+});
+
 // node_modules/semver/internal/debug.js
 var require_debug = __commonJS({
   "node_modules/semver/internal/debug.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var debug = typeof process === "object" && process.env && process.env.NODE_DEBUG && /\bsemver\b/i.test(process.env.NODE_DEBUG) ? (...args) => console.error("SEMVER", ...args) : () => {
     };
     module2.exports = debug;
@@ -48,6 +60,7 @@ var require_debug = __commonJS({
 var require_constants = __commonJS({
   "node_modules/semver/internal/constants.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var SEMVER_SPEC_VERSION = "2.0.0";
     var MAX_LENGTH = 256;
     var MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER || /* istanbul ignore next */
@@ -80,6 +93,7 @@ var require_constants = __commonJS({
 var require_re = __commonJS({
   "node_modules/semver/internal/re.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var {
       MAX_SAFE_COMPONENT_LENGTH,
       MAX_SAFE_BUILD_LENGTH,
@@ -168,6 +182,7 @@ var require_re = __commonJS({
 var require_parse_options = __commonJS({
   "node_modules/semver/internal/parse-options.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var looseOption = Object.freeze({ loose: true });
     var emptyOpts = Object.freeze({});
     var parseOptions = (options) => {
@@ -187,6 +202,7 @@ var require_parse_options = __commonJS({
 var require_identifiers = __commonJS({
   "node_modules/semver/internal/identifiers.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var numeric = /^[0-9]+$/;
     var compareIdentifiers = (a, b) => {
       if (typeof a === "number" && typeof b === "number") {
@@ -212,6 +228,7 @@ var require_identifiers = __commonJS({
 var require_semver = __commonJS({
   "node_modules/semver/classes/semver.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var debug = require_debug();
     var { MAX_LENGTH, MAX_SAFE_INTEGER } = require_constants();
     var { safeRe: re, t } = require_re();
@@ -504,6 +521,7 @@ var require_semver = __commonJS({
 var require_parse = __commonJS({
   "node_modules/semver/functions/parse.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var SemVer = require_semver();
     var parse = (version, options, throwErrors = false) => {
       if (version instanceof SemVer) {
@@ -526,6 +544,7 @@ var require_parse = __commonJS({
 var require_valid = __commonJS({
   "node_modules/semver/functions/valid.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var parse = require_parse();
     var valid = (version, options) => {
       const v = parse(version, options);
@@ -539,6 +558,7 @@ var require_valid = __commonJS({
 var require_compare = __commonJS({
   "node_modules/semver/functions/compare.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var SemVer = require_semver();
     var compare = (a, b, loose) => new SemVer(a, loose).compare(new SemVer(b, loose));
     module2.exports = compare;
@@ -549,6 +569,7 @@ var require_compare = __commonJS({
 var require_rcompare = __commonJS({
   "node_modules/semver/functions/rcompare.js"(exports, module2) {
     "use strict";
+    init_define_DSH_IM_DISABLED_CHANNELS();
     var compare = require_compare();
     var rcompare = (a, b, loose) => compare(b, a, loose);
     module2.exports = rcompare;
@@ -566,6 +587,13 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// plugin-src/management-rpc.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// plugin-src/host/rpc-authority.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 
 // plugin-src/management-rpc.mjs
 function rpcEndpoint(channel7) {
@@ -607,12 +635,12 @@ async function callManagementRpc(connection, channel7, method, payload, signal) 
 }
 
 // plugin-src/client/index.js
-var React49 = __toESM(require("react"), 1);
+var React50 = __toESM(require("react"), 1);
 
 // package.json
 var package_default = {
   name: "@xmanrui/dsh-im",
-  version: "5.10.0",
+  version: "5.14.1",
   icon: "./assets/logo-plugin-message-link-gradient.webp",
   description: "\u628A\u5FAE\u4FE1\u3001\u98DE\u4E66\u3001\u4F01\u5FAE\u3001\u9489\u9489\u3001QQ\u3001Telegram\u3001WhatsApp\u3001Slack\u3001Discord\u3001Matrix\u63A5\u5165DSH\u3002 Connect Telegram, WhatsApp, Slack, Discord, Matrix, WeChat, Feishu, WeCom, DingTalk, and QQ to DSH.",
   keywords: [
@@ -680,6 +708,8 @@ var package_default = {
     "PROACTIVE_DELIVERY.md",
     "PROACTIVE_DELIVERY.en.md",
     "docs/client-integration.md",
+    "docs/group-history.md",
+    "docs/group-history.en.md",
     "docs/preset-workspaces.md",
     "LICENSE",
     "README.md",
@@ -693,18 +723,20 @@ var package_default = {
     client: {
       inject: [
         "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-settings",
-        "@deepseek-ai/dsh-client-ui-slots",
-        "@deepseek-ai/dsh-client-locale"
+        "@deepseek-ai/dsh-client-ui-workspace"
       ],
       platform: "web"
     },
     compatibility: {
-      dsh: "0.2.1-rc.2",
+      dsh: "0.2.2-rc.5",
       dshReleases: {
         "0.2.0-rc.2": "compatible",
-        "0.2.1-rc.2": "compatible"
+        "0.2.1-rc.2": "compatible",
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.3": "compatible"
       },
       profiles: [
         "web"
@@ -713,8 +745,11 @@ var package_default = {
   },
   scripts: {
     build: "node plugin-src/client/build.mjs && node plugin-src/host/build.mjs",
+    "build:lite": "node plugin-src/client/build.mjs --channels=feishu && node plugin-src/host/build.mjs --channels=feishu",
     test: "node --test test/*.test.mjs test/channels/*/*.test.mjs",
-    check: "npm run build && npm test && node scripts/verify-package.mjs"
+    check: "npm run build && npm test && node scripts/verify-package.mjs",
+    "build:full": "node plugin-src/client/build.mjs --channels=all && node plugin-src/host/build.mjs --channels=all",
+    prepublishOnly: "npm run build:full && node scripts/verify-package.mjs"
   },
   engines: {
     node: ">=22.19"
@@ -722,7 +757,7 @@ var package_default = {
   dependencies: {
     "@matrix-org/olm": "3.2.15",
     "@tencent-connect/qqbot-connector": "1.2.0",
-    "@tencent-connect/qqbot-nodejs": "1.0.4",
+    "@tencent-connect/qqbot-nodejs": "1.1.0",
     "@wecom/aibot-node-sdk": "1.0.7",
     "dingtalk-stream": "2.1.4",
     imapflow: "^2.0.5",
@@ -740,7 +775,8 @@ var package_default = {
     react: "18.3.1",
     "react-dom": "18.3.1",
     "react-test-renderer": "18.3.1",
-    semver: "7.8.5"
+    semver: "7.8.5",
+    ws: "8.23.1"
   },
   directories: {
     doc: "docs",
@@ -749,11 +785,14 @@ var package_default = {
   },
   optionalDependencies: {
     "@tencent-qqmail/agently-cli": "^1.0.18",
-    sharp: "0.35.5"
+    "mpg123-decoder": "1.0.3",
+    sharp: "0.35.5",
+    "silk-wasm": "3.7.1"
   }
 };
 
 // plugin-src/client/channel-logos.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React = __toESM(require("react"), 1);
 var h = React.createElement;
 function dimensions(size) {
@@ -951,16 +990,25 @@ function EmailLogoGlyph({ size } = {}) {
   );
 }
 
+// plugin-src/client/channels/dingtalk/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/message-mode.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SET_MESSAGE_MODE_ENDPOINT = "bot.message-mode.set";
 function normalizeBusyMessageMode(value) {
   return value === "steer" ? "steer" : "queue";
 }
 
 // plugin-src/client/connection-error.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React3 = __toESM(require("react"), 1);
 
+// plugin-src/client/i18n.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/i18n-en/image-input.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var image_input_default = {
   "\u56FE\u7247\u539F\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\uFF0C\u6587\u4EF6\u6E05\u5355\u4E2D\u7684\u56FE\u7247\u5E8F\u53F7\u4E0E\u672C\u6761\u6D88\u606F\u4E00\u81F4\u3002\u56FE\u7247\u5185\u5BB9\u5757\u53EF\u80FD\u7ECF\u8FC7\u7F29\u653E\u6216\u538B\u7F29\uFF1B\u9700\u8981\u67E5\u770B\u7EC6\u8282\u65F6\u53EF\u7528\u5DE5\u5177\u8BFB\u53D6\u539F\u6587\u4EF6\u3002": "Original images are saved in the workspace. Image numbers in the file list match this message. Image blocks may be resized or compressed; use tools to read originals for details.",
   "\u90E8\u5206\u56FE\u7247\u672A\u76F4\u63A5\u63D0\u4F9B\u7ED9\u6A21\u578B\uFF0C\u56FE\u7247\u5E8F\u53F7\uFF1A{indexes}\u3002\u539F\u6587\u4EF6\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u4F7F\u7528\u53EF\u7528\u5DE5\u5177\u8BFB\u53D6\u6216\u5206\u6790\uFF1B\u4E0D\u8981\u5047\u8BBE\u81EA\u5DF1\u5DF2\u770B\u5230\u8FD9\u4E9B\u56FE\u7247\u3002": "Some images were not provided directly to the model: {indexes}. Originals are saved; use available tools to read or analyze them. Do not assume you have seen these images.",
@@ -981,6 +1029,7 @@ var image_input_default = {
 };
 
 // src/channels/shared/i18n-en/diagnostics.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var diagnostics_default = Object.freeze({
   "\u65E0\u6CD5\u8BFB\u53D6\u6240\u9009\u6A21\u578B\u7684\u5217\u8868\uFF0C\u6A21\u578B\u8BBE\u7F6E\u672A\u4FDD\u5B58\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Could not load the selected model\u2019s catalog. The model setting was not saved. Try again.",
   "\u5F02\u5E38\u7C7B\u578B": "Exception types",
@@ -1069,6 +1118,7 @@ var diagnostics_default = Object.freeze({
 });
 
 // src/channels/weixin/connection-error.en.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var connection_error_en_default = {
   "\u5FAE\u4FE1\u914D\u7F6E\u683C\u5F0F\u9519\u8BEF\uFF1A{file}\u3002\u8BF7\u67E5\u770B\u8BCA\u65AD\u8BE6\u60C5\uFF0C\u4FEE\u590D\u540E\u91CD\u542F DSH\u3002": "The WeChat configuration is invalid: {file}. See the diagnostic details, fix the file, and restart DSH.",
   "\u914D\u7F6E\u6587\u4EF6": "Configuration file",
@@ -1206,7 +1256,11 @@ var connection_error_en_default = {
   "\u8BBF\u95EE DSH \u7BA1\u7406\u63A5\u53E3": "Access DSH management API"
 };
 
+// plugin-src/client/i18n-ru.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/i18n-ru/diagnostics.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var diagnostics_default2 = Object.freeze({
   "\u65E0\u6CD5\u8BFB\u53D6\u6240\u9009\u6A21\u578B\u7684\u5217\u8868\uFF0C\u6A21\u578B\u8BBE\u7F6E\u672A\u4FDD\u5B58\uFF0C\u8BF7\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u043F\u0440\u043E\u0432\u0430\u0439\u0434\u0435\u0440\u0430 \u043C\u043E\u0434\u0435\u043B\u0435\u0439. \u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430 \u043C\u043E\u0434\u0435\u043B\u0438 \u043D\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
   "\u5F02\u5E38\u7C7B\u578B": "\u0422\u0438\u043F \u0438\u0441\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F",
@@ -1295,6 +1349,7 @@ var diagnostics_default2 = Object.freeze({
 });
 
 // src/channels/shared/i18n-ru/image-input.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var image_input_default2 = {
   "\u56FE\u7247\u539F\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5230\u5DE5\u4F5C\u533A\uFF0C\u6587\u4EF6\u6E05\u5355\u4E2D\u7684\u56FE\u7247\u5E8F\u53F7\u4E0E\u672C\u6761\u6D88\u606F\u4E00\u81F4\u3002\u56FE\u7247\u5185\u5BB9\u5757\u53EF\u80FD\u7ECF\u8FC7\u7F29\u653E\u6216\u538B\u7F29\uFF1B\u9700\u8981\u67E5\u770B\u7EC6\u8282\u65F6\u53EF\u7528\u5DE5\u5177\u8BFB\u53D6\u539F\u6587\u4EF6\u3002": "\u041E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044B \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0439 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B \u0432 \u0440\u0430\u0431\u043E\u0447\u0435\u0439 \u043E\u0431\u043B\u0430\u0441\u0442\u0438; \u043D\u043E\u043C\u0435\u0440\u0430 \u0432 \u0441\u043F\u0438\u0441\u043A\u0435 \u0444\u0430\u0439\u043B\u043E\u0432 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u044E\u0442 \u0441 \u044D\u0442\u0438\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C. \u0411\u043B\u043E\u043A\u0438 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0439 \u043C\u043E\u0433\u0443\u0442 \u0431\u044B\u0442\u044C \u043C\u0430\u0441\u0448\u0442\u0430\u0431\u0438\u0440\u043E\u0432\u0430\u043D\u044B \u0438\u043B\u0438 \u0441\u0436\u0430\u0442\u044B; \u0447\u0442\u043E\u0431\u044B \u0440\u0430\u0441\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0434\u0435\u0442\u0430\u043B\u0438, \u0447\u0438\u0442\u0430\u0439\u0442\u0435 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044B \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0430\u043C\u0438.",
   "\u90E8\u5206\u56FE\u7247\u672A\u76F4\u63A5\u63D0\u4F9B\u7ED9\u6A21\u578B\uFF0C\u56FE\u7247\u5E8F\u53F7\uFF1A{indexes}\u3002\u539F\u6587\u4EF6\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u4F7F\u7528\u53EF\u7528\u5DE5\u5177\u8BFB\u53D6\u6216\u5206\u6790\uFF1B\u4E0D\u8981\u5047\u8BBE\u81EA\u5DF1\u5DF2\u770B\u5230\u8FD9\u4E9B\u56FE\u7247\u3002": "\u0427\u0430\u0441\u0442\u044C \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0439 \u043D\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u043D\u0430 \u043C\u043E\u0434\u0435\u043B\u0438 \u043D\u0430\u043F\u0440\u044F\u043C\u0443\u044E, \u043D\u043E\u043C\u0435\u0440\u0430: {indexes}. \u041E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044B \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B \u2014 \u0447\u0438\u0442\u0430\u0439\u0442\u0435 \u0438\u043B\u0438 \u0430\u043D\u0430\u043B\u0438\u0437\u0438\u0440\u0443\u0439\u0442\u0435 \u0438\u0445 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u043C\u0438 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0430\u043C\u0438; \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u0439\u0442\u0435, \u0447\u0442\u043E \u0432\u044B \u0443\u0436\u0435 \u0432\u0438\u0434\u0435\u043B\u0438 \u044D\u0442\u0438 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F.",
@@ -1315,6 +1370,7 @@ var image_input_default2 = {
 };
 
 // src/channels/shared/i18n-ru/weixin.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var weixin_default = {
   "\u5FAE\u4FE1\u914D\u7F6E\u683C\u5F0F\u9519\u8BEF\uFF1A{file}\u3002\u8BF7\u67E5\u770B\u8BCA\u65AD\u8BE6\u60C5\uFF0C\u4FEE\u590D\u540E\u91CD\u542F DSH\u3002": "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 WeChat: {file}. \u0421\u043C\u043E\u0442\u0440\u0438\u0442\u0435 \u043F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438 \u0434\u0438\u0430\u0433\u043D\u043E\u0441\u0442\u0438\u043A\u0438, \u0438\u0441\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0444\u0430\u0439\u043B \u0438 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 DSH.",
   "\u914D\u7F6E\u6587\u4EF6": "\u0424\u0430\u0439\u043B \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438",
@@ -1511,7 +1567,9 @@ var weixin_default = {
   "\u5FAE\u4FE1\u670D\u52A1\u6CA1\u6709\u8FD4\u56DE\u4E8C\u7EF4\u7801\u4EE4\u724C\u3002": "\u0421\u0435\u0440\u0432\u0438\u0441 WeChat \u043D\u0435 \u0432\u0435\u0440\u043D\u0443\u043B \u0442\u043E\u043A\u0435\u043D QR-\u043A\u043E\u0434\u0430.",
   "\u5FAE\u4FE1\u670D\u52A1\u62D2\u7EDD\u4E86\u56DE\u590D\u6D88\u606F\u3002": "\u0421\u0435\u0440\u0432\u0438\u0441 WeChat \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435-\u043E\u0442\u0432\u0435\u0442.",
   "\u5FAE\u4FE1\u670D\u52A1\u62D2\u7EDD\u4E86\u6587\u4EF6\u4E0A\u4F20\u8BF7\u6C42\u3002": "\u0421\u0435\u0440\u0432\u0438\u0441 WeChat \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B \u0437\u0430\u043F\u0440\u043E\u0441 \u043D\u0430 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0443 \u0444\u0430\u0439\u043B\u0430.",
-  "\u5FAE\u4FE1\u670D\u52A1\u62D2\u7EDD\u4E86\u6587\u4EF6\u6D88\u606F\u3002": "\u0421\u0435\u0440\u0432\u0438\u0441 WeChat \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B \u0444\u0430\u0439\u043B\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435."
+  "\u5FAE\u4FE1\u670D\u52A1\u62D2\u7EDD\u4E86\u6587\u4EF6\u6D88\u606F\u3002": "\u0421\u0435\u0440\u0432\u0438\u0441 WeChat \u043E\u0442\u043A\u043B\u043E\u043D\u0438\u043B \u0444\u0430\u0439\u043B\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435.",
+  "/plan  \u8FDB\u5165\u8BA1\u5212\u6A21\u5F0F\uFF08/plan off \u9000\u51FA\uFF0C\u53EF\u9644\u5E26\u8BF4\u660E\u6587\u5B57\uFF09": "/plan  \u0412\u043A\u043B\u044E\u0447\u0438\u0442\u044C \u0440\u0435\u0436\u0438\u043C \u043F\u043B\u0430\u043D\u0430 (/plan off \u2014 \u0432\u044B\u0445\u043E\u0434; \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u0438\u043B\u043E\u0436\u0438\u0442\u044C \u043F\u043E\u044F\u0441\u043D\u0435\u043D\u0438\u0435)",
+  "/goal [\u76EE\u6807]  \u8BBE\u7F6E\u76EE\u6807\uFF08clear \u6E05\u9664\u3001edit \u4FEE\u6539\u3001pause \u6682\u505C\u3001resume \u6062\u590D\uFF1B\u4E0D\u5E26\u53C2\u6570\u67E5\u770B\uFF09": "/goal [\u0446\u0435\u043B\u044C]  \u0417\u0430\u0434\u0430\u0442\u044C \u0446\u0435\u043B\u044C (clear \u2014 \u0443\u0434\u0430\u043B\u0438\u0442\u044C, edit \u2014 \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u044C, pause \u2014 \u043F\u0440\u0438\u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C, resume \u2014 \u0432\u043E\u0437\u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C; \u0431\u0435\u0437 \u0430\u0440\u0433\u0443\u043C\u0435\u043D\u0442\u0430 \u2014 \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440)"
 };
 
 // plugin-src/client/i18n-ru.js
@@ -1579,10 +1637,46 @@ var COMPOSED = Object.freeze({
   "\u64CD\u4F5C\u5931\u8D25\uFF1A{error}": "\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u0443\u0434\u0430\u043B\u0430\u0441\u044C: {error}",
   "\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A{error}": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435: {error}",
   "\u72B6\u6001\u81EA\u52A8\u5237\u65B0\u5931\u8D25\uFF1A{error}": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438: {error}",
-  "\u8BF7\u8F93\u5165 -1\u30010 \u6216 1~{max} \u4E4B\u95F4\u7684\u6574\u6570\u3002": "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 -1, 0 \u0438\u043B\u0438 \u0446\u0435\u043B\u043E\u0435 \u0447\u0438\u0441\u043B\u043E \u043E\u0442 1 \u0434\u043E {max}."
+  "\u8BF7\u8F93\u5165 -1\u30010 \u6216 1~{max} \u4E4B\u95F4\u7684\u6574\u6570\u3002": "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 -1, 0 \u0438\u043B\u0438 \u0446\u0435\u043B\u043E\u0435 \u0447\u0438\u0441\u043B\u043E \u043E\u0442 1 \u0434\u043E {max}.",
+  "\u67E5\u770B\u4F1A\u8BDD {sessionId}": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0435\u0430\u043D\u0441 {sessionId}",
+  "\u590D\u5236\u4F1A\u8BDD ID {sessionId}": "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C ID \u0441\u0435\u0430\u043D\u0441\u0430 {sessionId}",
+  "{count} \u4E2A\u4F1A\u8BDD": "\u0421\u0435\u0430\u043D\u0441\u043E\u0432: {count}",
+  "\u4E8B\u4EF6 {seq}": "\u0421\u043E\u0431\u044B\u0442\u0438\u0435 {seq}",
+  "\u8BFB\u53D6\u5931\u8D25\uFF1A{error}": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0441\u0435\u0430\u043D\u0441: {error}",
+  "\u5DF2\u663E\u793A {shown} / {total} \u6761\u6B63\u6587": "\u041F\u043E\u043A\u0430\u0437\u0430\u043D\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439: {shown} / {total}",
+  "\u52A0\u8F7D\u5931\u8D25\uFF1A{error}": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u0435\u0430\u043D\u0441\u044B \u043A\u0430\u043D\u0430\u043B\u043E\u0432: {error}"
 });
 var CLIENT = Object.freeze({
   ...COMPOSED,
+  // Read-only channel session directory and transcript viewer.
+  "\u5FAE\u4FE1\u5BA2\u670D": "\u0421\u043B\u0443\u0436\u0431\u0430 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u043A\u0438 WeChat",
+  "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u8BBF\u95EE\u526A\u8D34\u677F": "\u0411\u0440\u0430\u0443\u0437\u0435\u0440 \u043D\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0438\u043B \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0431\u0443\u0444\u0435\u0440\u0443 \u043E\u0431\u043C\u0435\u043D\u0430",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.channels\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D": "\u0412 \u043E\u0442\u0432\u0435\u0442\u0435 Host \u043D\u0435\u0442 value.channels. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D \u043B\u0438 dsh-im host",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D": "\u0412 \u043E\u0442\u0432\u0435\u0442\u0435 Host \u043D\u0435\u0442 value.messages. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D \u043B\u0438 dsh-im host",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages": "\u0412 \u043E\u0442\u0432\u0435\u0442\u0435 Host \u043D\u0435\u0442 value.messages",
+  "\u67E5\u770B\u8BE5\u4F1A\u8BDD\u7684\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u0432 \u044D\u0442\u043E\u043C \u0441\u0435\u0430\u043D\u0441\u0435",
+  "\u590D\u5236\u5931\u8D25": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
+  "\u590D\u5236 ID": "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C ID",
+  "\u901A\u9053 / \u4F1A\u8BDD\u952E": "\u041A\u0430\u043D\u0430\u043B / \u043A\u043B\u044E\u0447 \u0431\u0435\u0441\u0435\u0434\u044B",
+  "DSH \u4F1A\u8BDD ID": "ID \u0441\u0435\u0430\u043D\u0441\u0430 DSH",
+  "\u64CD\u4F5C": "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F",
+  "\u52A9\u624B": "\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442",
+  "\u672C\u6761\u6D88\u606F\u8FC7\u957F\uFF0C\u5DF2\u622A\u65AD\u3002": "\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0434\u043B\u0438\u043D\u043D\u043E\u0435 \u0438 \u0431\u044B\u043B\u043E \u043E\u0431\u0440\u0435\u0437\u0430\u043D\u043E.",
+  "\u4F1A\u8BDD\u5185\u5BB9": "\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u0441\u0435\u0430\u043D\u0441\u0430",
+  "\u53EA\u8BFB\u663E\u793A\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587\uFF1B\u7CFB\u7EDF\u63D0\u793A\u3001\u5DE5\u5177\u8C03\u7528\u548C\u5185\u90E8\u63A8\u7406\u4E0D\u663E\u793A\u3002": "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430. \u0421\u0438\u0441\u0442\u0435\u043C\u043D\u044B\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0438, \u0432\u044B\u0437\u043E\u0432\u044B \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u0432\u043D\u0443\u0442\u0440\u0435\u043D\u043D\u0438\u0435 \u0440\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F \u0441\u043A\u0440\u044B\u0442\u044B.",
+  "\u8FD4\u56DE\u5217\u8868": "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043A \u0441\u043F\u0438\u0441\u043A\u0443",
+  "\u52A0\u8F7D\u66F4\u65E9\u6D88\u606F": "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0431\u043E\u043B\u0435\u0435 \u0440\u0430\u043D\u043D\u0438\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F",
+  "\u52A0\u8F7D\u4E2D\u2026": "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430\u2026",
+  "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u7528\u6237\u6216\u52A9\u624B\u6B63\u6587\u3002": "\u041D\u0435\u0442 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438\u043B\u0438 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u0434\u043B\u044F \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F.",
+  "\u4F1A\u8BDD\u8BB0\u5F55": "\u0418\u0441\u0442\u043E\u0440\u0438\u044F \u0441\u0435\u0430\u043D\u0441\u043E\u0432",
+  "\u8FD4\u56DE IM\u673A\u5668\u4EBA": "\u041D\u0430\u0437\u0430\u0434 \u043A IM-\u0431\u043E\u0442\u0430\u043C",
+  "\u53EA\u8BFB\u5217\u51FA\u5404 IM \u901A\u9053\u5F53\u524D\u7ED1\u5B9A\u7684 DSH \u4F1A\u8BDD\uFF1B\u70B9\u51FB\u4F1A\u8BDD ID \u67E5\u770B\u6B63\u6587\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u7ED1\u5B9A\u3002": "\u0421\u043F\u0438\u0441\u043E\u043A \u0441\u0435\u0430\u043D\u0441\u043E\u0432 DSH, \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043D\u044B\u0445 \u043A \u043A\u0430\u043D\u0430\u043B\u0430\u043C IM, \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u0447\u0442\u0435\u043D\u0438\u044F. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 ID \u0441\u0435\u0430\u043D\u0441\u0430, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F; \u043F\u0440\u0438\u0432\u044F\u0437\u043A\u0430 \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u0438\u0442\u0441\u044F.",
+  "\u6B63\u5728\u8BFB\u53D6\u901A\u9053\u4F1A\u8BDD\u2026": "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u0441\u0435\u0430\u043D\u0441\u044B \u043A\u0430\u043D\u0430\u043B\u043E\u0432\u2026",
+  "\u5C1A\u672A\u53D1\u73B0\u5DF2\u7ED1\u5B9A DSH \u4F1A\u8BDD\u7684\u901A\u9053\u3002": "\u041A\u0430\u043D\u0430\u043B\u044B \u0441 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043D\u044B\u043C\u0438 \u0441\u0435\u0430\u043D\u0441\u0430\u043C\u0438 DSH \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B.",
+  "limit \u6216 offset \u53C2\u6570\u65E0\u6548": "\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u043F\u0430\u0440\u0430\u043C\u0435\u0442\u0440\u044B limit \u0438\u043B\u0438 offset",
+  "\u8BE5\u4F1A\u8BDD\u4E0D\u5C5E\u4E8E\u6307\u5B9A\u901A\u9053\u7ED1\u5B9A\uFF0C\u53EF\u80FD\u5DF2\u89E3\u7ED1": "\u0421\u0435\u0430\u043D\u0441 \u043D\u0435 \u043F\u0440\u0438\u043D\u0430\u0434\u043B\u0435\u0436\u0438\u0442 \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u043E\u0439 \u043F\u0440\u0438\u0432\u044F\u0437\u043A\u0435 \u043A\u0430\u043D\u0430\u043B\u0430; \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E, \u043E\u043D \u0431\u044B\u043B \u043E\u0442\u0432\u044F\u0437\u0430\u043D",
+  "\u5BBF\u4E3B sessionQuery \u670D\u52A1\u5C1A\u672A\u5C31\u7EEA": "\u0421\u043B\u0443\u0436\u0431\u0430 sessionQuery \u043D\u0430 Host \u0435\u0449\u0451 \u043D\u0435 \u0433\u043E\u0442\u043E\u0432\u0430",
+  "\u8BE5\u4F1A\u8BDD\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "\u0421\u0435\u0430\u043D\u0441 \u0432\u0440\u0435\u043C\u0435\u043D\u043D\u043E \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0434\u043B\u044F \u0447\u0442\u0435\u043D\u0438\u044F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u043F\u043E\u0437\u0436\u0435.",
   // Settings shell: sidebar entry, group history, group policy, bot aliases.
   "\u4FA7\u8FB9\u680F\u5165\u53E3": "\u041F\u0443\u043D\u043A\u0442 \u0432 \u0431\u043E\u043A\u043E\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438",
   "\u81EA\u52A8\u6A21\u5F0F\uFF1A\u672A\u914D\u7F6E\u6E20\u9053\u65F6\u663E\u793A\uFF0C\u914D\u7F6E\u81F3\u5C11\u4E00\u4E2A\u6E20\u9053\u540E\u9690\u85CF\u3002\u9690\u85CF\u540E\u4ECD\u53EF\u4ECE\u63D2\u4EF6\u8BE6\u60C5\u6216\u8BBE\u7F6E\u8FDB\u5165\uFF0C\u4E0D\u5F71\u54CD\u673A\u5668\u4EBA\u540E\u53F0\u8FD0\u884C\u3002": "\u0410\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438: \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C, \u043F\u043E\u043A\u0430 \u043D\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043D \u043D\u0438 \u043E\u0434\u0438\u043D \u043A\u0430\u043D\u0430\u043B, \u0437\u0430\u0442\u0435\u043C \u0441\u043A\u0440\u044B\u0432\u0430\u0442\u044C. \u041F\u043B\u0430\u0433\u0438\u043D \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0438\u0437 \u043F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0435\u0439 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A; \u0431\u043E\u0442\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u044E\u0442 \u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C \u0432 \u0444\u043E\u043D\u0435.",
@@ -1603,7 +1697,7 @@ var CLIENT = Object.freeze({
   "\u65E0\u6CD5\u8BFB\u53D6\u6216\u4FDD\u5B58\u7FA4\u8BB0\u5F55\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0438\u043B\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u0433\u0440\u0443\u043F\u043F. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u043F\u043E\u0437\u0436\u0435.",
   "\u7FA4\u8BB0\u5F55\u8BBE\u7F6E\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u54CD\u5E94\u3002": "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u043F\u0440\u0438 \u0447\u0442\u0435\u043D\u0438\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u0433\u0440\u0443\u043F\u043F.",
   "\u626B\u7801\u4F1A\u66F4\u65B0\u73B0\u6709\u98DE\u4E66\u5E94\u7528\uFF0C\u53EA\u589E\u91CF\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u4E0D\u4F1A\u521B\u5EFA\u65B0\u5E94\u7528\u3002\u5355\u72EC\u6388\u6743\u91C7\u96C6\u65F6\u4FDD\u7559\u539F\u6765\u7684\u56DE\u590D\u65B9\u5F0F\uFF1B\u9009\u62E9\u54CD\u5E94\u6240\u6709\u6D88\u606F\u65F6\u624D\u5207\u6362\u3002": "\u0421\u043A\u0430\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u0438\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u0442 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435 Feishu \u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043E\u0431\u0430\u0432\u043B\u044F\u0435\u0442 \u043F\u0440\u0430\u0432\u043E \xAB\u043F\u043E\u043B\u0443\u0447\u0430\u0442\u044C \u0432\u0441\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0433\u0440\u0443\u043F\u043F\u044B\xBB; \u043D\u043E\u0432\u043E\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F. \u041E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F \u0437\u0430\u043F\u0438\u0441\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u0440\u0435\u0436\u0438\u043C \u043E\u0442\u0432\u0435\u0442\u043E\u0432; \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0438\u0441\u0445\u043E\u0434\u0438\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438 \u0432\u044B\u0431\u043E\u0440\u0435 \u043E\u0442\u0432\u0435\u0442\u043E\u0432 \u043D\u0430 \u0432\u0441\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F.",
-  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u4E5F\u53EF\u5355\u72EC\u6388\u6743\u91C7\u96C6\u7FA4\u6D88\u606F\uFF0C\u4FDD\u6301\u4EC5 @ \u65F6\u56DE\u590D\u3002": "\u0412 \u043B\u0438\u0447\u043D\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u0445 \u0431\u043E\u0442 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430; \u0432 \u0433\u0440\u0443\u043F\u043F\u0430\u0445 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043E\u0433\u0434\u0430 \u0435\u0433\u043E \u044F\u0432\u043D\u043E \u0443\u043F\u043E\u043C\u044F\u043D\u0443\u0442. \u0417\u0430\u043F\u0438\u0441\u044C \u0433\u0440\u0443\u043F\u043F\u043E\u0432\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043C\u043E\u0436\u043D\u043E \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u0442\u044C \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E, \u043E\u0441\u0442\u0430\u0432\u0438\u0432 \u043E\u0442\u0432\u0435\u0442\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F.",
+  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u53EF\u5355\u72EC\u6388\u6743\u63A5\u6536\u7FA4\u6D88\u606F\uFF0C\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u7FA4\u5185\u5176\u4ED6\u6D88\u606F\u4ECD\u9700 @\u3002": "\u0412 \u043B\u0438\u0447\u043D\u043E\u043C \u0447\u0430\u0442\u0435 \u0431\u043E\u0442 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430. \u0412 \u0433\u0440\u0443\u043F\u043F\u0435 \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u0443\u043F\u043E\u043C\u044F\u043D\u0438\u0442\u0435 \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430. \u041F\u0440\u0435\u0434\u043E\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u043C \u0433\u0440\u0443\u043F\u043F\u044B, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0442\u044C \u043E\u0431\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u0435 \u0432 \u0441\u043E\u0437\u0434\u0430\u043D\u043D\u044B\u0445 \u0431\u043E\u0442\u043E\u043C \u0442\u0435\u043C\u0430\u0445 \u0431\u0435\u0437 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F. \u0412 \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0445 \u0441\u043B\u0443\u0447\u0430\u044F\u0445 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E.",
   "\u9700\u6388\u6743 im:message.group_msg\uFF1B\u6388\u6743\u91C7\u96C6\u4E0D\u6539\u53D8\u7FA4\u56DE\u590D\u6A21\u5F0F\u3002": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 im:message.group_msg; \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F \u0437\u0430\u043F\u0438\u0441\u0438 \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442 \u0440\u0435\u0436\u0438\u043C \u043E\u0442\u0432\u0435\u0442\u043E\u0432 \u0432 \u0433\u0440\u0443\u043F\u043F\u0430\u0445.",
   "\u5173\u95ED Privacy Mode \u6216\u8BBE\u4E3A\u7FA4\u7BA1\u7406\u5458\u540E\u624D\u80FD\u63A5\u6536\u666E\u901A\u7FA4\u6D88\u606F\uFF1B\u53EA\u4FDD\u5B58\u5E73\u53F0\u5B9E\u9645\u6295\u9012\u7684\u6D88\u606F\u3002": "\u041E\u0431\u044B\u0447\u043D\u044B\u0435 \u0433\u0440\u0443\u043F\u043F\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u043D\u0430\u0447\u043D\u0443\u0442 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F Privacy Mode \u0438\u043B\u0438 \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F \u0431\u043E\u0442\u0430 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C \u0433\u0440\u0443\u043F\u043F\u044B; \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F, \u0440\u0435\u0430\u043B\u044C\u043D\u043E \u0434\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u043E\u0439.",
   "\u9700\u8981\u9891\u9053\u8BBF\u95EE\u6743\u9650\u53CA MESSAGE_CONTENT\uFF1B\u672A\u6388\u6743\u65F6\u6B63\u6587\u548C\u9644\u4EF6\u53EF\u80FD\u4E3A\u7A7A\u3002": "\u041D\u0443\u0436\u043D\u044B \u043F\u0440\u0430\u0432\u0430 \u043D\u0430 \u043A\u0430\u043D\u0430\u043B \u0438 MESSAGE_CONTENT; \u0431\u0435\u0437 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438 \u0442\u0435\u043A\u0441\u0442 \u0438 \u0432\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u043C\u043E\u0433\u0443\u0442 \u0431\u044B\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C\u0438.",
@@ -1653,6 +1747,43 @@ var CLIENT = Object.freeze({
   "\u673A\u5668\u4EBA\u8BBE\u7F6E\u9875\u7B7E": "\u0412\u043A\u043B\u0430\u0434\u043A\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0431\u043E\u0442\u0430",
   "\u6295\u9012\u8BBE\u7F6E": "\u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430",
   "\u8BBF\u95EE\u8BBE\u7F6E": "\u0414\u043E\u0441\u0442\u0443\u043F",
+  "\u4E0D\u80FD\u6267\u884C\u547D\u4EE4": "\u041D\u0435\u043B\u044C\u0437\u044F \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
+  "\u53EF\u4EE5\u6267\u884C\u6307\u5B9A\u7684\u547D\u4EE4": "\u041C\u043E\u0436\u043D\u043E \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0442\u044C \u0443\u043A\u0430\u0437\u0430\u043D\u043D\u044B\u0435 \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
+  "\u9009\u62E9\u547D\u4EE4\uFF08{count}\uFF09": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u044B ({count})",
+  "\u9009\u62E9\u5141\u8BB8\u7684\u547D\u4EE4": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043D\u043D\u044B\u0435 \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
+  "\u9ED8\u8BA4\u52FE\u9009 new\u3001stop\u3001help\u3001status\u3001compact\u3001clear\u3002": "\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0432\u044B\u0431\u0440\u0430\u043D\u044B new, stop, help, status, compact, clear.",
+  "\u641C\u7D22\u547D\u4EE4\u2026": "\u041F\u043E\u0438\u0441\u043A \u043A\u043E\u043C\u0430\u043D\u0434\u2026",
+  "\u641C\u7D22\u547D\u4EE4": "\u041F\u043E\u0438\u0441\u043A \u043A\u043E\u043C\u0430\u043D\u0434",
+  "\u5DF2\u9009 {count} \u9879": "\u0412\u044B\u0431\u0440\u0430\u043D\u043E: {count}",
+  "\u6062\u590D\u9ED8\u8BA4": "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E",
+  "\u5168\u90E8\u547D\u4EE4": "\u0412\u0441\u0435 \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
+  "\u5B8C\u6210": "\u0413\u043E\u0442\u043E\u0432\u043E",
+  "/new \u65B0\u4F1A\u8BDD": "/new \u041D\u043E\u0432\u044B\u0439 \u0441\u0435\u0430\u043D\u0441",
+  "/stop \u505C\u6B62\u4EFB\u52A1": "/stop \u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0437\u0430\u0434\u0430\u0447\u0443",
+  "/help \u5E2E\u52A9": "/help \u0421\u043F\u0440\u0430\u0432\u043A\u0430",
+  "/status \u8FDE\u63A5\u72B6\u6001": "/status \u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F",
+  "/compact \u538B\u7F29\u4E0A\u4E0B\u6587": "/compact \u0421\u0436\u0430\u0442\u044C \u043A\u043E\u043D\u0442\u0435\u043A\u0441\u0442",
+  "/clear \u6E05\u7A7A\u4E0A\u4E0B\u6587": "/clear \u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043A\u043E\u043D\u0442\u0435\u043A\u0441\u0442",
+  "/m \u6216 /menu \u83DC\u5355": "/m \u0438\u043B\u0438 /menu \u041C\u0435\u043D\u044E",
+  "/version \u7248\u672C": "/version \u0412\u0435\u0440\u0441\u0438\u044F",
+  "/models \u6A21\u578B\u5217\u8868": "/models \u0421\u043F\u0438\u0441\u043E\u043A \u043C\u043E\u0434\u0435\u043B\u0435\u0439",
+  "/model \u6A21\u578B\u5207\u6362": "/model \u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043C\u043E\u0434\u0435\u043B\u044C",
+  "/reasonings \u63A8\u7406\u7B49\u7EA7": "/reasonings \u0423\u0440\u043E\u0432\u043D\u0438 \u0440\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F",
+  "/reasoning \u63A8\u7406\u7B49\u7EA7\u5207\u6362": "/reasoning \u0421\u043C\u0435\u043D\u0438\u0442\u044C \u0443\u0440\u043E\u0432\u0435\u043D\u044C \u0440\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F",
+  "/presets \u9884\u8BBE\u5217\u8868": "/presets \u0421\u043F\u0438\u0441\u043E\u043A \u043F\u0440\u0435\u0441\u0435\u0442\u043E\u0432",
+  "/preset \u9884\u8BBE\u5207\u6362": "/preset \u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0440\u0435\u0441\u0435\u0442",
+  "/permissionlist \u6743\u9650\u5217\u8868": "/permissionlist \u0421\u043F\u0438\u0441\u043E\u043A \u043F\u0440\u0430\u0432",
+  "/permission \u6743\u9650\u5207\u6362": "/permission \u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0440\u0430\u0432\u0430",
+  "/history \u5386\u53F2\u6D88\u606F": "/history \u0418\u0441\u0442\u043E\u0440\u0438\u044F \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439",
+  "/workspace \u5DE5\u4F5C\u533A": "/workspace \u0420\u0430\u0431\u043E\u0447\u0430\u044F \u043E\u0431\u043B\u0430\u0441\u0442\u044C",
+  "/workspaces \u5DE5\u4F5C\u533A\u5217\u8868": "/workspaces \u0421\u043F\u0438\u0441\u043E\u043A \u0440\u0430\u0431\u043E\u0447\u0438\u0445 \u043E\u0431\u043B\u0430\u0441\u0442\u0435\u0439",
+  "/sessionlist \u4F1A\u8BDD\u5217\u8868": "/sessionlist \u0421\u043F\u0438\u0441\u043E\u043A \u0441\u0435\u0430\u043D\u0441\u043E\u0432",
+  "/session \u7ED1\u5B9A\u4F1A\u8BDD": "/session \u041F\u0440\u0438\u0432\u044F\u0437\u0430\u0442\u044C \u0441\u0435\u0430\u043D\u0441",
+  "/batch \u6279\u91CF\u8F93\u5165": "/batch \u041F\u0430\u043A\u0435\u0442\u043D\u044B\u0439 \u0432\u0432\u043E\u0434",
+  "/send \u53D1\u9001\u6279\u91CF": "/send \u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u043F\u0430\u043A\u0435\u0442",
+  "/cancel \u53D6\u6D88\u6279\u91CF": "/cancel \u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u0430\u043A\u0435\u0442",
+  "/steer \u8865\u5145\u6307\u4EE4": "/steer \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044E",
+  "/repair \u4FEE\u590D": "/repair \u0418\u0441\u043F\u0440\u0430\u0432\u0438\u0442\u044C",
   "\u67E5\u770B\u8BBF\u95EE\u6743\u9650\u8BF4\u660E": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043E\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u043F\u0440\u0430\u0432 \u0434\u043E\u0441\u0442\u0443\u043F\u0430",
   "\u5141\u8BB8\u6240\u6709\u7528\u6237": "\u0412\u0441\u0435 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0438",
   "\u4EC5\u767D\u540D\u5355\u7528\u6237": "\u0422\u043E\u043B\u044C\u043A\u043E \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0438 \u0438\u0437 \u0441\u043F\u0438\u0441\u043A\u0430",
@@ -1661,6 +1792,14 @@ var CLIENT = Object.freeze({
   "\u53EF\u4EE5\u6267\u884C\u547D\u4EE4": "\u041C\u043E\u0436\u0435\u0442 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
   "\u4E0D\u53EF\u4EE5\u6267\u884C\u547D\u4EE4": "\u041D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
   "\u767D\u540D\u5355\u7528\u6237": "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0438 \u0438\u0437 \u0441\u043F\u0438\u0441\u043A\u0430",
+  "\u673A\u5668\u4EBA\u6D88\u606F\u767D\u540D\u5355": "\u0411\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u0431\u043E\u0442\u043E\u0432",
+  "\u4EC5\u5F53\u6D88\u606F\u6240\u5728\u9891\u9053\u4E0E\u53D1\u9001\u8005\u540C\u65F6\u547D\u4E2D\u65F6\u624D\u63A5\u6536\u673A\u5668\u4EBA/\u5E94\u7528\u6D88\u606F\uFF1B\u4E24\u9879\u7559\u7A7A\u5219\u4FDD\u6301\u9ED8\u8BA4\u5168\u90E8\u8FC7\u6EE4\u3002": "\u0421\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0431\u043E\u0442\u043E\u0432 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0439 \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u044E\u0442\u0441\u044F, \u0442\u043E\u043B\u044C\u043A\u043E \u0435\u0441\u043B\u0438 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u044E\u0442 \u0438 \u043A\u0430\u043D\u0430\u043B, \u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u0435\u043B\u044C. \u041E\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u043E\u0431\u0430 \u043F\u043E\u043B\u044F \u043F\u0443\u0441\u0442\u044B\u043C\u0438, \u0447\u0442\u043E\u0431\u044B \u0444\u0438\u043B\u044C\u0442\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u0441\u0451 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.",
+  "Channel \u767D\u540D\u5355": "\u0411\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u043A\u0430\u043D\u0430\u043B\u043E\u0432",
+  "C0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09": "C0123456789 (\u043F\u043E \u043E\u0434\u043D\u043E\u043C\u0443 \u0432 \u0441\u0442\u0440\u043E\u043A\u0435 \u0438\u043B\u0438 \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u043F\u044F\u0442\u0443\u044E)",
+  "\u7FA4\u804A \u673A\u5668\u4EBA\u6D88\u606F Channel \u767D\u540D\u5355": "\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u043E\u0439 \u0447\u0430\u0442: \u0431\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u043A\u0430\u043D\u0430\u043B\u043E\u0432 \u0434\u043B\u044F \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u0431\u043E\u0442\u043E\u0432",
+  "\u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355": "\u0411\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0431\u043E\u0442\u043E\u0432 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0439",
+  "B0123456789 / A0123456789 / U0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09": "B0123456789 / A0123456789 / U0123456789 (\u043F\u043E \u043E\u0434\u043D\u043E\u043C\u0443 \u0432 \u0441\u0442\u0440\u043E\u043A\u0435 \u0438\u043B\u0438 \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u043F\u044F\u0442\u0443\u044E)",
+  "\u7FA4\u804A \u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355": "\u0413\u0440\u0443\u043F\u043F\u043E\u0432\u043E\u0439 \u0447\u0430\u0442: \u0431\u0435\u043B\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u0431\u043E\u0442\u043E\u0432 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0439",
   "\u67E5\u770B\u767D\u540D\u5355\u8BF4\u660E": "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043E\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u0441\u043F\u0438\u0441\u043A\u0430",
   "\u547D\u4EE4\u6743\u9650\u4F8B\u5916": "\u0418\u0441\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F \u043F\u0440\u0430\u0432 \u043D\u0430 \u043A\u043E\u043C\u0430\u043D\u0434\u044B",
   "\u5F53\u524D\u6CA1\u6709\u767D\u540D\u5355\u7528\u6237\uFF0C\u4FDD\u5B58\u540E\u666E\u901A\u7528\u6237\u5C06\u65E0\u6CD5\u4F7F\u7528\u673A\u5668\u4EBA\u3002": "\u0421\u043F\u0438\u0441\u043E\u043A \u043F\u0443\u0441\u0442. \u041F\u043E\u0441\u043B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F \u043E\u0431\u044B\u0447\u043D\u044B\u0435 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u0438 \u043D\u0435 \u0441\u043C\u043E\u0433\u0443\u0442 \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C\u0441\u044F \u0431\u043E\u0442\u043E\u043C.",
@@ -1865,6 +2004,13 @@ var CLIENT = Object.freeze({
   "\u63A8\u8350\u957F\u4EFB\u52A1\u4F7F\u7528\uFF1A\u8FC7\u7A0B\u4E0E\u6700\u7EC8\u7B54\u6848\u90FD\u5728\u540C\u4E00\u5F20\u5361\u7247\u91CC\u5B9E\u65F6\u66F4\u65B0\uFF0C\u4E0D\u5237\u5C4F": "\u0420\u0435\u043A\u043E\u043C\u0435\u043D\u0434\u0443\u0435\u0442\u0441\u044F \u0434\u043B\u044F \u0434\u043E\u043B\u0433\u0438\u0445 \u0437\u0430\u0434\u0430\u0447: \u043F\u0440\u043E\u0446\u0435\u0441\u0441 \u0438 \u0438\u0442\u043E\u0433 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0432 \u043E\u0434\u043D\u043E\u0439 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435, \u043D\u0435 \u0437\u0430\u0441\u043E\u0440\u044F\u044F \u0447\u0430\u0442",
   "\u6BCF\u4E00\u6B65\u90FD\u5355\u72EC\u53D1\u4E00\u6761\u6D88\u606F\uFF08\u542B\u5DE5\u5177\u8C03\u7528\u548C\u8FC7\u7A0B\u8BF4\u660E\uFF09\uFF1B\u6CE8\u610F\u957F\u4EFB\u52A1\u4F1A\u8FDE\u7EED\u53D1\u9001\u8F83\u591A\u6D88\u606F": "\u041A\u0430\u0436\u0434\u044B\u0439 \u0448\u0430\u0433 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u0442 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C (\u0432\u043A\u043B\u044E\u0447\u0430\u044F \u0432\u044B\u0437\u043E\u0432\u044B \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432 \u0438 \u043F\u043E\u044F\u0441\u043D\u0435\u043D\u0438\u044F); \u0434\u043E\u043B\u0433\u0430\u044F \u0437\u0430\u0434\u0430\u0447\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442 \u043C\u043D\u043E\u0433\u043E \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043F\u043E\u0434\u0440\u044F\u0434",
   "\u5206\u6B65\u76F4\u63A8\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 \u043F\u043E\u0448\u0430\u0433\u043E\u0432\u043E\u0439 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+  "\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 \u043C\u0435\u043D\u044E \u043D\u043E\u0432\u043E\u0439 \u0441\u0435\u0441\u0441\u0438\u0438. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
+  "\u65B0\u4F1A\u8BDD\u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3": "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0442\u044C \u0446\u0435\u043D\u0442\u0440 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u043F\u043E\u0441\u043B\u0435 \u043D\u043E\u0432\u043E\u0439 \u0441\u0435\u0441\u0441\u0438\u0438",
+  "\u67E5\u770B\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BF4\u660E": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u043F\u0440\u0430\u0432\u043A\u0443 \u043E \u043C\u0435\u043D\u044E \u043D\u043E\u0432\u043E\u0439 \u0441\u0435\u0441\u0441\u0438\u0438",
+  "\u8BBE\u7F6E\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u540E\uFF0C\u662F\u5426\u7D27\u63A5\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0442\u044C \u043B\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0443 \u0446\u0435\u043D\u0442\u0440\u0430 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u0441\u0440\u0430\u0437\u0443 \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u043F\u0443\u0441\u043A\u0430 \u043D\u043E\u0432\u043E\u0439 \u0441\u0435\u0441\u0441\u0438\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u043E\u0439 /new",
+  "\u5F00\u542F\uFF08\u53D1\u9001 /new \u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3\uFF09": "\u0412\u043A\u043B. (\u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0442\u044C \u0446\u0435\u043D\u0442\u0440 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u043F\u043E\u0441\u043B\u0435 /new)",
+  "\u5173\u95ED\uFF08/new \u53EA\u56DE\u590D\u6587\u5B57\u56DE\u6267\uFF09": "\u0412\u044B\u043A\u043B. (/new \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u043C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435\u043C)",
+  "\u5F00\u542F\u540E\uFF0C\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u65F6\u4F1A\u7D27\u8DDF\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247\uFF0C\u53EF\u4EE5\u76F4\u63A5\u9009\u62E9\u4F1A\u8BDD\u3001\u5DE5\u4F5C\u533A\u3001\u9884\u8BBE\u548C\u6A21\u578B\uFF1B\u5173\u95ED\u540E\u53EA\u56DE\u590D\u4E00\u6761\u6587\u5B57\u56DE\u6267\uFF0C\u4E0E\u5176\u4ED6\u6E20\u9053\u4FDD\u6301\u4E00\u81F4\u3002": "\u041A\u043E\u0433\u0434\u0430 \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u043E, \u043F\u043E\u0441\u043B\u0435 /new \u0441\u0440\u0430\u0437\u0443 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u0446\u0435\u043D\u0442\u0440\u0430 \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430, \u0433\u0434\u0435 \u043C\u043E\u0436\u043D\u043E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0441\u0435\u0441\u0441\u0438\u044E, \u0440\u0430\u0431\u043E\u0447\u0443\u044E \u043E\u0431\u043B\u0430\u0441\u0442\u044C, \u043F\u0440\u0435\u0441\u0435\u0442 \u0438 \u043C\u043E\u0434\u0435\u043B\u044C. \u041A\u043E\u0433\u0434\u0430 \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E, /new \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u043C \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435\u043C, \u043A\u0430\u043A \u0438 \u0434\u0440\u0443\u0433\u0438\u0435 \u043A\u0430\u043D\u0430\u043B\u044B.",
   "\u8BED\u97F3\u4EA4\u4E92": "\u0413\u043E\u043B\u043E\u0441",
   "\u6B63\u5728\u8BFB\u53D6\u8BED\u97F3\u8BBE\u7F6E\u2026": "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u043E\u043B\u043E\u0441\u0430\u2026",
   "\u98DE\u4E66\u8BED\u97F3\u8BBE\u7F6E\u6682\u4E0D\u53EF\u7528\u3002": "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u043E\u043B\u043E\u0441\u0430 Feishu \u0441\u0435\u0439\u0447\u0430\u0441 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B.",
@@ -2519,7 +2665,6 @@ var CLIENT = Object.freeze({
   "\u4ECE\u5DF2\u804A\u8FC7\u7684\u4F1A\u8BDD\u9009\u62E9": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0438\u0437 \u0440\u0430\u0437\u0433\u043E\u0432\u043E\u0440\u043E\u0432",
   "\u5DF2\u804A\u4F1A\u8BDD": "\u0420\u0430\u0437\u0433\u043E\u0432\u043E\u0440",
   "\u4ECE\u4F1A\u8BDD\u9009\u62E9targetID": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 targetID \u0438\u0437 \u0440\u0430\u0437\u0433\u043E\u0432\u043E\u0440\u043E\u0432",
-  "\u9009\u62E9\u540E\u4F1A\u81EA\u52A8\u586B\u5199\u76EE\u6807\u4FE1\u606F\u548C\u8C03\u7528\u522B\u540D\uFF0C\u786E\u8BA4\u540E\u518D\u4FDD\u5B58\u3002": "\u041F\u043E\u0441\u043B\u0435 \u0432\u044B\u0431\u043E\u0440\u0430 \u0434\u0430\u043D\u043D\u044B\u0435 \u0446\u0435\u043B\u0438 \u0438 \u043F\u0441\u0435\u0432\u0434\u043E\u043D\u0438\u043C \u0434\u043B\u044F \u0432\u044B\u0437\u043E\u0432\u0430 \u043F\u043E\u0434\u0441\u0442\u0430\u0432\u044F\u0442\u0441\u044F \u0441\u0430\u043C\u0438; \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0438\u0445 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0435.",
   "\u6B63\u5728\u5237\u65B0\u2026": "\u041E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u043C\u2026",
   "\u5237\u65B0": "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C",
   "\u6B63\u5728\u8BFB\u53D6\u5DF2\u804A\u4F1A\u8BDD\u2026": "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0435 \u0440\u0430\u0437\u0433\u043E\u0432\u043E\u0440\u044B\u2026",
@@ -2528,7 +2673,13 @@ var CLIENT = Object.freeze({
   "\u5148\u5728\u5BF9\u5E94\u5E73\u53F0\u4E0E\u673A\u5668\u4EBA\u804A\u4E00\u6761\u6D88\u606F\uFF0C\u518D\u5237\u65B0\u3002": "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0431\u043E\u0442\u0443 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043D\u0430 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u0435, \u0437\u0430\u0442\u0435\u043C \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0441\u043F\u0438\u0441\u043E\u043A.",
   "\u5DF2\u6DFB\u52A0": "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E",
   "\u624B\u52A8\u586B\u5199\uFF08\u9AD8\u7EA7\uFF09": "\u0412\u0432\u0435\u0441\u0442\u0438 \u0432\u0440\u0443\u0447\u043D\u0443\u044E (\u0434\u043B\u044F \u043E\u043F\u044B\u0442\u043D\u044B\u0445)",
-  "\u76EE\u6807\u662F\u7EC6\u7C92\u5EA6\u8BBE\u7F6E\uFF1A\u67D0\u4E2A\u673A\u5668\u4EBA\u4E00\u65E6\u914D\u7F6E\u4E86\u76EE\u6807\uFF08\u54EA\u6015\u5173\u95ED\u4F1A\u8BDD\u540C\u6B65\uFF09\uFF0C\u8BE5\u673A\u5668\u4EBA\u7684\u6295\u9012\u5C31\u6309\u76EE\u6807\u8D70\u3002\u5982\u9700\u4F7F\u7528\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u91CC\u7684\u7B80\u5355\u5F00\u5173\uFF0C\u8BF7\u5148\u5220\u9664\u8BE5\u673A\u5668\u4EBA\u7684\u5168\u90E8\u76EE\u6807\u3002": "\u0426\u0435\u043B\u0438 \u2014 \u0442\u043E\u043D\u043A\u0430\u044F \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430: \u043A\u0430\u043A \u0442\u043E\u043B\u044C\u043A\u043E \u0443 \u0431\u043E\u0442\u0430 \u0435\u0441\u0442\u044C \u0445\u043E\u0442\u044F \u0431\u044B \u043E\u0434\u043D\u0430 \u0446\u0435\u043B\u044C (\u0434\u0430\u0436\u0435 \u0441 \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u043E\u0439 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0435\u0439), \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0430 \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430 \u0438\u0434\u0451\u0442 \u043F\u043E \u0446\u0435\u043B\u044F\u043C. \u0427\u0442\u043E\u0431\u044B \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u043F\u0440\u043E\u0441\u0442\u044B\u0435 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u0438 \u0432 \xAB\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430\xBB, \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u0443\u0434\u0430\u043B\u0438\u0442\u0435 \u0432\u0441\u0435 \u0446\u0435\u043B\u0438 \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430.",
+  "\u4FDD\u5B58\u76EE\u6807\u540E\uFF0C\u8BF7\u4E3A\u9700\u8981\u540C\u6B65\u7684\u79C1\u804A\u5F00\u542F\u300C\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65\u300D\uFF0C\u518D\u5230\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u9009\u62E9\u8981\u540C\u6B65\u7684\u5185\u5BB9\u3002": "\u041F\u043E\u0441\u043B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \xAB\u0414\u0432\u0443\u0441\u0442\u043E\u0440\u043E\u043D\u043D\u044F\u044F \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u0441 \u0441\u0435\u0441\u0441\u0438\u0435\u0439\xBB \u0434\u043B\u044F \u043D\u0443\u0436\u043D\u044B\u0445 \u043B\u0438\u0447\u043D\u044B\u0445 \u0447\u0430\u0442\u043E\u0432. \u0412 \u0440\u0430\u0437\u0434\u0435\u043B\u0435 \xAB\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430\xBB \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u0447\u0442\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C.",
+  "\u5168\u5C40\u6295\u9012\u5DF2\u5173\u95ED\uFF0CWeb \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\u4E0E\u56DE\u7B54\u90FD\u4E0D\u4F1A\u540C\u6B65\u3002\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u548C\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002": "\u0413\u043B\u043E\u0431\u0430\u043B\u044C\u043D\u0430\u044F \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0430 \u043E\u0442\u043A\u043B\u044E\u0447\u0435\u043D\u0430. \u0427\u0442\u043E\u0431\u044B \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0438 \u043E\u0442\u0432\u0435\u0442\u044B \u0438\u0437 \u0432\u0435\u0431-\u0432\u0435\u0440\u0441\u0438\u0438 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u0434\u043B\u044F \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430, \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \xAB\u0417\u0435\u0440\u043A\u0430\u043B\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F, \u043D\u0430\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0432 Web\xBB \u0438 \xAB\u0414\u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C \u043E\u0442\u0432\u0435\u0442\u044B \u043C\u043E\u0434\u0435\u043B\u0438\xBB.",
+  "\u5982\u9700\u540C\u6B65 Web \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\uFF0C\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u3002": "\u0427\u0442\u043E\u0431\u044B \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0438\u0437 \u0432\u0435\u0431-\u0432\u0435\u0440\u0441\u0438\u0438 \u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u0434\u043B\u044F \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430, \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \xAB\u0417\u0435\u0440\u043A\u0430\u043B\u0438\u0442\u044C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F, \u043D\u0430\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0432 Web\xBB.",
+  "\u5982\u9700\u540C\u6B65\u6A21\u578B\u7684\u6700\u7EC8\u56DE\u7B54\uFF0C\u8BF7\u5F00\u542F\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002": "\u0427\u0442\u043E\u0431\u044B \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0438\u0442\u043E\u0433\u043E\u0432\u044B\u0435 \u043E\u0442\u0432\u0435\u0442\u044B, \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \xAB\u0414\u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C \u043E\u0442\u0432\u0435\u0442\u044B \u043C\u043E\u0434\u0435\u043B\u0438\xBB.",
+  "\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u6295\u9012\u8BBE\u7F6E\uFF0C\u8BF7\u5728\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u68C0\u67E5\u540C\u6B65\u5F00\u5173\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0433\u043B\u043E\u0431\u0430\u043B\u044C\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0438. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u0438 \u0432 \u0440\u0430\u0437\u0434\u0435\u043B\u0435 \xAB\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430\xBB.",
+  "\u524D\u5F80\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \xAB\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430\xBB",
+  "\u4EE5\u4E0B\u6295\u9012\u5F00\u5173\u5BF9\u6240\u6709\u673A\u5668\u4EBA\u751F\u6548\u3002\u52FE\u9009\u9700\u8981\u540C\u6B65\u7684\u5185\u5BB9\u540E\uFF0C\u8BF7\u4FDD\u5B58\u6295\u9012\u8BBE\u7F6E\u3002": "\u042D\u0442\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044E\u0442 \u0434\u043B\u044F \u0432\u0441\u0435\u0445 \u0431\u043E\u0442\u043E\u0432. \u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u0447\u0442\u043E \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u043E\u0432\u0430\u0442\u044C, \u0438 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0438\xBB.",
   "\u6D4B\u8BD5\u6D88\u606F\u5DF2\u53D1\u9001\uFF0C\u8BF7\u5230\u76EE\u6807\u4F1A\u8BDD\u786E\u8BA4\u3002": "\u0422\u0435\u0441\u0442\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0435\u0433\u043E \u0432 \u0446\u0435\u043B\u0435\u0432\u043E\u0439 \u0431\u0435\u0441\u0435\u0434\u0435.",
   "\u6D4B\u8BD5\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "\u0422\u0435\u0441\u0442\u043E\u0432\u0430\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0430 \u043D\u0435 \u0443\u0434\u0430\u043B\u0430\u0441\u044C. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u043F\u043E\u0437\u0436\u0435.",
   "\u5DF2\u590D\u5236\u8C03\u7528\u53C2\u6570": "\u041F\u0430\u0440\u0430\u043C\u0435\u0442\u0440\u044B \u0432\u044B\u0437\u043E\u0432\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u044B",
@@ -2573,6 +2724,10 @@ var CLIENT = Object.freeze({
   "\u5904\u7406\u4E2D\u2026": "\u041E\u0431\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u0435\u043C\u2026",
   "\u673A\u5668\u4EBA\u901A\u7528\u8BBE\u7F6E": "\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0431\u043E\u0442\u043E\u0432",
   "\u5C55\u5F00\u601D\u8003\u8FC7\u7A0B": "\u0420\u0430\u0437\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u0442\u044C \u0440\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F",
+  "\u6D41\u5F0F\u5361\u7247": "\u041F\u043E\u0442\u043E\u043A\u043E\u0432\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438",
+  "\u56DE\u590D\u683C\u5F0F": "\u0424\u043E\u0440\u043C\u0430\u0442 \u043E\u0442\u0432\u0435\u0442\u0430",
+  "\u7EAF\u6587\u672C": "\u041E\u0431\u044B\u0447\u043D\u044B\u0439 \u0442\u0435\u043A\u0441\u0442",
+  "\u63D0\u95EE\u6216\u5BA1\u6279\u540E\u7684\u56DE\u7B54\u59CB\u7EC8\u4EE5\u7EAF\u6587\u672C\u5355\u72EC\u53D1\u9001\u3002": "\u041F\u043E\u0441\u043B\u0435 \u0432\u043E\u043F\u0440\u043E\u0441\u0430 \u0438\u043B\u0438 \u0437\u0430\u043F\u0440\u043E\u0441\u0430 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F \u043E\u0442\u0432\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u0442 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C.",
   "\u5C55\u5F00\u5DE5\u5177\u6458\u8981": "\u0420\u0430\u0437\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u0442\u044C \u0441\u0432\u043E\u0434\u043A\u0443 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432",
   "\u4EC5\u5BF9\u5B9E\u65F6\u8FC7\u7A0B\u5361\u751F\u6548\uFF0C\u4EFB\u52A1\u7ED3\u675F\u540E\u81EA\u52A8\u6536\u8D77\u3002": "\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u0436\u0438\u0432\u044B\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u0430; \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0438\u044F \u0437\u0430\u0434\u0430\u0447\u0438 \u043E\u043D\u0438 \u0441\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u0441\u0430\u043C\u0438.",
   "\u8BF7\u9009\u62E9\u5B9E\u65F6\u8FC7\u7A0B\u5361\u9762\u677F\u7684\u5C55\u5F00\u72B6\u6001\u3002": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u0440\u0430\u0437\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u0442\u044C \u043B\u0438 \u043F\u0430\u043D\u0435\u043B\u0438 \u0436\u0438\u0432\u043E\u0439 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u0430.",
@@ -2583,6 +2738,19 @@ var CLIENT = Object.freeze({
   "\u5C06\u65B0\u6D88\u606F\u8865\u5145\u5230\u5F53\u524D\u4EFB\u52A1": "\u0414\u043E\u0431\u0430\u0432\u043B\u044F\u0442\u044C \u043D\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0432 \u0442\u0435\u043A\u0443\u0449\u0443\u044E \u0437\u0430\u0434\u0430\u0447\u0443",
   "\u65E0\u6CD5\u8BFB\u53D6\u6D88\u606F\u5904\u7406\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u043F\u043E\u0437\u0436\u0435.",
   "\u8BF7\u63D0\u4EA4\u6709\u6548\u7684\u6D88\u606F\u5904\u7406\u65B9\u5F0F\u3002": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0441\u043F\u043E\u0441\u043E\u0431 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439.",
+  "\u6295\u9012\u5185\u5BB9": "\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435 \u043E\u0442\u0432\u0435\u0442\u0430",
+  "QQ \u8BED\u97F3\u6C14\u6CE1": "\u0413\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F QQ",
+  "\u5C06\u77ED\u97F3\u9891\u4F5C\u4E3A\u8BED\u97F3\u53D1\u9001\u3002\u8D85\u65F6\u957F\u6216\u65E0\u6CD5\u8F6C\u6362\u65F6\u53D1\u9001\u539F\u6587\u4EF6\u3002": "\u041E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0435 \u0430\u0443\u0434\u0438\u043E\u0437\u0430\u043F\u0438\u0441\u0438 \u043A\u0430\u043A \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F. \u0414\u043B\u0438\u043D\u043D\u044B\u0435 \u0437\u0430\u043F\u0438\u0441\u0438 \u0438 \u0437\u0430\u043F\u0438\u0441\u0438, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u0435\u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u0442\u044C, \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u043A\u0430\u043A \u0444\u0430\u0439\u043B\u044B.",
+  "\u8BED\u97F3\u65F6\u957F\u4E0A\u9650\uFF08\u79D2\uFF09": "\u041C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u0430\u044F \u0434\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C (\u0432 \u0441\u0435\u043A\u0443\u043D\u0434\u0430\u0445)",
+  "\u8BF7\u63D0\u4EA4\u6709\u6548\u7684 QQ \u8BED\u97F3\u8BBE\u7F6E\u3002": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 QQ.",
+  "\u8FC7\u7A0B\u6B63\u6587": "\u0422\u0435\u043A\u0441\u0442 \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u0430",
+  "\u5DE5\u5177\u6B65\u9AA4": "\u0428\u0430\u0433\u0438 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432",
+  "\u601D\u8003\u8FC7\u7A0B": "\u0420\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F",
+  "\u6700\u7EC8\u56DE\u7B54\u59CB\u7EC8\u53D1\u9001\uFF1B\u5173\u95ED\u7684\u9879\u4E0D\u518D\u63A8\u9001\u3002": "\u0418\u0442\u043E\u0433\u043E\u0432\u044B\u0439 \u043E\u0442\u0432\u0435\u0442 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F \u0432\u0441\u0435\u0433\u0434\u0430; \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044B\u0435 \u0447\u0430\u0441\u0442\u0438 \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F.",
+  "\u6B63\u5728\u6267\u884C\u65F6\u52A9\u624B\u7684\u8BF4\u660E\u6587\u5B57": "\u041F\u043E\u044F\u0441\u043D\u0435\u043D\u0438\u044F \u0430\u0441\u0441\u0438\u0441\u0442\u0435\u043D\u0442\u0430 \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0440\u0430\u0431\u043E\u0442\u044B",
+  "\u5DE5\u5177\u8C03\u7528\u3001\u7ED3\u679C\u4E0E\u5931\u8D25\u63D0\u793A": "\u0412\u044B\u0437\u043E\u0432\u044B \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432, \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B \u0438 \u043E\u0448\u0438\u0431\u043A\u0438",
+  "\u6A21\u578B\u7684\u63A8\u7406\u8FC7\u7A0B\uFF08\u6E20\u9053\u652F\u6301\u65F6\uFF09": "\u0420\u0430\u0441\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u044F \u043C\u043E\u0434\u0435\u043B\u0438, \u0435\u0441\u043B\u0438 \u043A\u0430\u043D\u0430\u043B \u0438\u0445 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442",
+  "\u8BF7\u9009\u62E9\u8981\u6295\u9012\u7684\u56DE\u590D\u5185\u5BB9\u3002": "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435, \u043A\u0430\u043A\u0438\u0435 \u0447\u0430\u0441\u0442\u0438 \u043E\u0442\u0432\u0435\u0442\u0430 \u0434\u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C.",
   "\u901A\u7528\u8BBE\u7F6E": "\u041E\u0431\u0449\u0438\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438",
   "\u901A\u7528\u8BBE\u7F6E\u5206\u7C7B": "\u0420\u0430\u0437\u0434\u0435\u043B\u044B \u043E\u0431\u0449\u0438\u0445 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A",
   "\u9644\u4EF6": "\u0412\u043B\u043E\u0436\u0435\u043D\u0438\u044F",
@@ -2717,6 +2885,17 @@ var CLIENT = Object.freeze({
   "\u5237\u65B0\u4F1A\u8BDD\u5217\u8868": "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A \u0441\u0435\u0441\u0441\u0438\u0439",
   "\u817E\u8BAF Agent \u90AE\u7BB1\u9700\u8981\u5FAE\u4FE1\u626B\u7801\u6388\u6743\u3002\u70B9\u4E0B\u9762\u7684\u6309\u94AE\u751F\u6210\u6388\u6743\u94FE\u63A5\uFF0C\u5728\u6253\u5F00\u7684\u9875\u9762\u91CC\u7528\u5FAE\u4FE1\u626B\u7801\u767B\u5F55\u5E76\u786E\u8BA4\u3002": "\u041F\u043E\u0447\u0442\u0435 Tencent Agent \u043D\u0443\u0436\u043D\u0430 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F \u0447\u0435\u0440\u0435\u0437 WeChat. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043A\u043D\u043E\u043F\u043A\u0443 \u043D\u0438\u0436\u0435, \u0447\u0442\u043E\u0431\u044B \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438, \u0437\u0430\u0442\u0435\u043C \u043D\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0448\u0435\u0439\u0441\u044F \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 WeChat \u0438 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435.",
   "\u8BF7\u6C42\u5931\u8D25": "\u0417\u0430\u043F\u0440\u043E\u0441 \u043D\u0435 \u0443\u0434\u0430\u043B\u0441\u044F",
+  // Delivery-target picker: speaker context and bulk creation.
+  "\u52FE\u9009\u4F1A\u8BDD\u53EF\u6279\u91CF\u521B\u5EFA\u76EE\u6807\uFF1B\u70B9\u51FB\u4F1A\u8BDD\u540D\u79F0\u53EF\u5148\u67E5\u770B\u518D\u4FDD\u5B58\u3002": "\u041E\u0442\u043C\u0435\u0442\u044C\u0442\u0435 \u0431\u0435\u0441\u0435\u0434\u044B, \u0447\u0442\u043E\u0431\u044B \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0446\u0435\u043B\u0438 \u0441\u0440\u0430\u0437\u0443; \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0431\u0435\u0441\u0435\u0434\u044B, \u0447\u0442\u043E\u0431\u044B \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C.",
+  "\u9009\u62E9\u6B64\u4F1A\u8BDD": "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u044D\u0442\u0443 \u0431\u0435\u0441\u0435\u0434\u0443",
+  "\u521B\u5EFA\u9009\u4E2D\u76EE\u6807": "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0446\u0435\u043B\u0438",
+  "\u521B\u5EFA\u9009\u4E2D\u76EE\u6807\uFF08{n}\uFF09": "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0446\u0435\u043B\u0438 ({n})",
+  "\u6B63\u5728\u521B\u5EFA {done}/{total} \u4E2A\u76EE\u6807\u2026": "\u0421\u043E\u0437\u0434\u0430\u043D\u0438\u0435 \u0446\u0435\u043B\u0435\u0439 {done}/{total}\u2026",
+  "\u5DF2\u521B\u5EFA {n} \u4E2A\u76EE\u6807\u3002": "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0446\u0435\u043B\u0435\u0439: {n}.",
+  "\u521B\u5EFA\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u043F\u043E\u0437\u0436\u0435.",
+  "{n} \u5206\u949F\u524D": "{n} \u043C\u0438\u043D \u043D\u0430\u0437\u0430\u0434",
+  "{n} \u5C0F\u65F6\u524D": "{n} \u0447 \u043D\u0430\u0437\u0430\u0434",
+  "{n} \u5929\u524D": "{n} \u0434\u043D \u043D\u0430\u0437\u0430\u0434",
   // Channels overview and the update panel basics missed above.
   "IM \u6E20\u9053": "\u041A\u0430\u043D\u0430\u043B\u044B IM",
   "\u8BA9 DeepSeek Harness \u89E6\u624B\u53EF\u53CA": "DeepSeek Harness \u2014 \u0442\u0430\u043C, \u0433\u0434\u0435 \u0432\u044B \u043E\u0431\u0449\u0430\u0435\u0442\u0435\u0441\u044C",
@@ -2727,6 +2906,7 @@ var CLIENT = Object.freeze({
   "dsh-im 4.25.0 \u652F\u6301\u5230 DSH v0.1.6-alpha.2\u3002": "dsh-im 4.25.0 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 DSH \u0434\u043E v0.1.6-alpha.2.",
   "dsh-im 4.39.0 \u4EC5\u652F\u6301 DSH 0.2.0-rc.2\u3002": "dsh-im 4.39.0 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E DSH 0.2.0-rc.2.",
   "dsh-im 5.0.0 \u4EC5\u652F\u6301 DSH 0.2.1-rc.2\u3002": "dsh-im 5.0.0 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E DSH 0.2.1-rc.2.",
+  "dsh-im 5.10.0 \u8D77\u652F\u6301 DSH 0.2.2-rc.5\u3002": "dsh-im 5.10.0 \u0438 \u043D\u043E\u0432\u0435\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442 DSH 0.2.2-rc.5.",
   "\u91CD\u65B0\u68C0\u67E5": "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0441\u043D\u043E\u0432\u0430",
   "\u5237\u65B0\u72B6\u6001": "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435",
   "\u624B\u5DE5\u66F4\u65B0": "\u0420\u0443\u0447\u043D\u043E\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0435",
@@ -2754,7 +2934,7 @@ var CLIENT = Object.freeze({
   "\u6388\u6743\u7FA4\u6D88\u606F\u6743\u9650": "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u0442\u044C \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u043D\u0430 \u0433\u0440\u0443\u043F\u043F\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F",
   "\u6B63\u5728\u51C6\u5907\u6388\u6743\u2026": "\u0413\u043E\u0442\u043E\u0432\u0438\u043C \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044E\u2026",
   "\u6B63\u5728\u51C6\u5907\u2026": "\u0413\u043E\u0442\u043E\u0432\u0438\u043C\u2026",
-  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\uFF0C\u518D\u6B21\u5207\u6362\u65E0\u9700\u6388\u6743\u3002": "\u0412 \u043B\u0438\u0447\u043D\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u0445 \u0431\u043E\u0442 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430; \u0432 \u0433\u0440\u0443\u043F\u043F\u0430\u0445 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u044F\u0432\u043D\u044B\u0435 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430. \u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u043D\u0430 \u0433\u0440\u0443\u043F\u043F\u043E\u0432\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0443\u0436\u0435 \u0432\u044B\u0434\u0430\u043D\u043E, \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E\u0435 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438 \u043D\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442.",
+  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u5F00\u542F\u8BDD\u9898\u56DE\u590D\u540E\uFF0C\u53EF\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\u3002": "\u0412 \u043B\u0438\u0447\u043D\u043E\u043C \u0447\u0430\u0442\u0435 \u0431\u043E\u0442 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430. \u0412 \u0433\u0440\u0443\u043F\u043F\u0435 \u0443\u043F\u043E\u043C\u044F\u043D\u0438\u0442\u0435 \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430 \u0432 \u043F\u0435\u0440\u0432\u043E\u043C \u0432\u043E\u043F\u0440\u043E\u0441\u0435. \u0415\u0441\u043B\u0438 \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u044B \u043E\u0442\u0432\u0435\u0442\u044B \u0432 \u0442\u0435\u043C\u0430\u0445, \u0432 \u0441\u043E\u0437\u0434\u0430\u043D\u043D\u043E\u0439 \u0431\u043E\u0442\u043E\u043C \u0442\u0435\u043C\u0435 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0442\u044C \u0431\u0435\u0437 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F. \u0414\u043E\u0441\u0442\u0443\u043F \u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u043C \u0433\u0440\u0443\u043F\u043F\u044B \u043F\u0440\u0435\u0434\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D.",
   "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u9009\u62E9\u5168\u90E8\u6D88\u606F\u540E\u4F1A\u6253\u5F00\u98DE\u4E66\u5B98\u65B9\u6388\u6743\u6D41\u7A0B\u3002": "\u0412 \u043B\u0438\u0447\u043D\u044B\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u0445 \u0431\u043E\u0442 \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u0432\u0441\u0435\u0433\u0434\u0430; \u0432 \u0433\u0440\u0443\u043F\u043F\u0430\u0445 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u043D\u0430 \u044F\u0432\u043D\u044B\u0435 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F \u044D\u0442\u043E\u0433\u043E \u0431\u043E\u0442\u0430. \u041F\u043E\u0441\u043B\u0435 \u0432\u044B\u0431\u043E\u0440\u0430 \u0432\u0441\u0435\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u043E\u0444\u0438\u0446\u0438\u0430\u043B\u044C\u043D\u0430\u044F \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F Feishu.",
   "\u5DF2\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF08im:message.group_msg\uFF09\uFF1B\u673A\u5668\u4EBA\u4F1A\u5904\u7406\u7FA4\u804A\u4E2D\u7684\u6240\u6709\u53EF\u89C1\u6D88\u606F\u3002": "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \xAB\u043F\u043E\u043B\u0443\u0447\u0430\u0442\u044C \u0432\u0441\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0433\u0440\u0443\u043F\u043F\u044B\xBB (im:message.group_msg) \u0432\u044B\u0434\u0430\u043D\u043E; \u0431\u043E\u0442 \u043E\u0431\u0440\u0430\u0431\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u0432\u0441\u0435 \u0432\u0438\u0434\u0438\u043C\u044B\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0432 \u0433\u0440\u0443\u043F\u043F\u0430\u0445.",
   "\u5C1A\u672A\u786E\u8BA4\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u8BF7\u5B8C\u6210\u98DE\u4E66\u6388\u6743\u3002": "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \xAB\u043F\u043E\u043B\u0443\u0447\u0430\u0442\u044C \u0432\u0441\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0433\u0440\u0443\u043F\u043F\u044B\xBB \u043D\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u043E. \u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044E \u0432 Feishu.",
@@ -2766,7 +2946,7 @@ var CLIENT = Object.freeze({
   "\u4EE5\u8BDD\u9898\u65B9\u5F0F\u56DE\u590D\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 \u043E\u0442\u0432\u0435\u0442\u043E\u0432 \u0442\u0435\u043C\u043E\u0439. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
   "\u5173\u95ED\uFF08\u5728\u4F1A\u8BDD\u4E3B\u7A97\u53E3\u56DE\u590D\uFF09": "\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E (\u043E\u0442\u0432\u0435\u0442 \u0432 \u043E\u0441\u043D\u043E\u0432\u043D\u043E\u043C \u043E\u043A\u043D\u0435 \u0447\u0430\u0442\u0430)",
   "\u5F00\u542F\uFF08\u81EA\u52A8\u5F00\u542F\u72EC\u7ACB\u98DE\u4E66\u8BDD\u9898\uFF09": "\u0412\u043A\u043B\u044E\u0447\u0435\u043D\u043E (\u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u0442\u0435\u043C\u0430 Feishu \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438)",
-  "\u5F00\u542F\u540E\uFF0C\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\uFF0C\u673A\u5668\u4EBA\u4F1A\u5728\u90A3\u6761\u6D88\u606F\u4E0B\u65B0\u5EFA\u4E00\u4E2A\u98DE\u4E66\u8BDD\u9898\u5E76\u5728\u8BDD\u9898\u5185\u56DE\u7B54\uFF1B\u8BE5\u8BDD\u9898\u662F\u4E00\u6761\u72EC\u7ACB\u4F1A\u8BDD\uFF0C\u8BDD\u9898\u91CC\u7684\u540E\u7EED\u6D88\u606F\u90FD\u5C5E\u4E8E\u540C\u4E00\u4E2A\u4F1A\u8BDD\u3002\u53EA\u53D1\u4E00\u4E2A @\u673A\u5668\u4EBA\uFF08\u6253\u5F00\u83DC\u5355\uFF09\u4E0D\u4F1A\u65B0\u5EFA\u8BDD\u9898\uFF0C\u6CA1\u6709 @\u673A\u5668\u4EBA \u7684\u6D88\u606F\u4E5F\u7559\u5728\u539F\u6765\u7684\u4F1A\u8BDD\u91CC\u3002": "\u041A\u043E\u0433\u0434\u0430 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430 \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u0430, \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435 \u0431\u043E\u0442\u0430 \u0432 \u0433\u0440\u0443\u043F\u043F\u0435 \u0438\u043B\u0438 \u043B\u0438\u0447\u043D\u043E\u043C \u0447\u0430\u0442\u0435 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0443\u044E \u0442\u0435\u043C\u0443 Feishu \u043F\u043E\u0434 \u044D\u0442\u0438\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C, \u0438 \u043E\u0442\u0432\u0435\u0442 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432\u043D\u0443\u0442\u0440\u0438 \u043D\u0435\u0451. \u0422\u0430\u043A\u0430\u044F \u0442\u0435\u043C\u0430 \u2014 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u0430\u044F \u0441\u0435\u0441\u0441\u0438\u044F \u0432 dsh, \u0438 \u043F\u043E\u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0432 \u0442\u0435\u043C\u0435 \u043E\u0442\u043D\u043E\u0441\u044F\u0442\u0441\u044F \u043A \u0442\u043E\u0439 \u0436\u0435 \u0441\u0435\u0441\u0441\u0438\u0438. \u0413\u043E\u043B\u043E\u0435 \xAB@\u0431\u043E\u0442\xBB (\u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043C\u0435\u043D\u044E) \u0442\u0435\u043C\u0443 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u0451\u0442, \u0430 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F \u0431\u0435\u0437 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u0432 \u043F\u0440\u0435\u0436\u043D\u0435\u0439 \u0441\u0435\u0441\u0441\u0438\u0438 \u0447\u0430\u0442\u0430.",
+  "\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\u4F1A\u5F00\u542F\u72EC\u7ACB\u8BDD\u9898\uFF0C\u540E\u7EED\u6D88\u606F\u6CBF\u7528\u540C\u4E00\u4F1A\u8BDD\u3002\u7FA4\u804A\u4E2D\uFF0C\u673A\u5668\u4EBA\u83B7\u5F97\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\u540E\uFF0C\u6210\u5458\u53EF\u5728\u5B83\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u65E0\u9700\u518D\u6B21 @\u3002\u53EA\u53D1 @\u673A\u5668\u4EBA \u4F1A\u6253\u5F00\u83DC\u5355\u3002": "\u0423\u043F\u043E\u043C\u044F\u043D\u0438\u0442\u0435 \u0431\u043E\u0442\u0430 \u0432 \u0432\u043E\u043F\u0440\u043E\u0441\u0435 \u0432 \u0433\u0440\u0443\u043F\u043F\u0435 \u0438\u043B\u0438 \u043B\u0438\u0447\u043D\u043E\u043C \u0447\u0430\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0443\u044E \u0442\u0435\u043C\u0443. \u041E\u0431\u0441\u0443\u0436\u0434\u0435\u043D\u0438\u0435 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0441\u044F \u0432 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0435\u0441\u0441\u0438\u0438. \u0415\u0441\u043B\u0438 \u0443 \u0431\u043E\u0442\u0430 \u0435\u0441\u0442\u044C \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u044F\u043C \u0433\u0440\u0443\u043F\u043F\u044B, \u0432 \u0441\u043E\u0437\u0434\u0430\u043D\u043D\u043E\u0439 \u0438\u043C \u0442\u0435\u043C\u0435 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0442\u044C \u0431\u0435\u0437 \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E\u0433\u043E \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F. \u0423\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435 \u0431\u0435\u0437 \u0432\u043E\u043F\u0440\u043E\u0441\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043C\u0435\u043D\u044E.",
   "\u5206\u6B65\u76F4\u63A8": "\u041F\u043E\u0448\u0430\u0433\u043E\u0432\u0430\u044F \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0430",
   "\u6307\u4EE4\u9762\u677F": "\u041F\u0430\u043D\u0435\u043B\u044C \u043A\u043E\u043C\u0430\u043D\u0434",
   // Panel copy fragments, concatenated by the settings page.
@@ -2926,7 +3106,14 @@ var COMPOSED2 = Object.freeze({
   "\u64CD\u4F5C\u5931\u8D25\uFF1A{error}": "Operation failed: {error}",
   "\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A{error}": "Status refresh failed: {error}",
   "\u72B6\u6001\u81EA\u52A8\u5237\u65B0\u5931\u8D25\uFF1A{error}": "Automatic status refresh failed: {error}",
-  "\u8BF7\u8F93\u5165 -1\u30010 \u6216 1~{max} \u4E4B\u95F4\u7684\u6574\u6570\u3002": "Enter -1, 0, or an integer from 1 to {max}."
+  "\u8BF7\u8F93\u5165 -1\u30010 \u6216 1~{max} \u4E4B\u95F4\u7684\u6574\u6570\u3002": "Enter -1, 0, or an integer from 1 to {max}.",
+  "\u67E5\u770B\u4F1A\u8BDD {sessionId}": "View session {sessionId}",
+  "\u590D\u5236\u4F1A\u8BDD ID {sessionId}": "Copy session ID {sessionId}",
+  "{count} \u4E2A\u4F1A\u8BDD": "{count} sessions",
+  "\u4E8B\u4EF6 {seq}": "Event {seq}",
+  "\u8BFB\u53D6\u5931\u8D25\uFF1A{error}": "Could not read the session: {error}",
+  "\u5DF2\u663E\u793A {shown} / {total} \u6761\u6B63\u6587": "Showing {shown} / {total} messages",
+  "\u52A0\u8F7D\u5931\u8D25\uFF1A{error}": "Could not load channel sessions: {error}"
 });
 var EN = Object.freeze({
   ...COMPOSED2,
@@ -2978,7 +3165,7 @@ var EN = Object.freeze({
   "\u65E0\u6CD5\u8BFB\u53D6\u6216\u4FDD\u5B58\u7FA4\u8BB0\u5F55\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "Unable to read or save group history settings. Try again.",
   "\u7FA4\u8BB0\u5F55\u8BBE\u7F6E\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u54CD\u5E94\u3002": "Unrecognized group history settings response.",
   "\u626B\u7801\u4F1A\u66F4\u65B0\u73B0\u6709\u98DE\u4E66\u5E94\u7528\uFF0C\u53EA\u589E\u91CF\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u4E0D\u4F1A\u521B\u5EFA\u65B0\u5E94\u7528\u3002\u5355\u72EC\u6388\u6743\u91C7\u96C6\u65F6\u4FDD\u7559\u539F\u6765\u7684\u56DE\u590D\u65B9\u5F0F\uFF1B\u9009\u62E9\u54CD\u5E94\u6240\u6709\u6D88\u606F\u65F6\u624D\u5207\u6362\u3002": "Scanning updates the existing Feishu app with permission to receive all group messages. Separate recording authorization preserves the reply mode; selecting all-message replies changes it.",
-  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u4E5F\u53EF\u5355\u72EC\u6388\u6743\u91C7\u96C6\u7FA4\u6D88\u606F\uFF0C\u4FDD\u6301\u4EC5 @ \u65F6\u56DE\u590D\u3002": "Direct messages always receive replies; groups require a mention. You can authorize group recording separately below.",
+  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u53EF\u5355\u72EC\u6388\u6743\u63A5\u6536\u7FA4\u6D88\u606F\uFF0C\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u7FA4\u5185\u5176\u4ED6\u6D88\u606F\u4ECD\u9700 @\u3002": "The bot always replies in direct chats. In groups, mention this bot first. Grant group message access separately to follow up without a mention in topics it opens. Other group messages still require a mention.",
   "\u9700\u6388\u6743 im:message.group_msg\uFF1B\u6388\u6743\u91C7\u96C6\u4E0D\u6539\u53D8\u7FA4\u56DE\u590D\u6A21\u5F0F\u3002": "Requires im:message.group_msg. Recording authorization does not change the reply mode.",
   "\u5173\u95ED Privacy Mode \u6216\u8BBE\u4E3A\u7FA4\u7BA1\u7406\u5458\u540E\u624D\u80FD\u63A5\u6536\u666E\u901A\u7FA4\u6D88\u606F\uFF1B\u53EA\u4FDD\u5B58\u5E73\u53F0\u5B9E\u9645\u6295\u9012\u7684\u6D88\u606F\u3002": "Disable Privacy Mode or make the bot a group administrator. Only messages actually delivered by the platform are saved.",
   "\u9700\u8981\u9891\u9053\u8BBF\u95EE\u6743\u9650\u53CA MESSAGE_CONTENT\uFF1B\u672A\u6388\u6743\u65F6\u6B63\u6587\u548C\u9644\u4EF6\u53EF\u80FD\u4E3A\u7A7A\u3002": "Requires channel access and MESSAGE_CONTENT. Text and attachments may be empty without authorization.",
@@ -3076,6 +3263,43 @@ var EN = Object.freeze({
   "\u65E0\u6CD5\u89E3\u6790\u8BE5\u7FA4\u804A\uFF0C\u8BF7\u91CD\u8BD5\u6216\u586B\u5199\u6570\u5B57\u7FA4 ID\u3002": "Could not resolve this group. Try again or enter the numeric group ID.",
   "\u8BE5\u7FA4\u5DF2\u5728\u5217\u8868\u4E2D\uFF0C\u8BF7\u7F16\u8F91\u4E0A\u65B9\u7684\u5361\u7247\u3002": "This group is already in the list. Edit its card above instead.",
   "\u8BBF\u95EE\u8BBE\u7F6E": "Access settings",
+  "\u4E0D\u80FD\u6267\u884C\u547D\u4EE4": "Cannot run commands",
+  "\u53EF\u4EE5\u6267\u884C\u6307\u5B9A\u7684\u547D\u4EE4": "Can run specified commands",
+  "\u9009\u62E9\u547D\u4EE4\uFF08{count}\uFF09": "Choose commands ({count})",
+  "\u9009\u62E9\u5141\u8BB8\u7684\u547D\u4EE4": "Choose allowed commands",
+  "\u9ED8\u8BA4\u52FE\u9009 new\u3001stop\u3001help\u3001status\u3001compact\u3001clear\u3002": "By default, new, stop, help, status, compact, and clear are selected.",
+  "\u641C\u7D22\u547D\u4EE4\u2026": "Search commands\u2026",
+  "\u641C\u7D22\u547D\u4EE4": "Search commands",
+  "\u5DF2\u9009 {count} \u9879": "{count} selected",
+  "\u6062\u590D\u9ED8\u8BA4": "Restore defaults",
+  "\u5168\u90E8\u547D\u4EE4": "All commands",
+  "\u5B8C\u6210": "Done",
+  "/new \u65B0\u4F1A\u8BDD": "/new New session",
+  "/stop \u505C\u6B62\u4EFB\u52A1": "/stop Stop task",
+  "/help \u5E2E\u52A9": "/help Help",
+  "/status \u8FDE\u63A5\u72B6\u6001": "/status Connection status",
+  "/compact \u538B\u7F29\u4E0A\u4E0B\u6587": "/compact Compact context",
+  "/clear \u6E05\u7A7A\u4E0A\u4E0B\u6587": "/clear Clear context",
+  "/m \u6216 /menu \u83DC\u5355": "/m or /menu Menu",
+  "/version \u7248\u672C": "/version Version",
+  "/models \u6A21\u578B\u5217\u8868": "/models Model list",
+  "/model \u6A21\u578B\u5207\u6362": "/model Switch model",
+  "/reasonings \u63A8\u7406\u7B49\u7EA7": "/reasonings Reasoning levels",
+  "/reasoning \u63A8\u7406\u7B49\u7EA7\u5207\u6362": "/reasoning Switch reasoning level",
+  "/presets \u9884\u8BBE\u5217\u8868": "/presets Preset list",
+  "/preset \u9884\u8BBE\u5207\u6362": "/preset Switch preset",
+  "/permissionlist \u6743\u9650\u5217\u8868": "/permissionlist Permission list",
+  "/permission \u6743\u9650\u5207\u6362": "/permission Switch permission",
+  "/history \u5386\u53F2\u6D88\u606F": "/history Message history",
+  "/workspace \u5DE5\u4F5C\u533A": "/workspace Workspace",
+  "/workspaces \u5DE5\u4F5C\u533A\u5217\u8868": "/workspaces Workspace list",
+  "/sessionlist \u4F1A\u8BDD\u5217\u8868": "/sessionlist Session list",
+  "/session \u7ED1\u5B9A\u4F1A\u8BDD": "/session Bind session",
+  "/batch \u6279\u91CF\u8F93\u5165": "/batch Batch input",
+  "/send \u53D1\u9001\u6279\u91CF": "/send Send batch",
+  "/cancel \u53D6\u6D88\u6279\u91CF": "/cancel Cancel batch",
+  "/steer \u8865\u5145\u6307\u4EE4": "/steer Add instruction",
+  "/repair \u4FEE\u590D": "/repair Repair",
   "\u67E5\u770B\u8BBF\u95EE\u6743\u9650\u8BF4\u660E": "View access permission details",
   "\u5141\u8BB8\u6240\u6709\u7528\u6237": "Allow all users",
   "\u4EC5\u767D\u540D\u5355\u7528\u6237": "Allowlisted users only",
@@ -3084,6 +3308,14 @@ var EN = Object.freeze({
   "\u53EF\u4EE5\u6267\u884C\u547D\u4EE4": "Can run commands",
   "\u4E0D\u53EF\u4EE5\u6267\u884C\u547D\u4EE4": "Cannot run commands",
   "\u767D\u540D\u5355\u7528\u6237": "Allowlisted users",
+  "\u673A\u5668\u4EBA\u6D88\u606F\u767D\u540D\u5355": "Bot message whitelist",
+  "\u4EC5\u5F53\u6D88\u606F\u6240\u5728\u9891\u9053\u4E0E\u53D1\u9001\u8005\u540C\u65F6\u547D\u4E2D\u65F6\u624D\u63A5\u6536\u673A\u5668\u4EBA/\u5E94\u7528\u6D88\u606F\uFF1B\u4E24\u9879\u7559\u7A7A\u5219\u4FDD\u6301\u9ED8\u8BA4\u5168\u90E8\u8FC7\u6EE4\u3002": "Bot and app messages are accepted only when both the channel and the sender match. Leave both empty to keep filtering everything.",
+  "Channel \u767D\u540D\u5355": "Channel whitelist",
+  "C0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09": "C0123456789 (one per line, or comma-separated)",
+  "\u7FA4\u804A \u673A\u5668\u4EBA\u6D88\u606F Channel \u767D\u540D\u5355": "Group chat bot message channel whitelist",
+  "\u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355": "Bot/app whitelist",
+  "B0123456789 / A0123456789 / U0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09": "B0123456789 / A0123456789 / U0123456789 (one per line, or comma-separated)",
+  "\u7FA4\u804A \u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355": "Group chat bot/app whitelist",
   "\u67E5\u770B\u767D\u540D\u5355\u8BF4\u660E": "View allowlist details",
   "\u547D\u4EE4\u6743\u9650\u4F8B\u5916": "Command permission exceptions",
   "\u5F53\u524D\u6CA1\u6709\u767D\u540D\u5355\u7528\u6237\uFF0C\u4FDD\u5B58\u540E\u666E\u901A\u7528\u6237\u5C06\u65E0\u6CD5\u4F7F\u7528\u673A\u5668\u4EBA\u3002": "There are currently no allowlisted users. After saving, regular users will not be able to use the bot.",
@@ -3142,6 +3374,7 @@ var EN = Object.freeze({
   "dsh-im 4.25.0 \u652F\u6301\u5230 DSH v0.1.6-alpha.2\u3002": "dsh-im 4.25.0 supports DSH up to v0.1.6-alpha.2.",
   "dsh-im 4.39.0 \u4EC5\u652F\u6301 DSH 0.2.0-rc.2\u3002": "dsh-im 4.39.0 only supports DSH 0.2.0-rc.2.",
   "dsh-im 5.0.0 \u4EC5\u652F\u6301 DSH 0.2.1-rc.2\u3002": "dsh-im 5.0.0 only supports DSH 0.2.1-rc.2.",
+  "dsh-im 5.10.0 \u8D77\u652F\u6301 DSH 0.2.2-rc.5\u3002": "dsh-im 5.10.0 and later support DSH 0.2.2-rc.5.",
   "\u91CD\u65B0\u68C0\u67E5": "Check again",
   "\u5237\u65B0\u72B6\u6001": "Refresh status",
   "\u624B\u5DE5\u66F4\u65B0": "Manual update",
@@ -3284,7 +3517,7 @@ var EN = Object.freeze({
   "\u6388\u6743\u7FA4\u6D88\u606F\u6743\u9650": "Authorize group-message permission",
   "\u6B63\u5728\u51C6\u5907\u6388\u6743\u2026": "Preparing authorization\u2026",
   "\u6B63\u5728\u51C6\u5907\u2026": "Preparing\u2026",
-  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\uFF0C\u518D\u6B21\u5207\u6362\u65E0\u9700\u6388\u6743\u3002": "Direct messages always work; group chats require an explicit @mention of this bot. The group-message permission is already granted, so switching again needs no authorization.",
+  "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u5F00\u542F\u8BDD\u9898\u56DE\u590D\u540E\uFF0C\u53EF\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\u3002": "The bot always replies in direct chats. In groups, mention this bot to start a conversation. With topic replies on, you can follow up in a topic it opened without mentioning it again. Group message access is enabled.",
   "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u9009\u62E9\u5168\u90E8\u6D88\u606F\u540E\u4F1A\u6253\u5F00\u98DE\u4E66\u5B98\u65B9\u6388\u6743\u6D41\u7A0B\u3002": "Direct messages always work; group chats require an explicit @mention of this bot. Selecting all messages opens the official Feishu authorization flow.",
   "\u5DF2\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF08im:message.group_msg\uFF09\uFF1B\u673A\u5668\u4EBA\u4F1A\u5904\u7406\u7FA4\u804A\u4E2D\u7684\u6240\u6709\u53EF\u89C1\u6D88\u606F\u3002": "The \u201CRead all messages in associated group chat\u201D scope (im:message.group_msg) is granted; the bot processes every visible group message.",
   "\u5C1A\u672A\u786E\u8BA4\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u8BF7\u5B8C\u6210\u98DE\u4E66\u6388\u6743\u3002": "The \u201CRead all messages in associated group chat\u201D scope has not been confirmed. Complete Feishu authorization.",
@@ -3296,7 +3529,7 @@ var EN = Object.freeze({
   "\u4EE5\u8BDD\u9898\u65B9\u5F0F\u56DE\u590D\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Could not save the topic reply setting. Try again.",
   "\u5173\u95ED\uFF08\u5728\u4F1A\u8BDD\u4E3B\u7A97\u53E3\u56DE\u590D\uFF09": "Off (reply in the chat feed)",
   "\u5F00\u542F\uFF08\u81EA\u52A8\u5F00\u542F\u72EC\u7ACB\u98DE\u4E66\u8BDD\u9898\uFF09": "On (auto-open a dedicated Feishu topic)",
-  "\u5F00\u542F\u540E\uFF0C\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\uFF0C\u673A\u5668\u4EBA\u4F1A\u5728\u90A3\u6761\u6D88\u606F\u4E0B\u65B0\u5EFA\u4E00\u4E2A\u98DE\u4E66\u8BDD\u9898\u5E76\u5728\u8BDD\u9898\u5185\u56DE\u7B54\uFF1B\u8BE5\u8BDD\u9898\u662F\u4E00\u6761\u72EC\u7ACB\u4F1A\u8BDD\uFF0C\u8BDD\u9898\u91CC\u7684\u540E\u7EED\u6D88\u606F\u90FD\u5C5E\u4E8E\u540C\u4E00\u4E2A\u4F1A\u8BDD\u3002\u53EA\u53D1\u4E00\u4E2A @\u673A\u5668\u4EBA\uFF08\u6253\u5F00\u83DC\u5355\uFF09\u4E0D\u4F1A\u65B0\u5EFA\u8BDD\u9898\uFF0C\u6CA1\u6709 @\u673A\u5668\u4EBA \u7684\u6D88\u606F\u4E5F\u7559\u5728\u539F\u6765\u7684\u4F1A\u8BDD\u91CC\u3002": `When enabled, mentioning the bot in a group or a private chat opens a dedicated Feishu topic under that message and the answer stays inside it. That topic is an independent conversation in dsh, and later messages in the topic belong to the same conversation. A bare "@bot" (which opens the menu) opens no topic, and messages without a mention stay in the chat's own conversation.`,
+  "\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\u4F1A\u5F00\u542F\u72EC\u7ACB\u8BDD\u9898\uFF0C\u540E\u7EED\u6D88\u606F\u6CBF\u7528\u540C\u4E00\u4F1A\u8BDD\u3002\u7FA4\u804A\u4E2D\uFF0C\u673A\u5668\u4EBA\u83B7\u5F97\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\u540E\uFF0C\u6210\u5458\u53EF\u5728\u5B83\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u65E0\u9700\u518D\u6B21 @\u3002\u53EA\u53D1 @\u673A\u5668\u4EBA \u4F1A\u6253\u5F00\u83DC\u5355\u3002": "Mention the bot with a question in a group or direct chat to start a dedicated topic. Follow-ups use the same session. With group message access, members can follow up in topics this bot opened without mentioning it again. A mention alone opens the menu.",
   "\u5206\u6B65\u76F4\u63A8": "Step push",
   "\u6307\u4EE4\u9762\u677F": "Command panel",
   "\u4E2A\u5931\u8D25\u3002": "failed.",
@@ -3341,6 +3574,13 @@ var EN = Object.freeze({
   "\u63A8\u8350\u957F\u4EFB\u52A1\u4F7F\u7528\uFF1A\u8FC7\u7A0B\u4E0E\u6700\u7EC8\u7B54\u6848\u90FD\u5728\u540C\u4E00\u5F20\u5361\u7247\u91CC\u5B9E\u65F6\u66F4\u65B0\uFF0C\u4E0D\u5237\u5C4F": "Recommended for long tasks: the process and the final answer update live in one card without flooding the chat",
   "\u6BCF\u4E00\u6B65\u90FD\u5355\u72EC\u53D1\u4E00\u6761\u6D88\u606F\uFF08\u542B\u5DE5\u5177\u8C03\u7528\u548C\u8FC7\u7A0B\u8BF4\u660E\uFF09\uFF1B\u6CE8\u610F\u957F\u4EFB\u52A1\u4F1A\u8FDE\u7EED\u53D1\u9001\u8F83\u591A\u6D88\u606F": "Every step is sent as its own message (including tool calls and notes); long tasks may send many messages in a row",
   "\u5206\u6B65\u76F4\u63A8\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Could not save the step push setting. Try again.",
+  "\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Could not save the new-session menu setting. Try again.",
+  "\u65B0\u4F1A\u8BDD\u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3": "Open assistant center after a new Session",
+  "\u67E5\u770B\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BF4\u660E": "View new-session menu help",
+  "\u8BBE\u7F6E\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u540E\uFF0C\u662F\u5426\u7D27\u63A5\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247": "Choose whether /new opens the Assistant center card right after starting a new Session",
+  "\u5F00\u542F\uFF08\u53D1\u9001 /new \u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3\uFF09": "On (open assistant center after /new)",
+  "\u5173\u95ED\uFF08/new \u53EA\u56DE\u590D\u6587\u5B57\u56DE\u6267\uFF09": "Off (/new replies with the text receipt only)",
+  "\u5F00\u542F\u540E\uFF0C\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u65F6\u4F1A\u7D27\u8DDF\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247\uFF0C\u53EF\u4EE5\u76F4\u63A5\u9009\u62E9\u4F1A\u8BDD\u3001\u5DE5\u4F5C\u533A\u3001\u9884\u8BBE\u548C\u6A21\u578B\uFF1B\u5173\u95ED\u540E\u53EA\u56DE\u590D\u4E00\u6761\u6587\u5B57\u56DE\u6267\uFF0C\u4E0E\u5176\u4ED6\u6E20\u9053\u4FDD\u6301\u4E00\u81F4\u3002": "When on, /new also opens the Assistant center card right after the receipt so a Session, workspace, preset, and model can be picked in one place; when off, /new replies with the text receipt only, like the other channels.",
   "\u8BED\u97F3\u4EA4\u4E92": "Voice",
   "\u6B63\u5728\u8BFB\u53D6\u8BED\u97F3\u8BBE\u7F6E\u2026": "Loading voice settings\u2026",
   "\u98DE\u4E66\u8BED\u97F3\u8BBE\u7F6E\u6682\u4E0D\u53EF\u7528\u3002": "Feishu voice settings are unavailable.",
@@ -3984,7 +4224,7 @@ var EN = Object.freeze({
   "\u4ECE\u5DF2\u804A\u8FC7\u7684\u4F1A\u8BDD\u9009\u62E9": "Choose from conversations",
   "\u5DF2\u804A\u4F1A\u8BDD": "Conversation",
   "\u4ECE\u4F1A\u8BDD\u9009\u62E9targetID": "Select a targetID from conversations",
-  "\u9009\u62E9\u540E\u4F1A\u81EA\u52A8\u586B\u5199\u76EE\u6807\u4FE1\u606F\u548C\u8C03\u7528\u522B\u540D\uFF0C\u786E\u8BA4\u540E\u518D\u4FDD\u5B58\u3002": "Selecting a conversation fills the target details and call alias. Review them before saving.",
+  "\u52FE\u9009\u4F1A\u8BDD\u53EF\u6279\u91CF\u521B\u5EFA\u76EE\u6807\uFF1B\u70B9\u51FB\u4F1A\u8BDD\u540D\u79F0\u53EF\u5148\u67E5\u770B\u518D\u4FDD\u5B58\u3002": "Select conversations to create targets in bulk; select a conversation name to review it before saving.",
   "\u6B63\u5728\u5237\u65B0\u2026": "Refreshing\u2026",
   "\u5237\u65B0": "Refresh",
   "\u6B63\u5728\u8BFB\u53D6\u5DF2\u804A\u4F1A\u8BDD\u2026": "Loading known conversations\u2026",
@@ -3993,7 +4233,13 @@ var EN = Object.freeze({
   "\u5148\u5728\u5BF9\u5E94\u5E73\u53F0\u4E0E\u673A\u5668\u4EBA\u804A\u4E00\u6761\u6D88\u606F\uFF0C\u518D\u5237\u65B0\u3002": "Send the bot a message on the platform, then refresh.",
   "\u5DF2\u6DFB\u52A0": "Added",
   "\u624B\u52A8\u586B\u5199\uFF08\u9AD8\u7EA7\uFF09": "Enter manually (advanced)",
-  "\u76EE\u6807\u662F\u7EC6\u7C92\u5EA6\u8BBE\u7F6E\uFF1A\u67D0\u4E2A\u673A\u5668\u4EBA\u4E00\u65E6\u914D\u7F6E\u4E86\u76EE\u6807\uFF08\u54EA\u6015\u5173\u95ED\u4F1A\u8BDD\u540C\u6B65\uFF09\uFF0C\u8BE5\u673A\u5668\u4EBA\u7684\u6295\u9012\u5C31\u6309\u76EE\u6807\u8D70\u3002\u5982\u9700\u4F7F\u7528\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u91CC\u7684\u7B80\u5355\u5F00\u5173\uFF0C\u8BF7\u5148\u5220\u9664\u8BE5\u673A\u5668\u4EBA\u7684\u5168\u90E8\u76EE\u6807\u3002": "Targets are a fine-grained setting: once a bot has any target (even with session sync off), delivery for that bot follows the targets. To use the simple switches under General settings \u2192 Delivery, delete all of that bot\u2019s targets first.",
+  "\u4FDD\u5B58\u76EE\u6807\u540E\uFF0C\u8BF7\u4E3A\u9700\u8981\u540C\u6B65\u7684\u79C1\u804A\u5F00\u542F\u300C\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65\u300D\uFF0C\u518D\u5230\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u9009\u62E9\u8981\u540C\u6B65\u7684\u5185\u5BB9\u3002": "After saving, turn on \u201CTwo-way Session sync\u201D for the direct messages you want to sync. Choose what to send under General settings \u2192 Delivery.",
+  "\u5168\u5C40\u6295\u9012\u5DF2\u5173\u95ED\uFF0CWeb \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\u4E0E\u56DE\u7B54\u90FD\u4E0D\u4F1A\u540C\u6B65\u3002\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u548C\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002": "Global delivery is off. To sync messages and answers from the web and desktop apps, turn on \u201CMirror messages typed in the Web UI\u201D and \u201CDeliver model answers\u201D.",
+  "\u5982\u9700\u540C\u6B65 Web \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\uFF0C\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u3002": "To sync messages from the web and desktop apps, turn on \u201CMirror messages typed in the Web UI\u201D.",
+  "\u5982\u9700\u540C\u6B65\u6A21\u578B\u7684\u6700\u7EC8\u56DE\u7B54\uFF0C\u8BF7\u5F00\u542F\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002": "To sync final answers, turn on \u201CDeliver model answers\u201D.",
+  "\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u6295\u9012\u8BBE\u7F6E\uFF0C\u8BF7\u5728\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u68C0\u67E5\u540C\u6B65\u5F00\u5173\u3002": "Could not load global delivery settings. Check the switches under General settings \u2192 Delivery.",
+  "\u524D\u5F80\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012": "Go to General settings \u2192 Delivery",
+  "\u4EE5\u4E0B\u6295\u9012\u5F00\u5173\u5BF9\u6240\u6709\u673A\u5668\u4EBA\u751F\u6548\u3002\u52FE\u9009\u9700\u8981\u540C\u6B65\u7684\u5185\u5BB9\u540E\uFF0C\u8BF7\u4FDD\u5B58\u6295\u9012\u8BBE\u7F6E\u3002": "These switches apply to all bots. Choose what to sync, then select \u201CSave delivery settings\u201D.",
   "\u6D4B\u8BD5\u6D88\u606F\u5DF2\u53D1\u9001\uFF0C\u8BF7\u5230\u76EE\u6807\u4F1A\u8BDD\u786E\u8BA4\u3002": "Test message sent. Confirm it in the target conversation.",
   "\u6D4B\u8BD5\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "Test delivery failed. Try again later.",
   "\u5DF2\u590D\u5236\u8C03\u7528\u53C2\u6570": "Call parameters copied",
@@ -4037,6 +4283,10 @@ var EN = Object.freeze({
   "\u5904\u7406\u4E2D\u2026": "Processing\u2026",
   "\u673A\u5668\u4EBA\u901A\u7528\u8BBE\u7F6E": "General bot settings",
   "\u5C55\u5F00\u601D\u8003\u8FC7\u7A0B": "Expand thinking",
+  "\u6D41\u5F0F\u5361\u7247": "Streaming cards",
+  "\u56DE\u590D\u683C\u5F0F": "Reply format",
+  "\u7EAF\u6587\u672C": "Plain text",
+  "\u63D0\u95EE\u6216\u5BA1\u6279\u540E\u7684\u56DE\u7B54\u59CB\u7EC8\u4EE5\u7EAF\u6587\u672C\u5355\u72EC\u53D1\u9001\u3002": "After questions or approvals, the answer always arrives as a separate plain text message.",
   "\u5C55\u5F00\u5DE5\u5177\u6458\u8981": "Expand tool summaries",
   "\u4EC5\u5BF9\u5B9E\u65F6\u8FC7\u7A0B\u5361\u751F\u6548\uFF0C\u4EFB\u52A1\u7ED3\u675F\u540E\u81EA\u52A8\u6536\u8D77\u3002": "Applies to streaming process cards only. Panels collapse when the task ends.",
   "\u8BF7\u9009\u62E9\u5B9E\u65F6\u8FC7\u7A0B\u5361\u9762\u677F\u7684\u5C55\u5F00\u72B6\u6001\u3002": "Choose whether to expand the streaming process card panels.",
@@ -4047,6 +4297,19 @@ var EN = Object.freeze({
   "\u5C06\u65B0\u6D88\u606F\u8865\u5145\u5230\u5F53\u524D\u4EFB\u52A1": "Add new messages to the current task",
   "\u65E0\u6CD5\u8BFB\u53D6\u6D88\u606F\u5904\u7406\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "Could not read message handling settings. Try again later.",
   "\u8BF7\u63D0\u4EA4\u6709\u6548\u7684\u6D88\u606F\u5904\u7406\u65B9\u5F0F\u3002": "Choose a valid message handling mode.",
+  "\u6295\u9012\u5185\u5BB9": "Reply content",
+  "QQ \u8BED\u97F3\u6C14\u6CE1": "QQ voice messages",
+  "\u5C06\u77ED\u97F3\u9891\u4F5C\u4E3A\u8BED\u97F3\u53D1\u9001\u3002\u8D85\u65F6\u957F\u6216\u65E0\u6CD5\u8F6C\u6362\u65F6\u53D1\u9001\u539F\u6587\u4EF6\u3002": "Send short audio clips as voice messages. Longer clips and files that cannot be converted are sent as attachments.",
+  "\u8BED\u97F3\u65F6\u957F\u4E0A\u9650\uFF08\u79D2\uFF09": "Maximum voice duration (seconds)",
+  "\u8BF7\u63D0\u4EA4\u6709\u6548\u7684 QQ \u8BED\u97F3\u8BBE\u7F6E\u3002": "Choose valid QQ voice settings.",
+  "\u8FC7\u7A0B\u6B63\u6587": "Process prose",
+  "\u5DE5\u5177\u6B65\u9AA4": "Tool steps",
+  "\u601D\u8003\u8FC7\u7A0B": "Reasoning",
+  "\u6700\u7EC8\u56DE\u7B54\u59CB\u7EC8\u53D1\u9001\uFF1B\u5173\u95ED\u7684\u9879\u4E0D\u518D\u63A8\u9001\u3002": "The final answer is always sent; switched-off parts are not pushed.",
+  "\u6B63\u5728\u6267\u884C\u65F6\u52A9\u624B\u7684\u8BF4\u660E\u6587\u5B57": "What the assistant writes while working",
+  "\u5DE5\u5177\u8C03\u7528\u3001\u7ED3\u679C\u4E0E\u5931\u8D25\u63D0\u793A": "Tool calls, results and failures",
+  "\u6A21\u578B\u7684\u63A8\u7406\u8FC7\u7A0B\uFF08\u6E20\u9053\u652F\u6301\u65F6\uFF09": "The model's reasoning, where the channel shows it",
+  "\u8BF7\u9009\u62E9\u8981\u6295\u9012\u7684\u56DE\u590D\u5185\u5BB9\u3002": "Choose which parts of the reply to deliver.",
   "\u901A\u7528\u8BBE\u7F6E": "General settings",
   "\u901A\u7528\u8BBE\u7F6E\u5206\u7C7B": "General settings categories",
   "\u9644\u4EF6": "Attachments",
@@ -4203,7 +4466,44 @@ var EN = Object.freeze({
   "\u8BED\u8A00\u8BBE\u7F6E\u6682\u4E0D\u53EF\u7528\u3002": "The language setting is unavailable.",
   "\u5728 Web GUI \u4E2D\u53D1\u9001\u7684\u6D88\u606F\u4F1A\u4F5C\u4E3A\u4E00\u6761\u5E26\u524D\u7F00\u7684\u6D88\u606F\u8F6C\u53D1\u5230\u672C\u804A\u5929\u7684\u4F1A\u8BDD\u540C\u6B65\u76EE\u6807\u3002": "A message sent in the Web GUI is forwarded to the Session sync target of this chat, prefixed with the icon.",
   "\u5176\u4ED6\u56DE\u5408\uFF08Web \u8F93\u5165\u3001\u5B9A\u65F6\u63D0\u9192\u3001\u5B50\u4EE3\u7406\u901A\u77E5\u7B49\uFF09\u7684\u6A21\u578B\u56DE\u7B54\u4F1A\u53D1\u9001\u5230\u4F1A\u8BDD\u540C\u6B65\u76EE\u6807\u3002": "Model answers of other turns (Web input, schedule reminders, subagent notices and so on) are sent to the Session sync target.",
-  "\u8BF7\u6C42\u5931\u8D25": "The request failed"
+  "\u5FAE\u4FE1\u5BA2\u670D": "WeCom Customer Service",
+  "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u8BBF\u95EE\u526A\u8D34\u677F": "The browser did not allow clipboard access",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.channels\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D": "The Host response is missing value.channels. Reload the dsh-im Host and try again.",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D": "The Host response is missing value.messages. Reload the dsh-im Host and try again.",
+  "\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages": "The Host response is missing value.messages",
+  "\u67E5\u770B\u8BE5\u4F1A\u8BDD\u7684\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587": "View the user and assistant messages in this session",
+  "\u590D\u5236\u5931\u8D25": "Copy failed",
+  "\u590D\u5236 ID": "Copy ID",
+  "\u901A\u9053 / \u4F1A\u8BDD\u952E": "Channel / conversation key",
+  "DSH \u4F1A\u8BDD ID": "DSH session ID",
+  "\u64CD\u4F5C": "Actions",
+  "\u52A9\u624B": "Assistant",
+  "\u672C\u6761\u6D88\u606F\u8FC7\u957F\uFF0C\u5DF2\u622A\u65AD\u3002": "This message was too long and has been truncated.",
+  "\u4F1A\u8BDD\u5185\u5BB9": "Session content",
+  "\u53EA\u8BFB\u663E\u793A\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587\uFF1B\u7CFB\u7EDF\u63D0\u793A\u3001\u5DE5\u5177\u8C03\u7528\u548C\u5185\u90E8\u63A8\u7406\u4E0D\u663E\u793A\u3002": "Read-only user and assistant messages. System prompts, tool calls, and internal reasoning are hidden.",
+  "\u8FD4\u56DE\u5217\u8868": "Back to list",
+  "\u52A0\u8F7D\u66F4\u65E9\u6D88\u606F": "Load earlier messages",
+  "\u52A0\u8F7D\u4E2D\u2026": "Loading\u2026",
+  "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u7528\u6237\u6216\u52A9\u624B\u6B63\u6587\u3002": "No user or assistant messages to display.",
+  "\u4F1A\u8BDD\u8BB0\u5F55": "Session history",
+  "\u8FD4\u56DE IM\u673A\u5668\u4EBA": "Back to IM bots",
+  "\u53EA\u8BFB\u5217\u51FA\u5404 IM \u901A\u9053\u5F53\u524D\u7ED1\u5B9A\u7684 DSH \u4F1A\u8BDD\uFF1B\u70B9\u51FB\u4F1A\u8BDD ID \u67E5\u770B\u6B63\u6587\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u7ED1\u5B9A\u3002": "Read-only list of DSH sessions bound to each IM channel. Select a session ID to view its messages; bindings are not changed.",
+  "\u6B63\u5728\u8BFB\u53D6\u901A\u9053\u4F1A\u8BDD\u2026": "Loading channel sessions\u2026",
+  "\u5C1A\u672A\u53D1\u73B0\u5DF2\u7ED1\u5B9A DSH \u4F1A\u8BDD\u7684\u901A\u9053\u3002": "No channels with bound DSH sessions were found.",
+  "limit \u6216 offset \u53C2\u6570\u65E0\u6548": "The limit or offset parameter is invalid",
+  "\u8BE5\u4F1A\u8BDD\u4E0D\u5C5E\u4E8E\u6307\u5B9A\u901A\u9053\u7ED1\u5B9A\uFF0C\u53EF\u80FD\u5DF2\u89E3\u7ED1": "The session is not bound to the specified channel, or the binding was removed",
+  "\u5BBF\u4E3B sessionQuery \u670D\u52A1\u5C1A\u672A\u5C31\u7EEA": "The Host sessionQuery service is not ready",
+  "\u8BE5\u4F1A\u8BDD\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "The session cannot be read right now. Try again later.",
+  "\u8BF7\u6C42\u5931\u8D25": "The request failed",
+  "\u9009\u62E9\u6B64\u4F1A\u8BDD": "Select this conversation",
+  "\u521B\u5EFA\u9009\u4E2D\u76EE\u6807": "Create selected targets",
+  "\u521B\u5EFA\u9009\u4E2D\u76EE\u6807\uFF08{n}\uFF09": "Create selected targets ({n})",
+  "\u6B63\u5728\u521B\u5EFA {done}/{total} \u4E2A\u76EE\u6807\u2026": "Creating targets {done}/{total}\u2026",
+  "\u5DF2\u521B\u5EFA {n} \u4E2A\u76EE\u6807\u3002": "Created {n} targets.",
+  "\u521B\u5EFA\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002": "Creation failed. Try again later.",
+  "{n} \u5206\u949F\u524D": "{n} minutes ago",
+  "{n} \u5C0F\u65F6\u524D": "{n} hours ago",
+  "{n} \u5929\u524D": "{n} days ago"
 });
 var en = EN;
 var zh = Object.freeze(Object.fromEntries(
@@ -4330,16 +4630,16 @@ var DYNAMIC_PHRASES = Object.freeze([
   ["\u8FDE\u63A5\u72B6\u6001", "connection status", "\u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F"],
   ["\u4E8C\u7EF4\u7801", "QR code", "QR-\u043A\u043E\u0434"]
 ]);
-function translateDynamic(text8, locale = imLocale()) {
-  if (locale === "zh") return text8;
+function translateDynamic(text9, locale = imLocale()) {
+  if (locale === "zh") return text9;
   const column = locale === "ru" ? "ru" : "en";
   for (const rule of DYNAMIC_RULES) {
-    const match = rule.pattern.exec(text8);
+    const match = rule.pattern.exec(text9);
     if (!match) continue;
     return (rule[column] ?? rule.en)(match);
   }
   const at = column === "ru" ? 2 : 1;
-  let output = text8;
+  let output = text9;
   for (const row of DYNAMIC_PHRASES) output = output.replaceAll(row[0], row[at]);
   return output;
 }
@@ -4381,6 +4681,7 @@ function h2(type, props, ...children) {
 }
 
 // src/channels/shared/diagnostic-details.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var OPERATIONS = /* @__PURE__ */ new Set([
   "bot.bind-credentials",
   "bot.bind-native",
@@ -4458,6 +4759,7 @@ var STAGES = /* @__PURE__ */ new Set([
 ]);
 var REASONS = /* @__PURE__ */ new Set([
   "session-log-corrupt",
+  "session-resume-failed",
   "stream-closed-before-open",
   "stream-failed-before-open",
   "stream-failed",
@@ -4574,6 +4876,7 @@ var CONFIG_ISSUE_LABELS = Object.freeze({
 });
 var CONFIG_FIELD = /^(?:\$|version|accounts(?:\[\d{1,10}\](?:\.(?:accountId|ownerUserId|botId|tokenRef|baseUrl))?)?|(?:workspaces|agentPresets|models)(?:\[\d{1,10}\]\.(?:key|value))?|deliveryTargets(?:\[\d{1,10}\]\.(?:key|targets(?:\[\d{1,10}\])?))?)$/;
 var DIAGNOSTIC_MESSAGE_SHAPES = [
+  /^tool-subagent: toolFilter is no longer supported$/u,
   // `QRCode.toDataURL is not a function`, `PNG.sync.write is not a constructor`
   /^(?:[A-Za-z_$][\w$]*\.)*[A-Za-z_$][\w$]* is not a (?:function|constructor)$/u,
   // node-qrcode validating its argument
@@ -4591,13 +4894,13 @@ var DIAGNOSTIC_MESSAGE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/u;
 var DIAGNOSTIC_MESSAGE_OPAQUE = /\b[A-Za-z0-9_\-+/=]{32,}\b/u;
 function safeDiagnosticMessage(value) {
   if (typeof value !== "string") return void 0;
-  const text8 = value.replace(/[\u0000-\u001f\u007f]/gu, " ").replace(/\s+/gu, " ").trim();
-  if (!/^[\x20-\x7e]+$/u.test(text8)) return void 0;
-  if (!DIAGNOSTIC_MESSAGE_SHAPES.some((shape) => shape.test(text8))) return void 0;
-  if (DIAGNOSTIC_MESSAGE_DENY.test(text8)) return void 0;
-  if (DIAGNOSTIC_MESSAGE_URL.test(text8) || DIAGNOSTIC_MESSAGE_EMAIL.test(text8)) return void 0;
-  if (DIAGNOSTIC_MESSAGE_OPAQUE.test(text8)) return void 0;
-  return text8;
+  const text9 = value.replace(/[\u0000-\u001f\u007f]/gu, " ").replace(/\s+/gu, " ").trim();
+  if (!/^[\x20-\x7e]+$/u.test(text9)) return void 0;
+  if (!DIAGNOSTIC_MESSAGE_SHAPES.some((shape) => shape.test(text9))) return void 0;
+  if (DIAGNOSTIC_MESSAGE_DENY.test(text9)) return void 0;
+  if (DIAGNOSTIC_MESSAGE_URL.test(text9) || DIAGNOSTIC_MESSAGE_EMAIL.test(text9)) return void 0;
+  if (DIAGNOSTIC_MESSAGE_OPAQUE.test(text9)) return void 0;
+  return text9;
 }
 function normalizeDiagnosticDetails(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -4638,7 +4941,7 @@ function normalizeDiagnosticDetails(value) {
   if (typeof value.occurredAt === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value.occurredAt) && Number.isFinite(Date.parse(value.occurredAt))) result2.occurredAt = value.occurredAt;
   if (Number.isInteger(value.httpStatus) && value.httpStatus >= 100 && value.httpStatus <= 599) result2.httpStatus = value.httpStatus;
   const provider = typeof value.providerCode === "number" && Number.isSafeInteger(value.providerCode) ? String(value.providerCode) : value.providerCode;
-  if (typeof provider === "string" && /^-?\d{1,12}$/.test(provider)) result2.providerCode = provider;
+  if (typeof provider === "string" && (/^-?\d{1,12}$/u.test(provider) || /^[A-Z][A-Z0-9_]{1,63}$/u.test(provider))) result2.providerCode = provider;
   if (typeof value.pluginVersion === "string" && /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(value.pluginVersion) && value.pluginVersion.length <= 64) result2.pluginVersion = value.pluginVersion;
   if (["succeeded", "failed", "not-attempted", "unknown"].includes(value.rollback)) result2.rollback = value.rollback;
   if (typeof value.causeMessage === "string") {
@@ -4738,6 +5041,7 @@ function ConnectionError({ error: value, warning = false, showMessage = true }) 
       setCopyState("manual");
     }
   };
+  const cause = [details.reason === "unknown" ? null : details.reason, details.causeMessage].filter(Boolean).join(" \xB7 ");
   const fields = [
     ["\u9519\u8BEF\u7801", error.code],
     ["\u5931\u8D25\u9636\u6BB5", localizeText(STAGE_LABELS[details.stage] ?? details.stage ?? "")],
@@ -4749,7 +5053,7 @@ function ConnectionError({ error: value, warning = false, showMessage = true }) 
     ["\u4E8C\u7EF4\u7801\u7F16\u7801\u5668", details.qrEncoder],
     ["\u4E8C\u7EF4\u7801\u56FE\u7247\u683C\u5F0F", details.qrRenderer],
     ["\u6700\u8FD1\u4E00\u6B21\u8FDE\u63A5\u5931\u8D25", localizeText(STREAM_REASON_LABELS[details.lastFailureReason] ?? details.lastFailureReason ?? "")],
-    ["\u5E95\u5C42\u539F\u56E0", details.reason === "unknown" ? localizeText("\u6682\u672A\u8BC6\u522B") : details.reason],
+    ["\u5E95\u5C42\u539F\u56E0", cause || (details.reason === "unknown" ? localizeText("\u6682\u672A\u8BC6\u522B") : void 0)],
     ["\u591A\u4E2A\u539F\u56E0", details.reasons?.join(", ")],
     ["\u670D\u52A1\u57DF\u540D", details.host],
     ["\u8BF7\u6C42\u8017\u65F6\uFF08\u6BEB\u79D2\uFF09", details.durationMs],
@@ -4768,7 +5072,7 @@ function ConnectionError({ error: value, warning = false, showMessage = true }) 
     ["\u53C2\u8003\u53F7", details.referenceId],
     ["\u53D1\u751F\u65F6\u95F4", details.occurredAt],
     ["\u63D2\u4EF6\u7248\u672C", details.pluginVersion]
-  ].filter(([, text8]) => text8 !== void 0 && text8 !== "");
+  ].filter(([, text9]) => text9 !== void 0 && text9 !== "");
   return h2(
     "div",
     { className: "dim-connectionDiagnostic", "data-connection-diagnostic": true, "data-weixin-diagnostic": details.channel === "weixin" || /^WX-CONN/.test(details.referenceId ?? "") || void 0, role: isWarning ? "status" : void 0, "data-warning": isWarning || void 0 },
@@ -4781,9 +5085,9 @@ function ConnectionError({ error: value, warning = false, showMessage = true }) 
       h2(
         "dl",
         { style: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: "4px 12px", margin: "10px 0" } },
-        ...fields.flatMap(([label, text8]) => [
+        ...fields.flatMap(([label, text9]) => [
           h2("dt", { key: `${label}-label` }, label),
-          React3.createElement("dd", { key: label, style: { margin: 0, overflowWrap: "anywhere" } }, String(text8))
+          React3.createElement("dd", { key: label, style: { margin: 0, overflowWrap: "anywhere" } }, String(text9))
         ])
       ),
       !details.referenceId ? h2("p", null, "\u672A\u53D6\u5F97 Host \u8BCA\u65AD\u53C2\u8003\u53F7\u3002") : null,
@@ -4809,15 +5113,15 @@ function ConnectionError({ error: value, warning = false, showMessage = true }) 
 }
 function normalizeConnectionError(value, fallbackCode = "operation-failed", fallbackMessage = "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u539F\u56E0\u548C\u8BCA\u65AD\u8BE6\u60C5\u3002") {
   const source = value && typeof value === "object" ? value : {};
-  const text8 = (v, fallback, n) => typeof v === "string" && v.trim() ? v.trim().slice(0, n) : fallback;
+  const text9 = (v, fallback, n) => typeof v === "string" && v.trim() ? v.trim().slice(0, n) : fallback;
   const details = normalizeDiagnosticDetails({
     ...source.details,
     referenceId: source.details?.referenceId ?? source.referenceId,
     hint: source.details?.hint ?? source.hint
   });
   return {
-    code: text8(source.code, fallbackCode, 100),
-    message: text8(source.message, fallbackMessage, 500),
+    code: text9(source.code, fallbackCode, 100),
+    message: text9(source.message, fallbackMessage, 500),
     ...Object.keys(details).length ? { details } : {},
     ...source.hint ? { hint: details.hint } : {},
     ...source.referenceId ? { referenceId: details.referenceId } : {}
@@ -4825,6 +5129,7 @@ function normalizeConnectionError(value, fallbackCode = "operation-failed", fall
 }
 
 // src/channels/shared/bot-alias.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var MAX_BOT_ALIAS_LENGTH = 80;
 function validateBotAlias(value) {
   if (typeof value !== "string" || value.trim().length > MAX_BOT_ALIAS_LENGTH || /[\u0000-\u001f\u007f]/u.test(value)) {
@@ -4842,6 +5147,7 @@ function normalizeBotAlias(bot) {
 }
 
 // plugin-src/client/agent-preset.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React4 = __toESM(require("react"), 1);
 var SET_AGENT_PRESET_ENDPOINT = "bot.preset.set";
 var PRESET_ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -4957,9 +5263,11 @@ function AgentPresetEditor({ agentPreset = "", disabled = false, onSave }) {
 }
 
 // plugin-src/client/model-setting.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React5 = __toESM(require("react"), 1);
 
 // src/channels/shared/model-setting.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var MAX_PROVIDER_ID_LENGTH = 256;
 var MAX_MODEL_ID_LENGTH = 1024;
 var MAX_EFFORT_ID_LENGTH = 256;
@@ -5300,6 +5608,7 @@ function ModelEditor({ model = null, disabled = false, onSave }) {
 }
 
 // plugin-src/client/last-message-error.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 function text(value, maxLength) {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -5316,14 +5625,18 @@ function normalizeLastMessageError(value) {
 }
 
 // src/channels/shared/access-policy.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var ACCESS_POLICY_MODES = Object.freeze(["open", "allowlist"]);
 var ACCESS_POLICY_CONVERSATION_TYPES = Object.freeze(["direct", "group"]);
 var ACCESS_POLICY_USER_ID_MAX_LENGTH = 256;
 var POLICY_KEYS = ["direct", "group"];
 var SCOPE_KEYS = ["mode", "open", "allowlist"];
-var OPEN_KEYS = ["defaultCanExecuteCommands", "commandPermissionOverrides"];
+var OPEN_KEYS = ["defaultCanExecuteCommands", "commandPermissionOverrides", "commandAllowlist"];
+var OPEN_REQUIRED_KEYS = ["defaultCanExecuteCommands", "commandPermissionOverrides"];
 var ALLOWLIST_KEYS = ["users"];
-var USER_KEYS = ["id", "canExecuteCommands"];
+var USER_KEYS = ["id", "canExecuteCommands", "commandAllowlist"];
+var USER_REQUIRED_KEYS = ["id", "canExecuteCommands"];
+var COMMAND_ALLOWLIST_LIMIT = 100;
 var CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/;
 function invalidAccessPolicy(message) {
   const error = new TypeError(message);
@@ -5332,6 +5645,31 @@ function invalidAccessPolicy(message) {
 }
 function hasExactKeys(input, keys) {
   return input && typeof input === "object" && !Array.isArray(input) && [Object.prototype, null].includes(Object.getPrototypeOf(input)) && Reflect.ownKeys(input).length === keys.length && keys.every((key) => Object.hasOwn(input, key));
+}
+function hasAllowedKeys(input, required, optional = []) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || ![Object.prototype, null].includes(Object.getPrototypeOf(input))) return false;
+  const keys = Reflect.ownKeys(input);
+  return required.every((key) => Object.hasOwn(input, key)) && keys.every((key) => required.includes(key) || optional.includes(key));
+}
+function normalizeCommandName(value) {
+  if (typeof value !== "string") return null;
+  const first = value.trim().split(/\s+/u)[0];
+  if (!first) return null;
+  const name2 = (first.startsWith("/") ? first.slice(1) : first).toLowerCase();
+  return /^[a-z0-9][a-z0-9:_-]{0,63}$/u.test(name2) ? name2 : null;
+}
+function validateCommandAllowlist(input, label) {
+  if (input === void 0) return null;
+  if (!Array.isArray(input)) throw invalidAccessPolicy(`${label}\u5FC5\u987B\u662F\u547D\u4EE4\u540D\u6570\u7EC4\u3002`);
+  if (input.length > COMMAND_ALLOWLIST_LIMIT) {
+    throw invalidAccessPolicy(`${label}\u6700\u591A\u5305\u542B ${COMMAND_ALLOWLIST_LIMIT} \u4E2A\u547D\u4EE4\u3002`);
+  }
+  const names = input.map((value) => {
+    const name2 = normalizeCommandName(value);
+    if (!name2) throw invalidAccessPolicy(`${label}\u5305\u542B\u65E0\u6548\u547D\u4EE4\u540D\u3002`);
+    return name2;
+  });
+  return Object.freeze([...new Set(names)]);
 }
 function normalizeAccessPolicyUserId(value) {
   if (typeof value === "number") {
@@ -5348,15 +5686,17 @@ function normalizeAccessPolicyUserId(value) {
   return id6;
 }
 function validateAccessPolicyUser(input) {
-  if (!hasExactKeys(input, USER_KEYS)) {
-    throw invalidAccessPolicy("\u7528\u6237\u6761\u76EE\u5FC5\u987B\u5305\u542B\u7528\u6237\u6807\u8BC6\u548C\u547D\u4EE4\u6743\u9650\u3002");
+  if (!hasAllowedKeys(input, USER_REQUIRED_KEYS, USER_KEYS)) {
+    throw invalidAccessPolicy("\u7528\u6237\u6761\u76EE\u5FC5\u987B\u5305\u542B\u7528\u6237\u6807\u8BC6\u3001\u547D\u4EE4\u6743\u9650\u548C\u53EF\u9009\u7684\u547D\u4EE4\u767D\u540D\u5355\u3002");
   }
   if (typeof input.canExecuteCommands !== "boolean") {
     throw invalidAccessPolicy("\u547D\u4EE4\u6743\u9650\u5FC5\u987B\u662F\u5E03\u5C14\u503C\u3002");
   }
+  const commandAllowlist = validateCommandAllowlist(input.commandAllowlist, "\u7528\u6237\u547D\u4EE4\u767D\u540D\u5355");
   return Object.freeze({
     id: normalizeAccessPolicyUserId(input.id),
-    canExecuteCommands: input.canExecuteCommands
+    canExecuteCommands: input.canExecuteCommands,
+    ...commandAllowlist === null ? {} : { commandAllowlist }
   });
 }
 function validateUsers(input, { listMessage, duplicateMessage }) {
@@ -5368,8 +5708,8 @@ function validateUsers(input, { listMessage, duplicateMessage }) {
   return Object.freeze(users);
 }
 function validateOpenSettings(input) {
-  if (!hasExactKeys(input, OPEN_KEYS)) {
-    throw invalidAccessPolicy("\u5F00\u653E\u6A21\u5F0F\u8BBE\u7F6E\u5FC5\u987B\u5B8C\u6574\u3002");
+  if (!hasAllowedKeys(input, OPEN_REQUIRED_KEYS, OPEN_KEYS)) {
+    throw invalidAccessPolicy("\u5F00\u653E\u6A21\u5F0F\u8BBE\u7F6E\u5FC5\u987B\u5B8C\u6574\uFF08\u53EF\u9009\u7684 commandAllowlist \u9664\u5916\uFF09\u3002");
   }
   if (typeof input.defaultCanExecuteCommands !== "boolean") {
     throw invalidAccessPolicy("\u5F00\u653E\u6A21\u5F0F\u9ED8\u8BA4\u547D\u4EE4\u6743\u9650\u5FC5\u987B\u662F\u5E03\u5C14\u503C\u3002");
@@ -5379,7 +5719,8 @@ function validateOpenSettings(input) {
     commandPermissionOverrides: validateUsers(input.commandPermissionOverrides, {
       listMessage: "\u5F00\u653E\u6A21\u5F0F\u547D\u4EE4\u6743\u9650\u8986\u76D6\u7528\u6237\u5FC5\u987B\u662F\u6570\u7EC4\u3002",
       duplicateMessage: "\u5F00\u653E\u6A21\u5F0F\u547D\u4EE4\u6743\u9650\u8986\u76D6\u7528\u6237\u4E0D\u80FD\u5305\u542B\u91CD\u590D\u7684\u7528\u6237\u6807\u8BC6\u3002"
-    })
+    }),
+    ...input.commandAllowlist === void 0 ? {} : { commandAllowlist: validateCommandAllowlist(input.commandAllowlist, "\u5F00\u653E\u6A21\u5F0F\u547D\u4EE4\u767D\u540D\u5355") }
   });
 }
 function validateAllowlistSettings(input) {
@@ -5445,6 +5786,7 @@ var SENDER_NOT_ALLOWED = Object.freeze({ allowed: false, reason: "sender-not-all
 var COMMAND_NOT_ALLOWED = Object.freeze({ allowed: false, reason: "command-not-allowed" });
 
 // src/channels/shared/context-enhancement.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var CONTEXT_ENHANCEMENT_FIELDS = Object.freeze([
   "channel",
   "conversationType",
@@ -5567,6 +5909,7 @@ var DINGTALK_ENDPOINTS = Object.freeze({
   setAgentPreset: SET_AGENT_PRESET_ENDPOINT,
   setContextEnhancement: "bot.context-enhancement.set",
   setBusyMessageMode: "bot.message-mode.set",
+  setStreamingCard: "bot.streaming-card.set",
   setAccessPolicy: "bot.access-policy.set",
   setAlias: "bot.alias.set"
 });
@@ -5782,7 +6125,11 @@ function formatRemaining(milliseconds) {
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+// plugin-src/client/channels/dingtalk/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // plugin-src/client/bot-alias.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React6 = __toESM(require("react"), 1);
 var import_react_dom = require("react-dom");
 function AliasDialog({ bot, onSave, onClose }) {
@@ -6046,6 +6393,7 @@ function BotName({ bot, id: id6, disabled = false, onSave }) {
 var React14 = __toESM(require("react"), 1);
 
 // plugin-src/client/credential-binding.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React7 = __toESM(require("react"), 1);
 function ActionIcon({ children }) {
   return h2("svg", {
@@ -6193,9 +6541,11 @@ function CredentialBindingPanel({
 }
 
 // plugin-src/client/channels/shared/collapsible-account.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React9 = __toESM(require("react"), 1);
 
 // plugin-src/client/channel-card-meta.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React8 = __toESM(require("react"), 1);
 var BotSettingsContext = React8.createContext(Object.freeze({
   openBotSettings() {
@@ -6450,9 +6800,11 @@ function CollapsibleAccountSection({
 }
 
 // plugin-src/client/workspace-editor.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React11 = __toESM(require("react"), 1);
 
 // plugin-src/client/workspace-directory-picker.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React10 = __toESM(require("react"), 1);
 var import_react_dom2 = require("react-dom");
 function pickerErrorCode(error) {
@@ -6835,6 +7187,7 @@ function WorkspaceEditor({ workspace, directoryPicker, disabled = false, locked 
 }
 
 // plugin-src/client/context-enhancement.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React12 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
 var FIELD_LABELS = Object.freeze({
@@ -7347,6 +7700,7 @@ function ContextEnhancementEditor({ config, groupSupported = true, disabled = fa
 }
 
 // plugin-src/client/workspace-snapshot-fence.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React13 = __toESM(require("react"), 1);
 function useWorkspaceSnapshotFence() {
   const state = React13.useRef({ version: 0, pendingMutations: 0 });
@@ -7373,6 +7727,7 @@ function useWorkspaceSnapshotFence() {
 }
 
 // plugin-src/client/channels/dingtalk/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var DINGTALK_STYLE_ID = "xmanrui-dsh-im-dingtalk-settings";
 var CSS = String.raw`
 .ddt-page {
@@ -8527,7 +8882,14 @@ function DingtalkSettingsTab({ rpcCall }) {
   )));
 }
 
+// plugin-src/client/channels/discord/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// plugin-src/client/channels/shared/token-api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/thinking-cadence.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SET_THINKING_CADENCE_ENDPOINT = "bot.thinking-cadence.set";
 var DEFAULT_THINKING_INTERVAL_SECONDS = 0;
 var THINKING_INTERVAL_MAX_SECONDS = 60;
@@ -8543,6 +8905,7 @@ function normalizeThinkingNumbering(value) {
 }
 
 // src/channels/shared/send-limit.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SET_SEND_LIMIT_ENDPOINT = "bot.send-limit.set";
 var DEFAULT_SEND_LIMIT_PER_MINUTE = 15;
 var SEND_LIMIT_MIN_PER_MINUTE = 1;
@@ -8686,7 +9049,11 @@ var unwrapRpcResult2 = api.unwrapRpcResult;
 var normalizeSnapshot2 = api.normalizeSnapshot;
 var presentError2 = api.presentError;
 
+// plugin-src/client/channels/discord/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // plugin-src/client/channels/shared/token-channel.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React15 = __toESM(require("react"), 1);
 var Button3 = React15.forwardRef(function Button4({ children, kind = "secondary", className = "", ...props }, ref) {
   return h2("button", {
@@ -8760,7 +9127,8 @@ function createTokenChannelSettings(definition) {
               botId: account.botId,
               botName: account.bot.name,
               connected: account.connected,
-              accessPolicy: account.accessPolicy
+              accessPolicy: account.accessPolicy,
+              ...account.botMessageAccess ? { channelSettings: { botMessageAccess: account.botMessageAccess } } : {}
             }),
             id: `tok-settings-${account.botId.replace(/[^a-zA-Z0-9_-]/g, "-")}`,
             header: h2(
@@ -9244,6 +9612,7 @@ function createTokenChannelSettings(definition) {
 }
 
 // plugin-src/client/channels/discord/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var DISCORD_STYLE_ID = "xmanrui-dsh-im-discord-settings";
 var CSS2 = String.raw`
 .ddc-page { --ddt-accent: #5865f2; --ddt-accent-deep: #4752c4; --ddt-accent-wash: #eef0ff; }
@@ -9283,9 +9652,14 @@ var DiscordSettingsTab = channel.SettingsTab;
 var DiscordAccountCard = channel.AccountCard;
 
 // plugin-src/client/channels/feishu/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React17 = __toESM(require("react"), 1);
 
+// plugin-src/client/channels/feishu/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/feishu/step-push-mode.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var FEISHU_STEP_PUSH_MODES = Object.freeze({
   POST: "post",
   STREAMING_CARD: "streaming_card",
@@ -9313,6 +9687,7 @@ function normalizeFeishuStepPushMode(value) {
 }
 
 // src/channels/feishu/voice-config.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var DEFAULT_ASR_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1";
 var DEFAULT_ASR_MODEL = "qwen3-asr-flash";
 var DEFAULT_TTS_MODEL = "qwen3-tts-flash";
@@ -9336,9 +9711,12 @@ function normalizeFeishuVoiceConfig(value) {
 }
 
 // src/channels/feishu/slash-command-panel.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SLASH_COMMAND_MANIFEST = Object.freeze([
   { command: "menu", icon: "skill_outlined", default: "\u6253\u5F00\u529F\u80FD\u83DC\u5355", en_us: "Open the feature menu" },
   { command: "new", icon: "ai-deepthink_outlined", default: "\u5F00\u542F\u5168\u65B0\u4F1A\u8BDD", en_us: "Start a fresh session" },
+  { command: "fork", icon: "ai-deepthink_outlined", default: "\u4ECE\u5F53\u524D\u4F1A\u8BDD\u5206\u652F\u4E00\u4E2A\u65B0\u4F1A\u8BDD", en_us: "Branch a new session from the current one" },
+  { command: "reset", icon: "ai-deepthink_outlined", default: "\u91CD\u7F6E\u5F53\u524D\u4F1A\u8BDD\u4E0A\u4E0B\u6587\uFF08\u4FDD\u7559\u4F1A\u8BDD\u7F16\u53F7\uFF09", en_us: "Reset the current session context (keep the number)" },
   { command: "help", icon: "promptword_outlined", default: "\u67E5\u770B\u5E2E\u52A9", en_us: "Show help" },
   { command: "status", icon: "ai-functions_outlined", default: "\u67E5\u770B\u673A\u5668\u4EBA\u72B6\u6001", en_us: "Show bot status" },
   { command: "compact", icon: "ai-block_outlined", default: "\u538B\u7F29\u5F53\u524D\u4F1A\u8BDD\u4E0A\u4E0B\u6587", en_us: "Compact the current session" },
@@ -9353,6 +9731,14 @@ var SLASH_COMMAND_MANIFEST = Object.freeze([
   { command: "workspace", icon: "folder_outlined", default: "\u67E5\u770B\u5E76\u5207\u6362\u5DE5\u4F5C\u533A", en_us: "View and switch workspace" },
   { command: "conv", icon: "folder_outlined", default: "\u8BBE\u7F6E\u5F53\u524D\u5BF9\u8BDD\u4E13\u5C5E\u5DE5\u4F5C\u533A", en_us: "Set the workspace for this conversation" },
   { command: "session", icon: "chat-ai_outlined", default: "\u7ED1\u5B9A\u5DF2\u6709\u4F1A\u8BDD", en_us: "Bind an existing session" },
+  { command: "sessionarchive", icon: "folder_outlined", default: "\u5F52\u6863\u4E00\u4E2A\u4F1A\u8BDD", en_us: "Archive a session" },
+  { command: "ls", icon: "chat-ai_outlined", default: "\u5217\u51FA\u672C\u804A\u5929\u4F7F\u7528\u8FC7\u7684\u4F1A\u8BDD\uFF08\u6309\u804A\u5929/\u8BDD\u9898\u9694\u79BB\uFF09", en_us: "List this chat's sessions (per chat / per topic)" },
+  { command: "go", icon: "chat-ai_outlined", default: "\u5207\u6362\u5230\u6307\u5B9A\u7F16\u53F7\u7684\u4F1A\u8BDD", en_us: "Switch to a session by number" },
+  { command: "prev", icon: "chat-ai_outlined", default: "\u56DE\u5230\u4E0A\u4E00\u4E2A\u4F1A\u8BDD", en_us: "Go back to the previous session" },
+  { command: "next", icon: "chat-ai_outlined", default: "\u524D\u8FDB\u5230\u4E0B\u4E00\u4E2A\u4F1A\u8BDD", en_us: "Go forward to the next session" },
+  { command: "drop", icon: "chat-ai_outlined", default: "\u4ECE\u4F1A\u8BDD\u5217\u8868\u79FB\u9664\u4E00\u6761\u8BB0\u5F55", en_us: "Remove one entry from the session list" },
+  { command: "title", icon: "chat-ai_outlined", default: "\u67E5\u770B\u6216\u91CD\u547D\u540D\u4F1A\u8BDD\u6807\u9898", en_us: "Show or rename a session title" },
+  { command: "tail", icon: "chat-ai_outlined", default: "\u9884\u89C8\u6216\u5BFC\u51FA\u4F1A\u8BDD\u5185\u5BB9", en_us: "Preview or export session content" },
   { command: "models", icon: "ai-functions_outlined", default: "\u5217\u51FA\u53EF\u7528\u6A21\u578B", en_us: "List available models" },
   { command: "model", icon: "ai-agent_outlined", default: "\u67E5\u770B\u6216\u5207\u6362\u5F53\u524D\u6A21\u578B", en_us: "Show or switch the current model" },
   { command: "reasoninglist", icon: "ai-deepthink_outlined", default: "\u5217\u51FA\u53EF\u7528\u63A8\u7406\u7B49\u7EA7", en_us: "List available reasoning efforts" },
@@ -9378,7 +9764,7 @@ var DEFAULT_SLASH_PANEL_CONFIG = Object.freeze({
   order: Object.freeze([])
 });
 var MAX_SLASH_PANEL_COMMANDS = 100;
-function normalizeCommandName(value) {
+function normalizeCommandName2(value) {
   if (typeof value !== "string") return null;
   const name2 = value.trim().replace(/^\//u, "").toLowerCase();
   return name2 || null;
@@ -9394,7 +9780,7 @@ function normalizeSlashPanelConfig(value) {
   const order = [];
   const seen = /* @__PURE__ */ new Set();
   for (const candidate of Array.isArray(value.order) ? value.order : []) {
-    const name2 = normalizeCommandName(candidate);
+    const name2 = normalizeCommandName2(candidate);
     if (!name2 || seen.has(name2) || !manifestHas(name2)) continue;
     seen.add(name2);
     order.push(name2);
@@ -9404,6 +9790,7 @@ function normalizeSlashPanelConfig(value) {
 }
 
 // src/channels/shared/conversation-directory.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var DEFAULT_CONVERSATION_DIRECTORY = Object.freeze({
   enabled: false,
   strategy: "per-conversation",
@@ -9450,6 +9837,7 @@ var FEISHU_ENDPOINTS = Object.freeze({
   setAlias: "bot.alias.set",
   setGroupResponseMode: "bot.group-response-mode.set",
   setMentionTopicReply: "bot.mention-topic-reply.set",
+  setMenuOnNew: "bot.menu-on-new.set",
   setStepPush: "bot.step-push.set",
   setStepPushMode: "bot.step-push-mode.set",
   setStepCardPanels: "bot.step-card-panels.set",
@@ -9612,6 +10000,7 @@ function normalizeBotConnection(value, fallbackBotId) {
     ...Object.hasOwn(value, "accessPolicy") ? { accessPolicy: normalizeAccessPolicy(value.accessPolicy) } : {},
     groupResponseMode: normalizeGroupResponseMode(value.groupResponseMode),
     mentionTopicReply: value.mentionTopicReply !== false,
+    menuOnNew: value.menuOnNew !== false,
     stepPush: value.stepPush === true,
     stepPushMode: normalizeFeishuStepPushMode(value.stepPushMode),
     stepCardPanels: normalizeFeishuStepCardPanels(value.stepCardPanels),
@@ -9712,6 +10101,7 @@ function formatRemaining2(milliseconds) {
 }
 
 // plugin-src/client/lifecycle.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React16 = __toESM(require("react"), 1);
 function createPollScheduler({ setTimeoutFn, clearTimeoutFn }) {
   let disposed = false;
@@ -10193,6 +10583,81 @@ function RemoveConfirmation2({ bot, busy, onConfirm, onCancel }) {
     )
   );
 }
+function MenuOnNewEditor({ value = true, disabled = false, onSave }) {
+  const titleId = React17.useId();
+  const helpId = `${titleId}-help`;
+  const current = value === true ? "on" : "off";
+  const [saving, setSaving] = React17.useState(false);
+  const [error, setError] = React17.useState(null);
+  const change = async (event) => {
+    const next = event.target.value === "on";
+    if ((next ? "on" : "off") === current || saving || disabled) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave?.(next);
+    } catch (cause) {
+      setError(cause?.message ?? "\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BBE\u7F6E\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return h2(
+    "section",
+    {
+      className: "dim-feishuGroupControl",
+      "aria-labelledby": titleId
+    },
+    h2(
+      "div",
+      { className: "dim-feishuGroupControlHeader" },
+      h2(
+        "div",
+        { className: "dim-presetTitle" },
+        h2("h3", { id: titleId }, "\u65B0\u4F1A\u8BDD\u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3"),
+        h2(
+          "span",
+          { className: "dim-presetHelp" },
+          h2("button", {
+            type: "button",
+            className: "dim-presetHelpButton",
+            "aria-label": "\u67E5\u770B\u65B0\u4F1A\u8BDD\u83DC\u5355\u8BF4\u660E",
+            "aria-describedby": helpId
+          }, h2("span", { "aria-hidden": "true" }, "?")),
+          h2("span", {
+            id: helpId,
+            className: "dim-presetTooltip",
+            role: "tooltip"
+          }, "\u8BBE\u7F6E\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u540E\uFF0C\u662F\u5426\u7D27\u63A5\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247")
+        )
+      ),
+      saving ? h2("span", { className: "dim-feishuGroupControlStatus", role: "status" }, "\u4FDD\u5B58\u4E2D\u2026") : null
+    ),
+    h2(
+      "select",
+      {
+        className: "dim-feishuGroupSelect",
+        value: current,
+        disabled: disabled || saving,
+        "aria-label": "\u65B0\u4F1A\u8BDD\u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3",
+        onChange: (event) => {
+          void change(event);
+        }
+      },
+      h2("option", { value: "on" }, "\u5F00\u542F\uFF08\u53D1\u9001 /new \u540E\u6253\u5F00\u52A9\u624B\u4E2D\u5FC3\uFF09"),
+      h2("option", { value: "off" }, "\u5173\u95ED\uFF08/new \u53EA\u56DE\u590D\u6587\u5B57\u56DE\u6267\uFF09")
+    ),
+    h2(
+      "p",
+      { className: "dim-feishuGroupHelp" },
+      "\u5F00\u542F\u540E\uFF0C\u53D1\u9001 /new \u5F00\u542F\u65B0\u4F1A\u8BDD\u65F6\u4F1A\u7D27\u8DDF\u7740\u5F39\u51FA\u300C\u52A9\u624B\u4E2D\u5FC3\u300D\u5361\u7247\uFF0C\u53EF\u4EE5\u76F4\u63A5\u9009\u62E9\u4F1A\u8BDD\u3001\u5DE5\u4F5C\u533A\u3001\u9884\u8BBE\u548C\u6A21\u578B\uFF1B\u5173\u95ED\u540E\u53EA\u56DE\u590D\u4E00\u6761\u6587\u5B57\u56DE\u6267\uFF0C\u4E0E\u5176\u4ED6\u6E20\u9053\u4FDD\u6301\u4E00\u81F4\u3002"
+    ),
+    error ? h2("p", {
+      className: "dim-feishuGroupError",
+      role: "alert"
+    }, error) : null
+  );
+}
 function StepPushEditor({ value = false, mode = "post", disabled = false, onSave, onModeSave }) {
   const titleId = React17.useId();
   const helpId = `${titleId}-help`;
@@ -10293,6 +10758,7 @@ function BotCard({
   onModelSave,
   onAgentPresetSave,
   onContextEnhancementSave,
+  onMenuOnNewSave,
   onStepPushSave,
   onStepPushModeSave,
   onRequestRemove,
@@ -10407,6 +10873,11 @@ function BotCard({
           onSave: onStepPushSave,
           onModeSave: onStepPushModeSave
         }),
+        h2(MenuOnNewEditor, {
+          value: connection.menuOnNew,
+          disabled: Boolean(busy),
+          onSave: onMenuOnNewSave
+        }),
         provisionContent ? h2("section", {
           className: "bxf-botProvision dim-botProvision",
           "aria-label": localizeTemplate("{bot}\u7684\u98DE\u4E66\u6388\u6743\u6D41\u7A0B", { bot: bot.name }),
@@ -10519,6 +10990,7 @@ function BotList(props) {
           onModelSave: (model) => props.onModelSave(bot, model),
           onAgentPresetSave: (agentPreset) => props.onAgentPresetSave(bot, agentPreset),
           onContextEnhancementSave: (config) => props.onContextEnhancementSave(bot, config),
+          onMenuOnNewSave: (menuOnNew) => props.onMenuOnNewSave(bot, menuOnNew),
           onStepPushSave: (stepPush) => props.onStepPushSave(bot, stepPush),
           onStepPushModeSave: (stepPushMode) => props.onStepPushModeSave(bot, stepPushMode),
           onRequestRemove: () => props.onRequestRemove(bot),
@@ -11261,6 +11733,12 @@ function FeishuSettingsTab({ rpcCall }) {
           FEISHU_ENDPOINTS.setContextEnhancement,
           { config }
         ),
+        onMenuOnNewSave: (connection, menuOnNew) => saveBotSetting(
+          connection,
+          "menu-on-new",
+          FEISHU_ENDPOINTS.setMenuOnNew,
+          { menuOnNew }
+        ),
         onStepPushSave: (connection, stepPush) => saveBotSetting(
           connection,
           "step-push",
@@ -11284,6 +11762,7 @@ function FeishuSettingsTab({ rpcCall }) {
 }
 
 // plugin-src/client/channels/feishu/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var FEISHU_STYLE_ID = "xmanrui-dsh-im-feishu-settings";
 var CSS3 = String.raw`
 .bxf-page {
@@ -11856,6 +12335,23 @@ function installFeishuStyles() {
 }
 
 // plugin-src/client/channels/qq/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// src/channels/qq/voice-settings.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+var SET_QQ_VOICE_ENDPOINT = "bot.voice.set";
+var QQ_VOICE_MAX_SECONDS = 60;
+function validSeconds(value) {
+  return Number.isInteger(value) && value >= 1 && value <= QQ_VOICE_MAX_SECONDS;
+}
+function normalizeQqVoiceSettings(value) {
+  return {
+    enabled: value?.enabled === true,
+    maxSeconds: validSeconds(value?.maxSeconds) ? value.maxSeconds : QQ_VOICE_MAX_SECONDS
+  };
+}
+
+// plugin-src/client/channels/qq/api.js
 var QQ_RPC_CHANNEL = "/qq";
 var QQ_ENDPOINTS = Object.freeze({
   status: "connection.status",
@@ -11870,6 +12366,7 @@ var QQ_ENDPOINTS = Object.freeze({
   setAgentPreset: SET_AGENT_PRESET_ENDPOINT,
   setContextEnhancement: "bot.context-enhancement.set",
   setBusyMessageMode: "bot.message-mode.set",
+  setVoice: SET_QQ_VOICE_ENDPOINT,
   setAccessPolicy: "bot.access-policy.set",
   setAlias: "bot.alias.set"
 });
@@ -11940,6 +12437,7 @@ function normalizeBot3(value) {
     model: normalizeModelSelection(value.model),
     agentPreset: normalizeAgentPresetId(value.agentPreset),
     busyMessageMode: normalizeBusyMessageMode(value.busyMessageMode),
+    voice: normalizeQqVoiceSettings(value.voice),
     contextEnhancement: normalizeContextEnhancementConfig(value.contextEnhancement),
     ...Object.hasOwn(value, "accessPolicy") ? { accessPolicy: normalizeAccessPolicy(value.accessPolicy) } : {},
     bot: {
@@ -12004,9 +12502,11 @@ function formatRemaining3(milliseconds) {
 }
 
 // plugin-src/client/channels/qq/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React18 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/qq/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var QQ_STYLE_ID = "xmanrui-dsh-im-qq-settings";
 var CSS4 = String.raw`
 .dqq-page { --ddt-accent: #1677ff; --ddt-accent-deep: #0958d9; --ddt-accent-wash: #eaf3ff; }
@@ -12708,7 +13208,11 @@ function QqSettingsTab({ rpcCall }) {
   )));
 }
 
+// plugin-src/client/channels/office/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/office/protocol.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var OFFICE_PROTOCOL_VERSION = "office-harness.v1";
 var OFFICE_RPC_CHANNEL = "/office";
 var OFFICE_RPC_ENDPOINTS = Object.freeze({
@@ -12788,6 +13292,7 @@ function normalizeOfficeStatus(value) {
 }
 
 // plugin-src/client/channels/office/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React19 = __toESM(require("react"), 1);
 function Button9({ children, kind = "secondary", ...props }) {
   return h2("button", { ...props, type: "button", className: "ddt-button", "data-kind": kind }, children);
@@ -13003,6 +13508,7 @@ function OfficeSettingsTab({ rpcCall, initialStatus }) {
 }
 
 // plugin-src/client/channels/office/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var OFFICE_STYLE_ID = "xmanrui-dsh-im-office-settings";
 var CSS5 = `
 .dof-page { --dof-accent: var(--dsw-alias-brand-primary, #3964fe); }
@@ -13055,17 +13561,83 @@ function installOfficeStyles() {
 }
 
 // plugin-src/client/channels/slack/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// src/channels/slack/bot-message-access.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+var SLACK_BOT_MESSAGE_ACCESS_ENDPOINT = "bot.bot-message-access.set";
+var SLACK_BOT_MESSAGE_ACCESS_LIMIT = 100;
+var SLACK_BOT_MESSAGE_ID_MAX_LENGTH = 128;
+var ACCESS_KEYS = Object.freeze(["channels", "senders"]);
+var ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u;
+var EMPTY_SLACK_BOT_MESSAGE_ACCESS = Object.freeze({
+  channels: Object.freeze([]),
+  senders: Object.freeze([])
+});
+function invalid(message) {
+  const error = new TypeError(message);
+  error.code = "slack-bot-message-access-invalid";
+  return error;
+}
+function normalizeIds(value, label) {
+  if (!Array.isArray(value)) throw invalid(`${label}\u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u6570\u7EC4\u3002`);
+  if (value.length > SLACK_BOT_MESSAGE_ACCESS_LIMIT) {
+    throw invalid(`${label}\u6700\u591A\u5305\u542B ${SLACK_BOT_MESSAGE_ACCESS_LIMIT} \u4E2A ID\u3002`);
+  }
+  const ids = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") throw invalid(`${label}\u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u6570\u7EC4\u3002`);
+    const id6 = entry.trim();
+    if (!id6 || id6.length > SLACK_BOT_MESSAGE_ID_MAX_LENGTH || !ID_PATTERN.test(id6)) {
+      throw invalid(`${label}\u5305\u542B\u65E0\u6548\u7684 Slack ID\u3002`);
+    }
+    if (!ids.includes(id6)) ids.push(id6);
+  }
+  return Object.freeze(ids);
+}
+function normalizeSlackBotMessageAccess(value) {
+  if (value === void 0 || value === null) return EMPTY_SLACK_BOT_MESSAGE_ACCESS;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw invalid("\u673A\u5668\u4EBA\u6D88\u606F\u8BBF\u95EE\u8BBE\u7F6E\u5FC5\u987B\u662F\u5BF9\u8C61\u3002");
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== ACCESS_KEYS.length || !ACCESS_KEYS.every((key) => Object.hasOwn(value, key))) {
+    throw invalid("\u673A\u5668\u4EBA\u6D88\u606F\u8BBF\u95EE\u8BBE\u7F6E\u5FC5\u987B\u540C\u65F6\u5305\u542B\u9891\u9053\u767D\u540D\u5355\u548C\u673A\u5668\u4EBA\u767D\u540D\u5355\u3002");
+  }
+  return Object.freeze({
+    channels: normalizeIds(value.channels, "\u9891\u9053\u767D\u540D\u5355"),
+    senders: normalizeIds(value.senders, "\u673A\u5668\u4EBA\u767D\u540D\u5355")
+  });
+}
+function safeNormalizeSlackBotMessageAccess(value) {
+  try {
+    return normalizeSlackBotMessageAccess(value);
+  } catch {
+    return EMPTY_SLACK_BOT_MESSAGE_ACCESS;
+  }
+}
+
+// plugin-src/client/channels/slack/api.js
 var SLACK_RPC_CHANNEL = "/slack";
-var SLACK_ENDPOINTS = TOKEN_BOT_ENDPOINTS;
-var api2 = createTokenChannelApi("Slack", " Socket Mode \u957F\u8FDE\u63A5");
+var SLACK_ENDPOINTS = Object.freeze({
+  ...TOKEN_BOT_ENDPOINTS,
+  setBotMessageAccess: SLACK_BOT_MESSAGE_ACCESS_ENDPOINT
+});
+var api2 = createTokenChannelApi("Slack", " Socket Mode \u957F\u8FDE\u63A5", {
+  normalizeBotExtension: (value) => ({
+    botMessageAccess: safeNormalizeSlackBotMessageAccess(value.botMessageAccess)
+  })
+});
 var unwrapRpcResult5 = api2.unwrapRpcResult;
 var normalizeSnapshot4 = api2.normalizeSnapshot;
 var presentError5 = api2.presentError;
 
 // plugin-src/client/channels/slack/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React20 = __toESM(require("react"), 1);
 
 // src/channels/slack/manifest.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SLACK_APP_MANIFEST_YAML = `_metadata:
   major_version: 1
 display_information:
@@ -13107,6 +13679,7 @@ settings:
 var SLACK_CREATE_APP_URL = "https://api.slack.com/apps?new_app=1";
 
 // plugin-src/client/channels/slack/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SLACK_STYLE_ID = "xmanrui-dsh-im-slack-settings";
 var CSS6 = String.raw`
 .dsl-page { --ddt-accent: #4a154b; --ddt-accent-deep: #321033; --ddt-accent-wash: #f7eef7; }
@@ -13285,6 +13858,7 @@ var SlackSettingsTab = channel2.SettingsTab;
 var SlackAccountCard = channel2.AccountCard;
 
 // plugin-src/client/channels/telegram/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var TELEGRAM_RPC_CHANNEL = "/telegram";
 var TELEGRAM_ENDPOINTS = TOKEN_BOT_ENDPOINTS;
 var api3 = createTokenChannelApi("Telegram", " Bot API \u957F\u8F6E\u8BE2");
@@ -13292,7 +13866,11 @@ var unwrapRpcResult6 = api3.unwrapRpcResult;
 var normalizeSnapshot5 = api3.normalizeSnapshot;
 var presentError6 = api3.presentError;
 
+// plugin-src/client/channels/telegram/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // plugin-src/client/channels/telegram/thinking-traces.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React21 = __toESM(require("react"), 1);
 var THINKING_INTERVAL_OPTIONS = Object.freeze([
   0,
@@ -13497,6 +14075,7 @@ function ThinkingTracesSettings({
 }
 
 // plugin-src/client/channels/telegram/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var TELEGRAM_STYLE_ID = "xmanrui-dsh-im-telegram-settings";
 var CSS7 = String.raw`
 .dtg-page { --ddt-accent: #229ed9; --ddt-accent-deep: #1687bd; --ddt-accent-wash: #eaf7fd; }
@@ -13554,6 +14133,7 @@ var TelegramSettingsTab = channel3.SettingsTab;
 var TelegramAccountCard = channel3.AccountCard;
 
 // plugin-src/client/channels/wecom/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WECOM_RPC_CHANNEL = "/wecom";
 var WECOM_ENDPOINTS = Object.freeze({
   status: "connection.status",
@@ -13690,9 +14270,11 @@ function formatRemaining4(milliseconds) {
 }
 
 // plugin-src/client/channels/wecom/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React22 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/wecom/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WECOM_STYLE_ID = "xmanrui-dsh-im-wecom-settings";
 var CSS8 = String.raw`
 .dwecom-page { --ddt-accent: #3370ff; --ddt-accent-deep: #245bdb; --ddt-accent-wash: #eef4ff; }
@@ -14427,6 +15009,7 @@ function WecomSettingsTab({ rpcCall }) {
 }
 
 // plugin-src/client/channels/wecom-app/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WECOM_APP_RPC_CHANNEL = "/wecom-app";
 var WECOM_APP_ENDPOINTS = Object.freeze({
   status: "connection.status",
@@ -14538,9 +15121,11 @@ function presentError8(error) {
 }
 
 // plugin-src/client/channels/wecom-app/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React23 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/wecom-app/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WECOM_APP_STYLE_ID = "xmanrui-dsh-im-wecom-app-settings";
 var CSS9 = String.raw`
 .dwecomapp-page { --ddt-accent: #07c160; --ddt-accent-deep: #059a4c; --ddt-accent-wash: #eefaf3; }
@@ -15288,7 +15873,19 @@ function WecomAppSettingsTab({ rpcCall }) {
 }
 
 // plugin-src/client/channels/weixin/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// plugin-src/client/channels/weixin/connection-error.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// plugin-src/client/channels/weixin/index.js
 var React24 = __toESM(require("react"), 1);
+
+// plugin-src/client/channels/weixin/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// src/channels/weixin/diagnostic-details.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 
 // plugin-src/client/channels/weixin/api.js
 var WEIXIN_RPC_CHANNEL = "/weixin";
@@ -16355,6 +16952,7 @@ function WeixinSettingsTab({ rpcCall }) {
 }
 
 // plugin-src/client/channels/weixin/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WEIXIN_STYLE_ID = "xmanrui-dsh-im-weixin-settings";
 var CSS10 = String.raw`
 .dxw-page {
@@ -16472,6 +17070,7 @@ function installWeixinStyles() {
 }
 
 // plugin-src/client/channels/whatsapp/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WHATSAPP_RPC_CHANNEL = "/whatsapp";
 var WHATSAPP_ENDPOINTS = Object.freeze({
   status: "connection.status",
@@ -16603,9 +17202,11 @@ function formatRemaining6(milliseconds) {
 }
 
 // plugin-src/client/channels/whatsapp/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React25 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/whatsapp/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var WHATSAPP_STYLE_ID = "xmanrui-dsh-im-whatsapp-settings";
 var CSS11 = String.raw`
 .dwa-page { --ddt-accent: #25d366; --ddt-accent-deep: #128c7e; --ddt-accent-wash: #eafbf0; }
@@ -17303,6 +17904,7 @@ function WhatsappSettingsTab({ rpcCall }) {
 }
 
 // plugin-src/client/channels/imessage/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var IMESSAGE_RPC_CHANNEL = "/imessage";
 var IMESSAGE_ENDPOINTS = Object.freeze({
   ...TOKEN_BOT_ENDPOINTS,
@@ -17314,6 +17916,7 @@ var normalizeSnapshot10 = api4.normalizeSnapshot;
 var presentError11 = api4.presentError;
 
 // plugin-src/client/channels/email/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var EMAIL_RPC_CHANNEL = "/email";
 var EMAIL_ENDPOINTS = Object.freeze({
   ...TOKEN_BOT_ENDPOINTS,
@@ -17355,9 +17958,11 @@ var normalizeSnapshot11 = api5.normalizeSnapshot;
 var presentError12 = api5.presentError;
 
 // plugin-src/client/channels/imessage/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React26 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/imessage/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var IMESSAGE_STYLE_ID = "xmanrui-dsh-im-imessage-settings";
 var CSS12 = String.raw`
 .dim-pageIMessage { --ddt-accent: #32a852; --ddt-accent-deep: #248a40; --ddt-accent-wash: #edf9f0; }
@@ -17448,9 +18053,11 @@ var IMessageSettingsTab = channel4.SettingsTab;
 var IMessageAccountCard = channel4.AccountCard;
 
 // plugin-src/client/channels/email/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React27 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/email/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var EMAIL_STYLE_ID = "xmanrui-dsh-im-email-settings";
 var CSS13 = String.raw`
 .dim-pageEmail { --ddt-accent: #2f6fd0; --ddt-accent-deep: #24559f; --ddt-accent-wash: #eef4fd; }
@@ -17836,8 +18443,8 @@ function MailboxPanel({ busy, error, onSubmit, onCancel, rpcCall, endpoints }) {
   );
 }
 function shortenSessionId(sessionId) {
-  const text8 = String(sessionId ?? "");
-  return text8.length <= 20 ? text8 : `${text8.slice(0, 8)}\u2026${text8.slice(-6)}`;
+  const text9 = String(sessionId ?? "");
+  return text9.length <= 20 ? text9 : `${text9.slice(0, 8)}\u2026${text9.slice(-6)}`;
 }
 function sessionLabel(session) {
   const title = String(session?.title ?? "").trim();
@@ -18238,6 +18845,7 @@ function useEmailChannelEnabled(rpcCall) {
 }
 
 // plugin-src/client/channels/matrix/api.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var MATRIX_RPC_CHANNEL = "/matrix";
 var MATRIX_ENDPOINTS = TOKEN_BOT_ENDPOINTS;
 var api6 = createTokenChannelApi("Matrix", " CS API \u957F\u8F6E\u8BE2");
@@ -18246,9 +18854,11 @@ var normalizeSnapshot12 = api6.normalizeSnapshot;
 var presentError13 = api6.presentError;
 
 // plugin-src/client/channels/matrix/index.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React28 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/matrix/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var MATRIX_STYLE_ID = "xmanrui-dsh-im-matrix-settings";
 var CSS14 = String.raw`
 .dmt-page { --ddt-accent: #1a8f6f; --ddt-accent-deep: #12654f; --ddt-accent-wash: #eef8f4; }
@@ -18448,7 +19058,11 @@ var channel6 = createTokenChannelSettings({
 var MatrixSettingsTab = channel6.SettingsTab;
 var MatrixAccountCard = channel6.AccountCard;
 
+// plugin-src/client/interface-language.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/interface-language.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var LANGUAGE_TAG = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/u;
 var HOST_LANGUAGE_SOURCES = Object.freeze(["config", "explicit", "settings", "mirror"]);
 var MESSAGE_LANGUAGE_TAGS = Object.freeze(["zh", "en", "ru"]);
@@ -18512,9 +19126,11 @@ function installInterfaceLanguageMirror(ctx, {
 }
 
 // plugin-src/client/delivery-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React40 = __toESM(require("react"), 1);
 
 // plugin-src/client/access-policy-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React29 = __toESM(require("react"), 1);
 var ACCESS_POLICY_ENDPOINT = "bot.access-policy.set";
 var CONFIRMED_OWNER_CHANNELS = /* @__PURE__ */ new Set(["weixin", "feishu", "qq", "whatsapp", "discord"]);
@@ -18584,14 +19200,45 @@ var ACCESS_CHANNEL_DEFINITIONS = Object.freeze({
     groupSupported: false
   })
 });
+var DEFAULT_COMMAND_ALLOWLIST = Object.freeze(["new", "stop", "help", "status", "compact", "clear"]);
+var COMMAND_CHOICES = Object.freeze([
+  ["new", "/new \u65B0\u4F1A\u8BDD"],
+  ["stop", "/stop \u505C\u6B62\u4EFB\u52A1"],
+  ["help", "/help \u5E2E\u52A9"],
+  ["status", "/status \u8FDE\u63A5\u72B6\u6001"],
+  ["compact", "/compact \u538B\u7F29\u4E0A\u4E0B\u6587"],
+  ["clear", "/clear \u6E05\u7A7A\u4E0A\u4E0B\u6587"],
+  ["menu", "/m \u6216 /menu \u83DC\u5355"],
+  ["version", "/version \u7248\u672C"],
+  ["models", "/models \u6A21\u578B\u5217\u8868"],
+  ["model", "/model \u6A21\u578B\u5207\u6362"],
+  ["reasoninglist", "/reasonings \u63A8\u7406\u7B49\u7EA7"],
+  ["reasoning", "/reasoning \u63A8\u7406\u7B49\u7EA7\u5207\u6362"],
+  ["presetlist", "/presets \u9884\u8BBE\u5217\u8868"],
+  ["preset", "/preset \u9884\u8BBE\u5207\u6362"],
+  ["permissionlist", "/permissionlist \u6743\u9650\u5217\u8868"],
+  ["permission", "/permission \u6743\u9650\u5207\u6362"],
+  ["history", "/history \u5386\u53F2\u6D88\u606F"],
+  ["workspace", "/workspace \u5DE5\u4F5C\u533A"],
+  ["workspacelist", "/workspaces \u5DE5\u4F5C\u533A\u5217\u8868"],
+  ["sessionlist", "/sessionlist \u4F1A\u8BDD\u5217\u8868"],
+  ["session", "/session \u7ED1\u5B9A\u4F1A\u8BDD"],
+  ["batch", "/batch \u6279\u91CF\u8F93\u5165"],
+  ["send", "/send \u53D1\u9001\u6279\u91CF"],
+  ["cancel", "/cancel \u53D6\u6D88\u6279\u91CF"],
+  ["steer", "/steer \u8865\u5145\u6307\u4EE4"],
+  ["repair", "/repair \u4FEE\u590D"]
+]);
 function clonePolicy(policy) {
   const cloneScope = (scope) => ({
     mode: scope.mode,
     open: {
       defaultCanExecuteCommands: scope.open.defaultCanExecuteCommands,
       commandPermissionOverrides: scope.open.commandPermissionOverrides.map((user) => ({
-        ...user
-      }))
+        ...user,
+        ...user.commandAllowlist === void 0 ? {} : { commandAllowlist: [...user.commandAllowlist] }
+      })),
+      ...scope.open.commandAllowlist === void 0 ? {} : { commandAllowlist: [...scope.open.commandAllowlist] }
     },
     allowlist: {
       users: scope.allowlist.users.map((user) => ({ ...user }))
@@ -18616,6 +19263,79 @@ function policyFromSnapshot(value, botId) {
   const bot = Array.isArray(source?.bots) ? source.bots.find((entry) => entry?.botId === botId) : null;
   return normalizeAccessPolicy(bot?.accessPolicy ?? source?.accessPolicy ?? source?.policy);
 }
+function botMessageAccessFromSnapshot(value, botId) {
+  const source = value?.snapshot ?? value;
+  const bot = Array.isArray(source?.bots) ? source.bots.find((entry) => entry?.botId === botId) : null;
+  return bot?.botMessageAccess === void 0 ? null : safeNormalizeSlackBotMessageAccess(bot.botMessageAccess);
+}
+function whitelistText(ids) {
+  return Array.isArray(ids) ? ids.join("\n") : "";
+}
+function parseWhitelistText(value) {
+  return String(value ?? "").split(/[\s,]+/u).map((entry) => entry.trim()).filter(Boolean);
+}
+function SlackBotMessageAccessEditor({
+  channelsText,
+  sendersText,
+  disabled = false,
+  onChannelsChange,
+  onSendersChange
+}) {
+  return h2(
+    "div",
+    { className: "dim-accessUsers dim-accessBotMessages" },
+    h2(
+      "div",
+      { className: "dim-accessUsersHeading" },
+      h2(
+        "div",
+        { className: "dim-accessUsersTitle" },
+        h2("strong", null, "\u673A\u5668\u4EBA\u6D88\u606F\u767D\u540D\u5355")
+      )
+    ),
+    h2(
+      "p",
+      { className: "dim-accessBotHint" },
+      "\u4EC5\u5F53\u6D88\u606F\u6240\u5728\u9891\u9053\u4E0E\u53D1\u9001\u8005\u540C\u65F6\u547D\u4E2D\u65F6\u624D\u63A5\u6536\u673A\u5668\u4EBA/\u5E94\u7528\u6D88\u606F\uFF1B\u4E24\u9879\u7559\u7A7A\u5219\u4FDD\u6301\u9ED8\u8BA4\u5168\u90E8\u8FC7\u6EE4\u3002"
+    ),
+    h2(
+      "div",
+      { className: "dim-accessBotGrid" },
+      h2(
+        "label",
+        { className: "dim-accessField" },
+        h2("span", null, "Channel \u767D\u540D\u5355"),
+        h2("textarea", {
+          rows: 3,
+          value: channelsText,
+          disabled,
+          placeholder: "C0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09",
+          "aria-label": "\u7FA4\u804A \u673A\u5668\u4EBA\u6D88\u606F Channel \u767D\u540D\u5355",
+          autoCapitalize: "none",
+          autoCorrect: "off",
+          spellCheck: false,
+          onChange: (event) => onChannelsChange(event.target.value)
+        })
+      ),
+      h2(
+        "label",
+        { className: "dim-accessField" },
+        h2("span", null, "\u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355"),
+        h2("textarea", {
+          rows: 3,
+          value: sendersText,
+          disabled,
+          placeholder: "B0123456789 / A0123456789 / U0123456789\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u7528\u9017\u53F7\u5206\u9694\uFF09",
+          "aria-label": "\u7FA4\u804A \u673A\u5668\u4EBA/\u5E94\u7528\u767D\u540D\u5355",
+          autoCapitalize: "none",
+          autoCorrect: "off",
+          spellCheck: false,
+          onChange: (event) => onSendersChange(event.target.value)
+        })
+      )
+    )
+  );
+}
 function commandValue(value) {
   return value === "allow";
 }
@@ -18629,6 +19349,7 @@ function ScenePolicyEditor({
   unsupported = false,
   ownerHelp,
   identityHelp,
+  extra = null,
   onChange
 }) {
   const ownerHelpId = React29.useId();
@@ -18646,6 +19367,37 @@ function ScenePolicyEditor({
     }
   });
   const updateUser = (index, patch) => updateUsers(users.map((user, userIndex) => userIndex === index ? { ...user, ...patch } : user));
+  const [commandPickerOpen, setCommandPickerOpen] = React29.useState(false);
+  const [commandQuery, setCommandQuery] = React29.useState("");
+  const commandMode = policy.open.defaultCanExecuteCommands ? "allow" : policy.open.commandAllowlist?.length ? "custom" : "deny";
+  const allowedCommands = new Set(policy.open.commandAllowlist ?? []);
+  const updateOpen = (patch) => onChange({
+    ...policy,
+    open: { ...policy.open, ...patch }
+  });
+  const changeCommandMode = (nextMode) => {
+    if (nextMode === "allow") {
+      updateOpen({ defaultCanExecuteCommands: true, commandAllowlist: void 0 });
+      setCommandPickerOpen(false);
+      return;
+    }
+    if (nextMode === "custom") {
+      updateOpen({
+        defaultCanExecuteCommands: false,
+        commandAllowlist: policy.open.commandAllowlist?.length ? [...policy.open.commandAllowlist] : [...DEFAULT_COMMAND_ALLOWLIST]
+      });
+      return;
+    }
+    updateOpen({ defaultCanExecuteCommands: false, commandAllowlist: void 0 });
+    setCommandPickerOpen(false);
+  };
+  const toggleCommand = (name2, checked) => {
+    const next = new Set(allowedCommands);
+    if (checked) next.add(name2);
+    else if (next.size > 1) next.delete(name2);
+    else return;
+    updateOpen({ commandAllowlist: [...next] });
+  };
   return h2(
     "fieldset",
     {
@@ -18705,24 +19457,222 @@ function ScenePolicyEditor({
           )
         ),
         allowlist ? null : h2(
-          "label",
-          { className: "dim-accessField" },
-          h2("span", null, "\u9ED8\u8BA4\u547D\u4EE4\u6743\u9650"),
+          React29.Fragment,
+          null,
           h2(
-            "select",
+            "label",
+            { className: "dim-accessField" },
+            h2("span", null, "\u547D\u4EE4\u6743\u9650"),
+            h2(
+              "select",
+              {
+                value: commandMode,
+                "aria-label": [localizeText(title), localizeText("\u9ED8\u8BA4\u547D\u4EE4\u6743\u9650")].join(" "),
+                onChange: (event) => changeCommandMode(event.target.value)
+              },
+              h2("option", { value: "deny" }, "\u4E0D\u80FD\u6267\u884C\u547D\u4EE4"),
+              h2("option", { value: "allow" }, "\u53EF\u4EE5\u6267\u884C\u547D\u4EE4"),
+              h2("option", { value: "custom" }, "\u53EF\u4EE5\u6267\u884C\u6307\u5B9A\u7684\u547D\u4EE4")
+            )
+          ),
+          commandMode !== "custom" ? null : h2(
+            "div",
             {
-              value: policy.open.defaultCanExecuteCommands ? "allow" : "deny",
-              "aria-label": [localizeText(title), localizeText("\u9ED8\u8BA4\u547D\u4EE4\u6743\u9650")].join(" "),
-              onChange: (event) => onChange({
-                ...policy,
-                open: {
-                  ...policy.open,
-                  defaultCanExecuteCommands: commandValue(event.target.value)
-                }
-              })
+              className: "dim-accessField dim-accessCommandPicker",
+              style: { position: "relative" }
             },
-            h2("option", { value: "allow" }, "\u53EF\u4EE5\u6267\u884C\u547D\u4EE4"),
-            h2("option", { value: "deny" }, "\u4E0D\u53EF\u4EE5\u6267\u884C\u547D\u4EE4")
+            h2("button", {
+              type: "button",
+              className: "dim-deliveryButton",
+              "aria-expanded": commandPickerOpen,
+              onClick: () => setCommandPickerOpen((value) => !value)
+            }, localizeTemplate("\u9009\u62E9\u547D\u4EE4\uFF08{count}\uFF09", { count: allowedCommands.size })),
+            commandPickerOpen ? h2(
+              "div",
+              {
+                role: "presentation",
+                style: {
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 1e3,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: 24,
+                  background: "rgba(0, 0, 0, 0.42)"
+                },
+                onClick: () => setCommandPickerOpen(false)
+              },
+              h2(
+                "div",
+                {
+                  role: "dialog",
+                  "aria-modal": "true",
+                  "aria-label": "\u9009\u62E9\u5141\u8BB8\u7684\u547D\u4EE4",
+                  onClick: (event) => event.stopPropagation(),
+                  style: {
+                    width: "min(560px, 100%)",
+                    maxHeight: "min(680px, calc(100vh - 48px))",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                    padding: 20,
+                    borderRadius: 14,
+                    border: "1px solid var(--dsw-alias-border-l1)",
+                    background: "var(--dsw-alias-bg-overlay)",
+                    color: "var(--dsw-alias-label-primary)",
+                    boxShadow: "0 24px 64px rgba(0, 0, 0, 0.38)"
+                  }
+                },
+                h2(
+                  "div",
+                  { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 } },
+                  h2(
+                    "div",
+                    null,
+                    h2("strong", { style: { fontSize: 15 } }, "\u9009\u62E9\u5141\u8BB8\u7684\u547D\u4EE4"),
+                    h2(
+                      "p",
+                      { style: { margin: "4px 0 0", fontSize: 12, lineHeight: 1.5, color: "var(--dsw-alias-label-secondary)" } },
+                      "\u9ED8\u8BA4\u52FE\u9009 new\u3001stop\u3001help\u3001status\u3001compact\u3001clear\u3002"
+                    )
+                  ),
+                  h2("button", {
+                    type: "button",
+                    "aria-label": "\u5173\u95ED",
+                    onClick: () => setCommandPickerOpen(false),
+                    style: {
+                      flex: "0 0 auto",
+                      width: 28,
+                      height: 28,
+                      padding: 0,
+                      border: "1px solid var(--dsw-alias-border-l1)",
+                      borderRadius: 7,
+                      background: "transparent",
+                      color: "var(--dsw-alias-label-secondary)",
+                      cursor: "pointer",
+                      fontSize: 16,
+                      lineHeight: "24px"
+                    }
+                  }, "\xD7")
+                ),
+                h2("input", {
+                  type: "search",
+                  value: commandQuery,
+                  placeholder: "\u641C\u7D22\u547D\u4EE4\u2026",
+                  "aria-label": "\u641C\u7D22\u547D\u4EE4",
+                  onChange: (event) => setCommandQuery(event.target.value),
+                  style: {
+                    width: "100%",
+                    boxSizing: "border-box",
+                    padding: "8px 10px",
+                    border: "1px solid var(--dsw-alias-border-l1)",
+                    borderRadius: 8,
+                    background: "var(--dsw-alias-bg-base)",
+                    color: "var(--dsw-alias-label-primary)",
+                    fontSize: 12
+                  }
+                }),
+                h2(
+                  "div",
+                  {
+                    style: {
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                      gap: 4,
+                      overflow: "auto",
+                      paddingRight: 4,
+                      flex: "1 1 auto",
+                      minHeight: 0
+                    }
+                  },
+                  COMMAND_CHOICES.filter(([name2, label]) => {
+                    const query = commandQuery.trim().toLowerCase();
+                    return !query || name2.includes(query) || label.toLowerCase().includes(query);
+                  }).map(([name2, label]) => {
+                    const checked = allowedCommands.has(name2);
+                    return h2(
+                      "button",
+                      {
+                        key: name2,
+                        type: "button",
+                        role: "checkbox",
+                        "aria-checked": checked,
+                        onClick: () => toggleCommand(name2, !checked),
+                        style: {
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          minWidth: 0,
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          cursor: "pointer",
+                          fontSize: 12,
+                          textAlign: "left",
+                          color: "inherit",
+                          border: checked ? "1px solid var(--dsw-alias-brand-primary)" : "1px solid transparent",
+                          background: checked ? "var(--dsw-alias-bg-layer-2)" : "transparent"
+                        }
+                      },
+                      h2("span", {
+                        style: {
+                          flex: "0 0 16px",
+                          width: 16,
+                          height: 16,
+                          lineHeight: "16px",
+                          textAlign: "center",
+                          borderRadius: 4,
+                          fontSize: 11,
+                          color: checked ? "#fff" : "transparent",
+                          background: checked ? "var(--dsw-alias-brand-primary)" : "transparent",
+                          border: checked ? "none" : "1px solid var(--dsw-alias-border-l2)"
+                        }
+                      }, "\u2713"),
+                      h2("span", {
+                        style: { overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }
+                      }, label)
+                    );
+                  })
+                ),
+                h2(
+                  "div",
+                  {
+                    style: {
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                      paddingTop: 4
+                    }
+                  },
+                  h2(
+                    "span",
+                    { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" } },
+                    localizeTemplate("\u5DF2\u9009 {count} \u9879", { count: allowedCommands.size })
+                  ),
+                  h2(
+                    "div",
+                    { style: { display: "flex", gap: 8 } },
+                    h2("button", {
+                      type: "button",
+                      className: "dim-deliveryButton",
+                      onClick: () => updateOpen({ commandAllowlist: [...DEFAULT_COMMAND_ALLOWLIST] })
+                    }, "\u6062\u590D\u9ED8\u8BA4"),
+                    h2("button", {
+                      type: "button",
+                      className: "dim-deliveryButton",
+                      onClick: () => updateOpen({ commandAllowlist: COMMAND_CHOICES.map(([name2]) => name2) })
+                    }, "\u5168\u90E8\u547D\u4EE4"),
+                    h2("button", {
+                      type: "button",
+                      className: "dim-deliveryButton",
+                      "data-kind": "primary",
+                      onClick: () => setCommandPickerOpen(false)
+                    }, "\u5B8C\u6210")
+                  )
+                )
+              )
+            ) : null
           )
         )
       ),
@@ -18817,25 +19767,46 @@ function ScenePolicyEditor({
             onClick: () => updateUsers(users.filter((_, userIndex) => userIndex !== index))
           }, "\u5220\u9664")
         )))
-      )
+      ),
+      extra
     )
   );
 }
-function AccessPolicySettingsPage({ channel: channel7, account, rpcCall, onSaved }) {
+function AccessPolicySettingsPage({
+  channel: channel7,
+  account,
+  rpcCall,
+  onSaved,
+  onBotMessageAccessSaved
+}) {
   const definition = ACCESS_CHANNEL_DEFINITIONS[channel7];
   const ownerHelp = CONFIRMED_OWNER_CHANNELS.has(channel7) ? "\u5DF2\u7531\u63A5\u5165\u6D41\u7A0B\u786E\u8BA4\u7684\u6240\u6709\u8005\u53EF\u4EE5\u8BBF\u95EE\u5E76\u6267\u884C\u547D\u4EE4\uFF0C\u4E0D\u53D7\u672C\u9875\u9650\u5236\u3002\u672A\u8BC6\u522B\u5230\u6240\u6709\u8005\u8EAB\u4EFD\u65F6\uFF0C\u6309\u672C\u9875\u8BBF\u95EE\u8BBE\u7F6E\u6267\u884C\u3002" : "\u539F\u6240\u6709\u8005\u6216\u626B\u7801\u63A5\u5165\u8005\u59CB\u7EC8\u53EF\u4EE5\u8BBF\u95EE\u5E76\u6267\u884C\u547D\u4EE4\uFF1B\u4EE5\u4E0B\u8BBE\u7F6E\u4EC5\u7EA6\u675F\u5176\u4ED6\u7528\u6237\u3002";
   const identityHelp = channel7 === "feishu" ? "\u767D\u540D\u5355\u8BF7\u586B\u5199\u4F7F\u7528\u8005\u7684 Open ID\uFF0C\u4E0D\u662F\u673A\u5668\u4EBA\u7684 Open ID\u3002\u4EC5\u4FDD\u5B58\u901A\u914D\u7B26\u7684\u63A5\u5165\u914D\u7F6E\u4E0D\u5305\u542B\u6240\u6709\u8005\u8EAB\u4EFD\u3002" : null;
   const initialPolicy = normalizeAccessPolicy(account?.accessPolicy);
   const initialKey = JSON.stringify(initialPolicy);
+  const initialBotMessageAccess = channel7 === "slack" ? safeNormalizeSlackBotMessageAccess(account?.botMessageAccess) : EMPTY_SLACK_BOT_MESSAGE_ACCESS;
+  const initialBotMessageAccessKey = JSON.stringify(initialBotMessageAccess);
   const [draft, setDraft] = React29.useState(() => clonePolicy(
     initialPolicy ?? DEFAULT_ACCESS_POLICY
   ));
+  const [channelsText, setChannelsText] = React29.useState(
+    () => whitelistText(initialBotMessageAccess.channels)
+  );
+  const [sendersText, setSendersText] = React29.useState(
+    () => whitelistText(initialBotMessageAccess.senders)
+  );
   const [saving, setSaving] = React29.useState(false);
   const [feedback, setFeedback] = React29.useState(null);
   React29.useEffect(() => {
     const next = normalizeAccessPolicy(account?.accessPolicy);
     setDraft(clonePolicy(next ?? DEFAULT_ACCESS_POLICY));
   }, [account?.botId, initialKey]);
+  React29.useEffect(() => {
+    if (channel7 !== "slack") return;
+    const next = safeNormalizeSlackBotMessageAccess(account?.botMessageAccess);
+    setChannelsText(whitelistText(next.channels));
+    setSendersText(whitelistText(next.senders));
+  }, [account?.botId, initialBotMessageAccessKey, channel7]);
   React29.useEffect(() => {
     setFeedback(null);
   }, [account?.botId]);
@@ -18861,6 +19832,20 @@ function AccessPolicySettingsPage({ channel: channel7, account, rpcCall, onSaved
       if (!saved) throw new Error("\u670D\u52A1\u6CA1\u6709\u8FD4\u56DE\u5DF2\u4FDD\u5B58\u7684\u8BBF\u95EE\u7B56\u7565\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
       setDraft(clonePolicy(saved));
       onSaved?.(saved);
+      if (channel7 === "slack") {
+        const access = normalizeSlackBotMessageAccess({
+          channels: parseWhitelistText(channelsText),
+          senders: parseWhitelistText(sendersText)
+        });
+        const accessValue = unwrapRpcResult14(await rpcCall(SLACK_BOT_MESSAGE_ACCESS_ENDPOINT, {
+          botId: account.botId,
+          access
+        }));
+        const savedAccess = botMessageAccessFromSnapshot(accessValue, account.botId) ?? access;
+        setChannelsText(whitelistText(savedAccess.channels));
+        setSendersText(whitelistText(savedAccess.senders));
+        onBotMessageAccessSaved?.(savedAccess);
+      }
       setFeedback({ tone: "success", message: "\u8BBF\u95EE\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002" });
     } catch (error) {
       setFeedback({
@@ -18906,6 +19891,19 @@ function AccessPolicySettingsPage({ channel: channel7, account, rpcCall, onSaved
       identityHelp: channel7 === "qq" ? "\u626B\u7801\u83B7\u5F97\u7684\u662F\u79C1\u804A\u8EAB\u4EFD\uFF0C\u7FA4\u804A\u53EA\u6709\u5339\u914D\u5DF2\u786E\u8BA4\u7684\u6240\u6709\u8005\u8EAB\u4EFD\u65F6\u624D\u8C41\u514D\uFF1B\u5176\u4ED6\u6210\u5458\u6309\u7FA4\u804A\u767D\u540D\u5355\u8BBE\u7F6E\u6267\u884C\u3002" : identityHelp,
       disabled: saving || definition.groupSupported === false,
       unsupported: definition.groupSupported === false,
+      extra: channel7 === "slack" ? h2(SlackBotMessageAccessEditor, {
+        channelsText,
+        sendersText,
+        disabled: saving,
+        onChannelsChange: (value) => {
+          setChannelsText(value);
+          setFeedback(null);
+        },
+        onSendersChange: (value) => {
+          setSendersText(value);
+          setFeedback(null);
+        }
+      }) : null,
       onChange: (group) => {
         setDraft((current) => ({ ...current, group }));
         setFeedback(null);
@@ -18931,21 +19929,120 @@ function AccessPolicySettingsPage({ channel: channel7, account, rpcCall, onSaved
 }
 
 // plugin-src/client/bot-general-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React30 = __toESM(require("react"), 1);
+
+// src/channels/shared/reply-content.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+var SET_REPLY_CONTENT_ENDPOINT = "bot.reply-content.set";
+var REPLY_CONTENT_KEYS = Object.freeze(["narration", "tools", "thinking"]);
+var DEFAULT_REPLY_CONTENT = Object.freeze({
+  narration: true,
+  tools: true,
+  thinking: true
+});
+function booleanOr(value, fallback) {
+  return typeof value === "boolean" ? value : fallback;
+}
+function normalizeReplyContent(value) {
+  const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  return Object.freeze({
+    narration: booleanOr(source.narration, DEFAULT_REPLY_CONTENT.narration),
+    tools: booleanOr(source.tools, DEFAULT_REPLY_CONTENT.tools),
+    thinking: booleanOr(source.thinking, DEFAULT_REPLY_CONTENT.thinking)
+  });
+}
+
+// plugin-src/client/bot-general-settings.js
+var REPLY_CONTENT_ROWS = Object.freeze([
+  ["narration", "\u8FC7\u7A0B\u6B63\u6587", "\u6B63\u5728\u6267\u884C\u65F6\u52A9\u624B\u7684\u8BF4\u660E\u6587\u5B57"],
+  ["tools", "\u5DE5\u5177\u6B65\u9AA4", "\u5DE5\u5177\u8C03\u7528\u3001\u7ED3\u679C\u4E0E\u5931\u8D25\u63D0\u793A"],
+  ["thinking", "\u601D\u8003\u8FC7\u7A0B", "\u6A21\u578B\u7684\u63A8\u7406\u8FC7\u7A0B\uFF08\u6E20\u9053\u652F\u6301\u65F6\uFF09"]
+]);
 function settingsFromResult(result2, botId) {
   if (result2?.ok !== true) throw new Error(result2?.error?.message || "\u65E0\u6CD5\u8BFB\u53D6\u901A\u7528\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
   const bot = result2.value?.bots?.find((entry) => entry.botId === botId);
   if (!bot) throw new Error("\u627E\u4E0D\u5230\u8981\u4FEE\u6539\u7684\u673A\u5668\u4EBA\u3002");
   return {
     busyMessageMode: normalizeBusyMessageMode(bot.busyMessageMode),
-    stepCardPanels: normalizeFeishuStepCardPanels(bot.stepCardPanels)
+    streamingCard: bot.streamingCard !== false,
+    stepCardPanels: normalizeFeishuStepCardPanels(bot.stepCardPanels),
+    replyContent: normalizeReplyContent(bot.replyContent),
+    voice: normalizeQqVoiceSettings(bot.voice)
   };
+}
+var SAVE_ENDPOINTS = Object.freeze({
+  busyMessageMode: SET_MESSAGE_MODE_ENDPOINT,
+  stepCardPanels: FEISHU_ENDPOINTS.setStepCardPanels,
+  streamingCard: DINGTALK_ENDPOINTS.setStreamingCard,
+  replyContent: SET_REPLY_CONTENT_ENDPOINT,
+  voice: SET_QQ_VOICE_ENDPOINT
+});
+function QqVoiceSettings({ id: id6, voice, disabled, save }) {
+  const durations = /* @__PURE__ */ new Set([5, 15, 30, QQ_VOICE_MAX_SECONDS, voice.maxSeconds]);
+  return h2(
+    React30.Fragment,
+    null,
+    h2(
+      "div",
+      { className: "dim-botGeneralRow dim-botGeneralPanelRow" },
+      h2(
+        "div",
+        { className: "dim-botGeneralText" },
+        h2("label", { className: "dim-botGeneralTitle", htmlFor: id6 }, "QQ \u8BED\u97F3\u6C14\u6CE1"),
+        h2(
+          "p",
+          { className: "dim-botGeneralHelp", id: `${id6}-description` },
+          "\u5C06\u77ED\u97F3\u9891\u4F5C\u4E3A\u8BED\u97F3\u53D1\u9001\u3002\u8D85\u65F6\u957F\u6216\u65E0\u6CD5\u8F6C\u6362\u65F6\u53D1\u9001\u539F\u6587\u4EF6\u3002"
+        )
+      ),
+      h2(
+        "div",
+        { className: "dim-botGeneralControl" },
+        h2("input", {
+          id: id6,
+          type: "checkbox",
+          role: "switch",
+          className: "dim-contextSwitch",
+          checked: voice.enabled,
+          disabled,
+          "aria-label": "QQ \u8BED\u97F3\u6C14\u6CE1",
+          "aria-describedby": `${id6}-description`,
+          onChange: (event) => void save("voice", { ...voice, enabled: event.target.checked })
+        })
+      )
+    ),
+    voice.enabled ? h2(
+      "div",
+      { className: "dim-botGeneralRow dim-botGeneralPanelRow" },
+      h2("label", { className: "dim-botGeneralTitle", htmlFor: `${id6}-limit` }, "\u8BED\u97F3\u65F6\u957F\u4E0A\u9650\uFF08\u79D2\uFF09"),
+      h2(
+        "div",
+        { className: "dim-botGeneralControl" },
+        h2("select", {
+          id: `${id6}-limit`,
+          value: voice.maxSeconds,
+          disabled,
+          "aria-label": "\u8BED\u97F3\u65F6\u957F\u4E0A\u9650\uFF08\u79D2\uFF09",
+          onChange: (event) => void save("voice", { ...voice, maxSeconds: Number(event.target.value) })
+        }, ...[...durations].sort((a, b) => a - b).map((value) => h2("option", { key: value, value }, String(value)))),
+        h2(
+          "svg",
+          { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+          h2("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+        )
+      )
+    ) : null
+  );
 }
 function BotGeneralSettingsPage({ channel: channel7, account, rpcCall }) {
   const modeId = React30.useId();
   const [settings, setSettings] = React30.useState(() => ({
     busyMessageMode: "queue",
-    stepCardPanels: normalizeFeishuStepCardPanels()
+    streamingCard: true,
+    stepCardPanels: normalizeFeishuStepCardPanels(),
+    replyContent: normalizeReplyContent(),
+    voice: normalizeQqVoiceSettings()
   }));
   const [savedSettings, setSavedSettings] = React30.useState(null);
   const [busy, setBusy] = React30.useState(false);
@@ -18984,8 +20081,7 @@ function BotGeneralSettingsPage({ channel: channel7, account, rpcCall }) {
     setBusy(true);
     setFeedback(null);
     try {
-      const endpoint = field2 === "stepCardPanels" ? FEISHU_ENDPOINTS.setStepCardPanels : SET_MESSAGE_MODE_ENDPOINT;
-      const saved = settingsFromResult(await rpcCall(endpoint, {
+      const saved = settingsFromResult(await rpcCall(SAVE_ENDPOINTS[field2], {
         botId: account.botId,
         [field2]: value
       }), account.botId);
@@ -19002,44 +20098,107 @@ function BotGeneralSettingsPage({ channel: channel7, account, rpcCall }) {
       if (mounted.current) setBusy(false);
     }
   };
+  const selectRow = (id6, label, help, value, onChange, ...options) => h2(
+    "div",
+    { className: "dim-botGeneralRow" },
+    h2(
+      "div",
+      { className: "dim-botGeneralText" },
+      h2("label", { className: "dim-botGeneralTitle", htmlFor: id6 }, label),
+      h2("p", { className: "dim-botGeneralHelp", id: `${id6}-description` }, help)
+    ),
+    h2(
+      "div",
+      { className: "dim-botGeneralControl" },
+      h2("select", {
+        id: id6,
+        value,
+        disabled: busy || savedSettings === null,
+        "aria-label": label,
+        "aria-describedby": `${id6}-description`,
+        onChange: (event) => void onChange(event.target.value)
+      }, ...options),
+      h2(
+        "svg",
+        { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+        h2("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+      )
+    )
+  );
   return h2(
     "section",
     { className: "dim-botGeneralSettings", "aria-label": "\u673A\u5668\u4EBA\u901A\u7528\u8BBE\u7F6E", "aria-busy": busy },
     h2(
       "div",
       { className: "dim-botGeneralList" },
+      selectRow(
+        modeId,
+        "\u6D88\u606F\u5904\u7406\u65B9\u5F0F",
+        mode === "queue" ? "\u5F53\u524D\u4EFB\u52A1\u7ED3\u675F\u540E\u5904\u7406\u65B0\u6D88\u606F" : "\u5C06\u65B0\u6D88\u606F\u8865\u5145\u5230\u5F53\u524D\u4EFB\u52A1",
+        mode,
+        (value) => save("busyMessageMode", value),
+        h2("option", { value: "queue" }, "\u6392\u961F"),
+        h2("option", { value: "steer" }, "\u63D2\u8BDD")
+      ),
+      channel7 === "dingtalk" ? selectRow(
+        `${modeId}-card`,
+        "\u56DE\u590D\u683C\u5F0F",
+        "\u63D0\u95EE\u6216\u5BA1\u6279\u540E\u7684\u56DE\u7B54\u59CB\u7EC8\u4EE5\u7EAF\u6587\u672C\u5355\u72EC\u53D1\u9001\u3002",
+        settings.streamingCard ? "card" : "text",
+        (value) => save("streamingCard", value === "card"),
+        h2("option", { value: "card" }, "\u6D41\u5F0F\u5361\u7247"),
+        h2("option", { value: "text" }, "\u7EAF\u6587\u672C")
+      ) : null,
       h2(
         "div",
-        { className: "dim-botGeneralRow" },
+        { className: "dim-botGeneralRow dim-botGeneralPanelRow" },
         h2(
           "div",
           { className: "dim-botGeneralText" },
-          h2("label", { className: "dim-botGeneralTitle", htmlFor: modeId }, "\u6D88\u606F\u5904\u7406\u65B9\u5F0F"),
-          h2("p", { className: "dim-botGeneralHelp", id: `${modeId}-description` }, mode === "queue" ? "\u5F53\u524D\u4EFB\u52A1\u7ED3\u675F\u540E\u5904\u7406\u65B0\u6D88\u606F" : "\u5C06\u65B0\u6D88\u606F\u8865\u5145\u5230\u5F53\u524D\u4EFB\u52A1")
+          h2("label", { className: "dim-botGeneralTitle", htmlFor: `${modeId}-reply-content` }, "\u6295\u9012\u5185\u5BB9"),
+          h2("p", {
+            className: "dim-botGeneralHelp",
+            id: `${modeId}-reply-content-description`
+          }, "\u6700\u7EC8\u56DE\u7B54\u59CB\u7EC8\u53D1\u9001\uFF1B\u5173\u95ED\u7684\u9879\u4E0D\u518D\u63A8\u9001\u3002")
+        )
+      ),
+      ...REPLY_CONTENT_ROWS.map(([field2, label, help]) => h2(
+        "div",
+        {
+          key: field2,
+          className: "dim-botGeneralRow dim-botGeneralPanelRow"
+        },
+        h2(
+          "div",
+          { className: "dim-botGeneralText" },
+          h2("label", { className: "dim-botGeneralTitle", htmlFor: `${modeId}-${field2}` }, label),
+          h2("p", { className: "dim-botGeneralHelp" }, help)
         ),
         h2(
           "div",
           { className: "dim-botGeneralControl" },
-          h2(
-            "select",
-            {
-              id: modeId,
-              value: mode,
-              disabled: busy || savedSettings === null,
-              "aria-label": "\u6D88\u606F\u5904\u7406\u65B9\u5F0F",
-              "aria-describedby": `${modeId}-description`,
-              onChange: (event) => void save("busyMessageMode", event.target.value)
-            },
-            h2("option", { value: "queue" }, "\u6392\u961F"),
-            h2("option", { value: "steer" }, "\u63D2\u8BDD")
-          ),
-          h2(
-            "svg",
-            { width: 14, height: 14, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
-            h2("path", { d: "m4 6 4 4 4-4", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
-          )
+          h2("input", {
+            id: `${modeId}-${field2}`,
+            type: "checkbox",
+            role: "switch",
+            className: "dim-contextSwitch",
+            checked: settings.replyContent[field2],
+            disabled: busy || savedSettings === null,
+            "aria-label": label,
+            "aria-describedby": `${modeId}-reply-content-description`,
+            onChange: (event) => void save("replyContent", {
+              ...settings.replyContent,
+              [field2]: event.target.checked
+            })
+          })
         )
-      ),
+      )),
+      channel7 === "qq" ? h2(QqVoiceSettings, {
+        id: `${modeId}-voice`,
+        voice: settings.voice,
+        disabled: busy || savedSettings === null,
+        save
+      }) : null,
       channel7 === "feishu" ? [
         ["thinkingExpanded", "\u5C55\u5F00\u601D\u8003\u8FC7\u7A0B"],
         ["toolsExpanded", "\u5C55\u5F00\u5DE5\u5177\u6458\u8981"]
@@ -19090,6 +20249,7 @@ function BotGeneralSettingsPage({ channel: channel7, account, rpcCall }) {
 }
 
 // plugin-src/client/bot-settings-tabs.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React31 = __toESM(require("react"), 1);
 function revealTab(strip, tab) {
   if (!strip || !tab) return;
@@ -19206,12 +20366,15 @@ function BotSettingsTabs({ tabs, activeTabId, onChange }) {
 }
 
 // plugin-src/client/ds-bot-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React33 = __toESM(require("react"), 1);
 
 // plugin-src/client/ds-bot-avatar.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React32 = __toESM(require("react"), 1);
 
 // plugin-src/client/ds-bot-avatar-data.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var SHAPES = {
   "whale": {
     "label": "Whale",
@@ -20102,6 +21265,7 @@ function DsBotSettingsPage({ botId, rpcCall }) {
 }
 
 // plugin-src/client/channels/feishu/group-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React34 = __toESM(require("react"), 1);
 var GROUP_MESSAGE_PERMISSION_OPERATION2 = FEISHU_REGISTRATION_OPERATIONS.GROUP_MESSAGE_PERMISSION;
 function SettingsButton({ children, kind = "secondary", className = "", ...props }) {
@@ -20224,7 +21388,7 @@ function GroupResponseModeEditor({
     h2(
       "p",
       { className: "dim-feishuGroupHelp" },
-      current === "mention" ? permissionGranted ? "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\uFF0C\u518D\u6B21\u5207\u6362\u65E0\u9700\u6388\u6743\u3002" : "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\uFF1B\u7FA4\u804A\u4EC5\u5904\u7406\u660E\u786E @\u5F53\u524D\u673A\u5668\u4EBA\u7684\u6D88\u606F\u3002\u4E5F\u53EF\u5355\u72EC\u6388\u6743\u91C7\u96C6\u7FA4\u6D88\u606F\uFF0C\u4FDD\u6301\u4EC5 @ \u65F6\u56DE\u590D\u3002" : permissionGranted ? "\u5DF2\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF08im:message.group_msg\uFF09\uFF1B\u673A\u5668\u4EBA\u4F1A\u5904\u7406\u7FA4\u804A\u4E2D\u7684\u6240\u6709\u53EF\u89C1\u6D88\u606F\u3002" : "\u5C1A\u672A\u786E\u8BA4\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u8BF7\u5B8C\u6210\u98DE\u4E66\u6388\u6743\u3002"
+      current === "mention" ? permissionGranted ? "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u5F00\u542F\u8BDD\u9898\u56DE\u590D\u540E\uFF0C\u53EF\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\u3002\u7FA4\u6D88\u606F\u6743\u9650\u5DF2\u5F00\u901A\u3002" : "\u79C1\u804A\u59CB\u7EC8\u54CD\u5E94\u3002\u7FA4\u804A\u4E2D\u8BF7\u5148 @\u5F53\u524D\u673A\u5668\u4EBA\u63D0\u95EE\u3002\u53EF\u5355\u72EC\u6388\u6743\u63A5\u6536\u7FA4\u6D88\u606F\uFF0C\u5728\u673A\u5668\u4EBA\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u7FA4\u5185\u5176\u4ED6\u6D88\u606F\u4ECD\u9700 @\u3002" : permissionGranted ? "\u5DF2\u5F00\u901A\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF08im:message.group_msg\uFF09\uFF1B\u673A\u5668\u4EBA\u4F1A\u5904\u7406\u7FA4\u804A\u4E2D\u7684\u6240\u6709\u53EF\u89C1\u6D88\u606F\u3002" : "\u5C1A\u672A\u786E\u8BA4\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\uFF0C\u8BF7\u5B8C\u6210\u98DE\u4E66\u6388\u6743\u3002"
     ),
     current === "all" || !permissionGranted ? h2(
       "div",
@@ -20290,7 +21454,7 @@ function MentionTopicReplyEditor({ value = true, disabled = false, onSave }) {
     h2(
       "p",
       { className: "dim-feishuGroupHelp" },
-      "\u5F00\u542F\u540E\uFF0C\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\uFF0C\u673A\u5668\u4EBA\u4F1A\u5728\u90A3\u6761\u6D88\u606F\u4E0B\u65B0\u5EFA\u4E00\u4E2A\u98DE\u4E66\u8BDD\u9898\u5E76\u5728\u8BDD\u9898\u5185\u56DE\u7B54\uFF1B\u8BE5\u8BDD\u9898\u662F\u4E00\u6761\u72EC\u7ACB\u4F1A\u8BDD\uFF0C\u8BDD\u9898\u91CC\u7684\u540E\u7EED\u6D88\u606F\u90FD\u5C5E\u4E8E\u540C\u4E00\u4E2A\u4F1A\u8BDD\u3002\u53EA\u53D1\u4E00\u4E2A @\u673A\u5668\u4EBA\uFF08\u6253\u5F00\u83DC\u5355\uFF09\u4E0D\u4F1A\u65B0\u5EFA\u8BDD\u9898\uFF0C\u6CA1\u6709 @\u673A\u5668\u4EBA \u7684\u6D88\u606F\u4E5F\u7559\u5728\u539F\u6765\u7684\u4F1A\u8BDD\u91CC\u3002"
+      "\u5728\u7FA4\u804A\u6216\u79C1\u804A\u91CC @\u673A\u5668\u4EBA \u63D0\u95EE\u4F1A\u5F00\u542F\u72EC\u7ACB\u8BDD\u9898\uFF0C\u540E\u7EED\u6D88\u606F\u6CBF\u7528\u540C\u4E00\u4F1A\u8BDD\u3002\u7FA4\u804A\u4E2D\uFF0C\u673A\u5668\u4EBA\u83B7\u5F97\u201C\u83B7\u53D6\u7FA4\u7EC4\u4E2D\u6240\u6709\u6D88\u606F\u201D\u6743\u9650\u540E\uFF0C\u6210\u5458\u53EF\u5728\u5B83\u521B\u5EFA\u7684\u8BDD\u9898\u4E2D\u76F4\u63A5\u8FFD\u95EE\uFF0C\u65E0\u9700\u518D\u6B21 @\u3002\u53EA\u53D1 @\u673A\u5668\u4EBA \u4F1A\u6253\u5F00\u83DC\u5355\u3002"
     ),
     error ? h2("p", {
       className: "dim-feishuGroupError",
@@ -20697,9 +21861,11 @@ function FeishuGroupSettingsPage({ account, rpcCall }) {
 }
 
 // plugin-src/client/channels/feishu/voice-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React36 = __toESM(require("react"), 1);
 
 // plugin-src/client/channels/feishu/voice-editor.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React35 = __toESM(require("react"), 1);
 function VoiceEditor({ value = null, disabled = false, onSave }) {
   const [enabled, setEnabled] = React35.useState(value != null);
@@ -20891,6 +22057,7 @@ function FeishuVoiceSettingsPage({ account, rpcCall }) {
 }
 
 // plugin-src/client/channels/feishu/slash-panel-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React37 = __toESM(require("react"), 1);
 var MANIFEST_BY_NAME = new Map(SLASH_COMMAND_MANIFEST.map((entry) => [entry.command, entry]));
 var ALL_COMMANDS = Object.freeze(SLASH_COMMAND_MANIFEST.map((entry) => entry.command));
@@ -21194,6 +22361,7 @@ function FeishuSlashPanelSettingsPage({ account, rpcCall, onSaved }) {
 }
 
 // plugin-src/client/channels/feishu/conversation-directory-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React38 = __toESM(require("react"), 1);
 function ConfigForm({ title, value, inherited, busy, onSave, onClear }) {
   const id6 = React38.useId();
@@ -21305,6 +22473,7 @@ function FeishuConversationDirectorySettingsPage({ account, rpcCall }) {
 }
 
 // plugin-src/client/channels/telegram/group-triggers-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React39 = __toESM(require("react"), 1);
 var GROUP_TRIGGERS_ENDPOINTS = Object.freeze({
   get: "bot.group-triggers.get",
@@ -21326,8 +22495,8 @@ function isListMode(mode) {
 function modeLabel(value) {
   return GROUP_TRIGGER_MODE_OPTIONS.find((option) => option.value === value)?.label ?? GROUP_TRIGGER_MODE_OPTIONS[0].label;
 }
-function splitMemberIds(text8) {
-  return String(text8 ?? "").split(/[\s,;]+/).map((item) => item.trim()).filter(Boolean);
+function splitMemberIds(text9) {
+  return String(text9 ?? "").split(/[\s,;]+/).map((item) => item.trim()).filter(Boolean);
 }
 function entryFromConfig(value) {
   const mode = GROUP_TRIGGER_MODE_OPTIONS.some((option) => option.value === value?.mode) ? value.mode : "off";
@@ -21686,6 +22855,77 @@ function TelegramGroupTriggersSettings({ account, rpcCall }) {
   );
 }
 
+// plugin-src/client/delivery-sync-rpc.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
+// src/channels/shared/delivery-sync-settings.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+var DELIVERY_SYNC_ICON_MAX_LENGTH = 32;
+var DEFAULT_DELIVERY_SYNC_SETTINGS = Object.freeze({
+  // Mirror the user's own Web input into the chat. Off by default: a chat that
+  // receives every desktop keystroke is noisy until the reader asks for it.
+  mirrorUserInput: false,
+  // Deliver the model answer of a turn that did not start in this chat. Off by
+  // default like the input mirror: mirroring is something the reader asks for,
+  // never something a fresh or unreadable document starts on its own.
+  deliverModelAnswers: false,
+  inputIcon: "",
+  modelIcon: ""
+});
+var CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/u;
+function isRecord9(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function normalizeDeliverySyncIcon(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (trimmed.length > DELIVERY_SYNC_ICON_MAX_LENGTH) return "";
+  if (CONTROL_CHARACTER.test(trimmed)) return "";
+  return trimmed;
+}
+function booleanOr2(value, fallback) {
+  return typeof value === "boolean" ? value : fallback;
+}
+function normalizeDeliverySyncSettings(value) {
+  if (!isRecord9(value)) return null;
+  return Object.freeze({
+    mirrorUserInput: booleanOr2(value.mirrorUserInput, DEFAULT_DELIVERY_SYNC_SETTINGS.mirrorUserInput),
+    deliverModelAnswers: booleanOr2(
+      value.deliverModelAnswers,
+      DEFAULT_DELIVERY_SYNC_SETTINGS.deliverModelAnswers
+    ),
+    inputIcon: normalizeDeliverySyncIcon(value.inputIcon),
+    modelIcon: normalizeDeliverySyncIcon(value.modelIcon)
+  });
+}
+
+// plugin-src/client/delivery-sync-rpc.js
+var DELIVERY_SYNC_SETTINGS_RPC_CHANNEL = "/dsh-im-delivery-sync";
+var DELIVERY_SYNC_SETTINGS_ENDPOINTS = Object.freeze({
+  get: "settings.delivery-sync.get",
+  set: "settings.delivery-sync.set",
+  getLanguage: "settings.language.get",
+  setLanguage: "settings.language.set"
+});
+function unwrapDeliverySyncResult(result2) {
+  if (result2?.ok === true) return result2.value;
+  if (result2?.ok === false) {
+    const error = new Error(result2.error?.message || "\u65E0\u6CD5\u8BFB\u53D6\u6216\u4FDD\u5B58\u4F1A\u8BDD\u540C\u6B65\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+    error.code = result2.error?.code;
+    throw error;
+  }
+  return result2;
+}
+async function readDeliverySyncSettings(rpcCall, signal) {
+  if (typeof rpcCall !== "function") throw new Error("\u6295\u9012\u540C\u6B65\u8BBE\u7F6E\u901A\u9053\u4E0D\u53EF\u7528\u3002");
+  const settings = normalizeDeliverySyncSettings(
+    unwrapDeliverySyncResult(await rpcCall(DELIVERY_SYNC_SETTINGS_ENDPOINTS.get, {}, signal))
+  );
+  if (!settings) throw new Error("\u4F1A\u8BDD\u540C\u6B65\u8BBE\u7F6E\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u54CD\u5E94\u3002");
+  return settings;
+}
+
 // plugin-src/client/delivery-settings.js
 var DELIVERY_RPC_CHANNEL = "/dsh-im-delivery";
 var DELIVERY_DOCS_URL = Object.freeze({
@@ -21873,18 +23113,18 @@ function validSuggestions(definition, value) {
   });
 }
 function maskRouteValue(value) {
-  const text8 = String(value ?? "").trim();
-  if (!text8) return "";
-  const at = text8.indexOf("@");
+  const text9 = String(value ?? "").trim();
+  if (!text9) return "";
+  const at = text9.indexOf("@");
   if (at > 0) {
-    const local = text8.slice(0, at);
-    const domain = text8.slice(at);
+    const local = text9.slice(0, at);
+    const domain = text9.slice(at);
     const visible = local.length <= 4 ? `${local.slice(0, 1)}\u2022\u2022${local.slice(-1)}` : `${local.slice(0, 3)}\u2026${local.slice(-2)}`;
     return `${visible}${domain}`;
   }
-  if (text8.length <= 6) return `${text8.slice(0, 2)}\u2026${text8.slice(-1)}`;
-  if (text8.length <= 12) return `${text8.slice(0, 3)}\u2026${text8.slice(-3)}`;
-  return `${text8.slice(0, 5)}\u2026${text8.slice(-4)}`;
+  if (text9.length <= 6) return `${text9.slice(0, 2)}\u2026${text9.slice(-1)}`;
+  if (text9.length <= 12) return `${text9.slice(0, 3)}\u2026${text9.slice(-3)}`;
+  return `${text9.slice(0, 5)}\u2026${text9.slice(-4)}`;
 }
 function suggestionFallbackName(definition, suggestion) {
   const displayName = suggestionDisplayName(suggestion);
@@ -21994,7 +23234,7 @@ function TargetForm({
       h2(
         "p",
         { style: { color: "#92400e", background: "#fffbeb", padding: "8px 10px", borderRadius: "6px", fontSize: "12px", lineHeight: 1.5 } },
-        "\u76EE\u6807\u662F\u7EC6\u7C92\u5EA6\u8BBE\u7F6E\uFF1A\u67D0\u4E2A\u673A\u5668\u4EBA\u4E00\u65E6\u914D\u7F6E\u4E86\u76EE\u6807\uFF08\u54EA\u6015\u5173\u95ED\u4F1A\u8BDD\u540C\u6B65\uFF09\uFF0C\u8BE5\u673A\u5668\u4EBA\u7684\u6295\u9012\u5C31\u6309\u76EE\u6807\u8D70\u3002\u5982\u9700\u4F7F\u7528\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u91CC\u7684\u7B80\u5355\u5F00\u5173\uFF0C\u8BF7\u5148\u5220\u9664\u8BE5\u673A\u5668\u4EBA\u7684\u5168\u90E8\u76EE\u6807\u3002"
+        "\u4FDD\u5B58\u76EE\u6807\u540E\uFF0C\u8BF7\u4E3A\u9700\u8981\u540C\u6B65\u7684\u79C1\u804A\u5F00\u542F\u300C\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65\u300D\uFF0C\u518D\u5230\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u9009\u62E9\u8981\u540C\u6B65\u7684\u5185\u5BB9\u3002"
       ),
       editing ? initialValue?.sessionSync?.enabled ? h2("p", null, "\u4FEE\u6539\u63A5\u6536\u4F4D\u7F6E\u4F1A\u5173\u95ED\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65\u3002") : null : h2("p", null, source === "suggestion" ? "\u5DF2\u4ECE\u4F1A\u8BDD\u81EA\u52A8\u586B\u5165\u76EE\u6807\u4FE1\u606F\uFF1B\u786E\u8BA4\u540E\u518D\u4FDD\u5B58\u3002" : "\u8BF7\u624B\u52A8\u586B\u5199\u4ECE\u5BF9\u5E94\u5E73\u53F0\u53D6\u5F97\u7684\u539F\u751F\u6807\u8BC6\u3002")
     ),
@@ -22107,7 +23347,34 @@ function suggestionOptionLabel(definition, suggestion, added) {
   const name2 = suggestionDisplayName(suggestion);
   const type = localizeText(kindLabel(definition, suggestion.kind));
   const route = fieldsFor(definition, suggestion.kind).map((field2) => maskRouteValue(suggestion.route?.[field2.key])).filter(Boolean).join(" \xB7 ");
-  return [name2, type, route, added ? localizeText("\u5DF2\u6DFB\u52A0") : null].filter(Boolean).join(" \xB7 ");
+  return [name2, type, route, ...suggestionContextParts(suggestion), added ? localizeText("\u5DF2\u6DFB\u52A0") : null].filter(Boolean).join(" \xB7 ");
+}
+function speakerNameOf(suggestion) {
+  const context = suggestion?.context;
+  if (!context || typeof context !== "object" || Array.isArray(context)) return null;
+  return typeof context.speakerName === "string" && context.speakerName ? context.speakerName : null;
+}
+function spokeAtText(value) {
+  const at = Date.parse(String(value ?? ""));
+  if (!Number.isFinite(at)) return "";
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1e3));
+  if (seconds < 60) return localizeText("\u521A\u521A");
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return localizeTemplate("{n} \u5206\u949F\u524D", { n: minutes });
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return localizeTemplate("{n} \u5C0F\u65F6\u524D", { n: hours });
+  const days = Math.round(hours / 24);
+  if (days < 7) return localizeTemplate("{n} \u5929\u524D", { n: days });
+  const date = new Date(at);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function suggestionContextParts(suggestion) {
+  const context = suggestion?.context;
+  if (!context || typeof context !== "object" || Array.isArray(context)) return [];
+  return [
+    typeof context.speakerName === "string" && context.speakerName ? context.speakerName : null,
+    spokeAtText(context.lastSpokeAt) || null
+  ].filter(Boolean);
 }
 function TargetSuggestionPicker({
   definition,
@@ -22115,12 +23382,25 @@ function TargetSuggestionPicker({
   suggestions,
   error,
   targets,
+  batch,
   onRefresh,
   onSelect,
+  onCreateSelected,
   onManual,
   onCancel
 }) {
   const configured = new Set(targets.map((target) => routeIdentity(definition, target)).filter(Boolean));
+  const [selected, setSelected] = React40.useState(() => /* @__PURE__ */ new Set());
+  const selectable = suggestions.filter((suggestion) => suggestion && !configured.has(routeIdentity(definition, suggestion)));
+  const selectedSuggestions = selectable.filter((suggestion) => selected.has(suggestion));
+  const toggle = (suggestion) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(suggestion)) next.delete(suggestion);
+      else next.add(suggestion);
+      return next;
+    });
+  };
   return h2(
     "section",
     { className: "dim-targetSuggestions", "aria-label": "\u4ECE\u5DF2\u804A\u8FC7\u7684\u4F1A\u8BDD\u9009\u62E9" },
@@ -22131,7 +23411,7 @@ function TargetSuggestionPicker({
         "div",
         null,
         h2("h3", null, "\u4ECE\u5DF2\u804A\u8FC7\u7684\u4F1A\u8BDD\u9009\u62E9"),
-        h2("p", null, "\u9009\u62E9\u540E\u4F1A\u81EA\u52A8\u586B\u5199\u76EE\u6807\u4FE1\u606F\u548C\u8C03\u7528\u522B\u540D\uFF0C\u786E\u8BA4\u540E\u518D\u4FDD\u5B58\u3002")
+        h2("p", null, "\u52FE\u9009\u4F1A\u8BDD\u53EF\u6279\u91CF\u521B\u5EFA\u76EE\u6807\uFF1B\u70B9\u51FB\u4F1A\u8BDD\u540D\u79F0\u53EF\u5148\u67E5\u770B\u518D\u4FDD\u5B58\u3002")
       ),
       h2(DeliveryButton, {
         onClick: () => void onRefresh(),
@@ -22149,47 +23429,99 @@ function TargetSuggestionPicker({
       h2("strong", null, "\u8FD8\u6CA1\u6709\u53EF\u9009\u62E9\u7684\u4F1A\u8BDD"),
       h2("p", null, "\u5148\u5728\u5BF9\u5E94\u5E73\u53F0\u4E0E\u673A\u5668\u4EBA\u804A\u4E00\u6761\u6D88\u606F\uFF0C\u518D\u5237\u65B0\u3002")
     ) : h2(
-      "label",
-      { className: "dim-targetSuggestionField" },
-      h2("span", null, "\u5DF2\u804A\u4F1A\u8BDD"),
-      h2(
-        "select",
-        {
-          name: "suggestion",
-          value: "",
-          onChange: (event) => {
-            if (event.target.value === "") return;
-            const suggestion = suggestions[Number(event.target.value)];
-            if (suggestion) onSelect(suggestion);
-          }
-        },
-        h2("option", { value: "", disabled: true }, "\u4ECE\u4F1A\u8BDD\u9009\u62E9targetID"),
-        suggestions.map((suggestion, index) => {
-          const identity = routeIdentity(definition, suggestion);
-          const added = configured.has(identity);
-          return React40.createElement("option", {
+      "ul",
+      { className: "dim-targetSuggestionList" },
+      suggestions.map((suggestion, index) => {
+        const identity = routeIdentity(definition, suggestion);
+        const added = configured.has(identity);
+        const checked = selected.has(suggestion);
+        return h2(
+          "li",
+          {
             key: suggestion.id ?? suggestion.suggestionId ?? `${identity}:${index}`,
-            value: String(index),
-            disabled: added
-          }, suggestionOptionLabel(definition, suggestion, added));
-        })
-      )
+            className: "dim-targetSuggestionRow",
+            "data-added": added ? "true" : void 0
+          },
+          h2(
+            "label",
+            { className: "dim-targetSuggestionCheck" },
+            h2("input", {
+              type: "checkbox",
+              checked: checked && !added,
+              disabled: added,
+              onChange: () => toggle(suggestion),
+              "aria-label": "\u9009\u62E9\u6B64\u4F1A\u8BDD"
+            }),
+            // Platform-provided names and ids render verbatim, outside
+            // the h() localization wrapper, exactly like the option
+            // labels this list replaces.
+            React40.createElement("button", {
+              type: "button",
+              className: "dim-targetSuggestionName",
+              disabled: added,
+              title: added ? localizeText("\u5DF2\u6DFB\u52A0") : void 0,
+              onClick: () => onSelect(suggestion)
+            }, suggestionOptionLabel(definition, suggestion, added))
+          ),
+          added ? h2("span", { className: "dim-targetSuggestionAdded" }, localizeText("\u5DF2\u6DFB\u52A0")) : null
+        );
+      })
     ),
+    batch?.phase === "running" ? h2("p", { className: "dim-targetFeedback", role: "status" }, localizeTemplate("\u6B63\u5728\u521B\u5EFA {done}/{total} \u4E2A\u76EE\u6807\u2026", {
+      done: batch.done,
+      total: batch.total
+    })) : batch?.phase === "done" ? h2(
+      "div",
+      { className: "dim-targetFeedback", role: "status", "data-tone": batch.failures.length ? "error" : "success" },
+      h2("p", null, localizeTemplate("\u5DF2\u521B\u5EFA {n} \u4E2A\u76EE\u6807\u3002", { n: batch.created })),
+      batch.failures.length ? h2("ul", { className: "dim-targetBatchFailures" }, batch.failures.map((failure, failureIndex) => h2(
+        "li",
+        { key: failureIndex },
+        `${failure.label}\uFF1A${failure.message}`
+      ))) : null
+    ) : null,
     h2(
       "div",
       { className: "dim-targetFormActions" },
       h2(DeliveryButton, { onClick: onCancel }, "\u53D6\u6D88"),
-      h2(DeliveryButton, { onClick: onManual }, "\u624B\u52A8\u586B\u5199\uFF08\u9AD8\u7EA7\uFF09")
+      h2(DeliveryButton, { onClick: onManual }, "\u624B\u52A8\u586B\u5199\uFF08\u9AD8\u7EA7\uFF09"),
+      h2(DeliveryButton, {
+        kind: "primary",
+        disabled: batch?.phase === "running" || selectedSuggestions.length === 0,
+        onClick: () => void onCreateSelected(selectedSuggestions)
+      }, selectedSuggestions.length > 0 ? localizeTemplate("\u521B\u5EFA\u9009\u4E2D\u76EE\u6807\uFF08{n}\uFF09", { n: selectedSuggestions.length }) : localizeText("\u521B\u5EFA\u9009\u4E2D\u76EE\u6807"))
     )
   );
 }
-function TargetRow({ definition, target, botId, connected, rpcCall, onChanged, onEdit }) {
+function canCheckSync(target) {
+  return target.sessionSync?.enabled === true && target.sessionSync.state !== "unavailable";
+}
+function syncNoticeFor({ mirrorUserInput, deliverModelAnswers }) {
+  if (!mirrorUserInput && !deliverModelAnswers) {
+    return "\u5168\u5C40\u6295\u9012\u5DF2\u5173\u95ED\uFF0CWeb \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\u4E0E\u56DE\u7B54\u90FD\u4E0D\u4F1A\u540C\u6B65\u3002\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u548C\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002";
+  }
+  if (!mirrorUserInput) return "\u5982\u9700\u540C\u6B65 Web \u548C\u684C\u9762\u7AEF\u7684\u63D0\u95EE\uFF0C\u8BF7\u5F00\u542F\u300C\u955C\u50CF Web \u4E2D\u8F93\u5165\u7684\u6D88\u606F\u300D\u3002";
+  if (!deliverModelAnswers) return "\u5982\u9700\u540C\u6B65\u6A21\u578B\u7684\u6700\u7EC8\u56DE\u7B54\uFF0C\u8BF7\u5F00\u542F\u300C\u6295\u9012\u6A21\u578B\u56DE\u7B54\u300D\u3002";
+  return null;
+}
+function TargetRow({
+  definition,
+  target,
+  botId,
+  connected,
+  rpcCall,
+  onChanged,
+  onEdit,
+  syncNotice,
+  onOpenDeliverySettings
+}) {
   const [action, setAction] = React40.useState(null);
   const [testState, setTestState] = React40.useState(null);
   const [syncFeedback, setSyncFeedback] = React40.useState(null);
   const [copyState, setCopyState] = React40.useState(null);
   const [confirmDelete, setConfirmDelete] = React40.useState(false);
   const sessionSync = target.sessionSync ?? { enabled: false, state: "unavailable" };
+  const noticeId = React40.useId();
   const syncDescription = sessionSync.state === "active" ? "\u81EA\u52A8\u8DDF\u968F\u8BE5\u79C1\u804A\u7684\u5F53\u524D\u4F1A\u8BDD" : sessionSync.state === "waiting" ? "\u7B49\u5F85\u8BE5\u79C1\u804A\u5EFA\u7ACB\u65B0\u4F1A\u8BDD" : sessionSync.state === "unavailable" ? "\u4EC5\u652F\u6301\u5DF2\u7ECF\u804A\u8FC7\u3001\u5DF2\u5EFA\u7ACB\u5F53\u524D\u4F1A\u8BDD\u4E14\u4F7F\u7528\u5F53\u524D Host Harness \u7684\u79C1\u804A\u76EE\u6807" : "\u5173\u95ED\u65F6\u4E0D\u53D1\u9001 DSH \u4F1A\u8BDD\u6D88\u606F";
   const testTarget = async () => {
     setAction("test");
@@ -22287,9 +23619,16 @@ function TargetRow({ definition, target, botId, connected, rpcCall, onChanged, o
         checked: sessionSync.enabled === true,
         disabled: Boolean(action) || sessionSync.enabled !== true && sessionSync.state === "unavailable",
         onChange: (event) => void setSessionSync(event.target.checked),
-        "aria-label": "\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65"
+        "aria-label": "\u4F1A\u8BDD\u53CC\u5411\u540C\u6B65",
+        "aria-describedby": syncNotice ? noticeId : void 0
       })
     ),
+    syncNotice ? h2(
+      "div",
+      { className: "dim-targetSyncNotice", role: "status" },
+      h2("span", { id: noticeId }, syncNotice),
+      onOpenDeliverySettings ? h2(DeliveryButton, { onClick: onOpenDeliverySettings }, "\u524D\u5F80\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012") : null
+    ) : null,
     copyState ? h2("p", { className: "dim-targetFeedback", role: "status" }, copyState) : null,
     syncFeedback ? h2("p", {
       className: "dim-targetFeedback",
@@ -22333,6 +23672,8 @@ function DeliveryTargetSettingsPage({
   channel: channel7,
   account,
   rpcCall,
+  deliverySyncRpcCall,
+  onOpenDeliverySettings,
   accessRpcCall,
   onBack
 }) {
@@ -22340,19 +23681,27 @@ function DeliveryTargetSettingsPage({
   const [activeTabId, setActiveTabId] = React40.useState(BOT_SETTINGS_TABS[0].id);
   const [phase, setPhase] = React40.useState("loading");
   const [targets, setTargets] = React40.useState([]);
+  const [syncNotice, setSyncNotice] = React40.useState(null);
   const [suggestionPhase, setSuggestionPhase] = React40.useState("idle");
   const [suggestions, setSuggestions] = React40.useState([]);
   const [suggestionError, setSuggestionError] = React40.useState(null);
+  const [batch, setBatch] = React40.useState(null);
+  const batchRunning = React40.useRef(false);
+  const pendingBatchIds = React40.useRef(/* @__PURE__ */ new Map());
   const [error, setError] = React40.useState(null);
   const [editor, setEditor] = React40.useState(null);
   const [saving, setSaving] = React40.useState(false);
   const [botCopyState, setBotCopyState] = React40.useState(null);
   const [accessPolicy, setAccessPolicy] = React40.useState(account.accessPolicy);
+  const [botMessageAccess, setBotMessageAccess] = React40.useState(account.botMessageAccess);
   const [slashPanel, setSlashPanel] = React40.useState(account.slashPanel);
   const mounted = React40.useRef(true);
   React40.useEffect(() => {
     setAccessPolicy(account.accessPolicy);
   }, [account.botId, account.accessPolicy]);
+  React40.useEffect(() => {
+    setBotMessageAccess(account.botMessageAccess);
+  }, [account.botId, account.botMessageAccess]);
   React40.useEffect(() => {
     setSlashPanel(account.slashPanel);
   }, [account.botId, account.slashPanel]);
@@ -22366,8 +23715,10 @@ function DeliveryTargetSettingsPage({
     try {
       const value = await invoke(DELIVERY_ENDPOINTS.list, { botId: account.botId }, signal);
       if (signal?.aborted || !mounted.current) return;
-      setTargets(targetsFrom(value));
+      const next = targetsFrom(value);
+      setTargets(next);
       setPhase("ready");
+      return next;
     } catch (caught) {
       if (signal?.aborted || caught?.name === "AbortError" || !mounted.current) return;
       setError(presentError14(caught, "\u65E0\u6CD5\u8BFB\u53D6\u6295\u9012\u76EE\u6807\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002"));
@@ -22397,6 +23748,18 @@ function DeliveryTargetSettingsPage({
       controller.abort();
     };
   }, [loadTargets]);
+  React40.useEffect(() => {
+    setSyncNotice(null);
+    if (activeTabId !== "delivery" || !targets.some(canCheckSync)) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void readDeliverySyncSettings(deliverySyncRpcCall, signal).then((settings) => {
+      if (!signal.aborted) setSyncNotice(syncNoticeFor(settings));
+    }, () => {
+      if (!signal.aborted) setSyncNotice("\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u6295\u9012\u8BBE\u7F6E\uFF0C\u8BF7\u5728\u300C\u901A\u7528\u8BBE\u7F6E \u2192 \u6295\u9012\u300D\u68C0\u67E5\u540C\u6B65\u5F00\u5173\u3002");
+    });
+    return () => controller.abort();
+  }, [activeTabId, targets, deliverySyncRpcCall]);
   if (!definition) {
     return h2(
       "section",
@@ -22429,6 +23792,7 @@ function DeliveryTargetSettingsPage({
   };
   const openSuggestionPicker = () => {
     setEditor({ mode: "suggestions" });
+    setBatch(null);
     void loadSuggestions();
   };
   const selectSuggestion = (suggestion) => {
@@ -22444,11 +23808,80 @@ function DeliveryTargetSettingsPage({
       draftKey: identity,
       initialValue: {
         targetId: randomTargetId(targets),
-        name: suggestionFallbackName(definition, suggestion),
+        name: speakerNameOf(suggestion) ?? suggestionFallbackName(definition, suggestion),
         kind: suggestion.kind,
         route
       }
     });
+  };
+  const createSelectedSuggestions = async (chosen) => {
+    if (chosen.length === 0 || batchRunning.current) return;
+    batchRunning.current = true;
+    setBatch({ phase: "running", done: 0, total: chosen.length });
+    const failures = [];
+    let created = 0;
+    try {
+      const current = await loadTargets({ silent: true });
+      if (!mounted.current) return;
+      if (!current) {
+        setBatch({ phase: "done", created, failures: chosen.map((suggestion) => ({
+          label: suggestionOptionLabel(definition, suggestion, false),
+          message: localizeText("\u65E0\u6CD5\u8BFB\u53D6\u6295\u9012\u76EE\u6807\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002")
+        })) });
+        return;
+      }
+      const configured = new Map(current.map((target) => [routeIdentity(definition, target), target]));
+      const pending = pendingBatchIds.current;
+      const reserved = [...current, ...pending.values()].map((target) => ({ targetId: target.targetId }));
+      for (let index = 0; index < chosen.length; index += 1) {
+        if (!mounted.current) return;
+        const suggestion = chosen[index];
+        const identity = routeIdentity(definition, suggestion);
+        const key = JSON.stringify([channel7, account.botId, identity]);
+        setBatch({ phase: "running", done: index, total: chosen.length });
+        if (configured.has(identity)) {
+          if (pending.get(key)?.targetId === configured.get(identity).targetId) created += 1;
+          pending.delete(key);
+          continue;
+        }
+        try {
+          let target = pending.get(key);
+          if (!target) {
+            const name2 = speakerNameOf(suggestion);
+            target = {
+              targetId: randomTargetId(reserved),
+              kind: suggestion.kind,
+              route: suggestion.route,
+              ...name2 ? { name: name2 } : {}
+            };
+            reserved.push(target);
+            pending.set(key, target);
+          }
+          await invoke(DELIVERY_ENDPOINTS.create, { botId: account.botId, target });
+          pending.delete(key);
+          created += 1;
+        } catch (caught) {
+          failures.push({
+            key,
+            identity,
+            label: suggestionOptionLabel(definition, suggestion, false),
+            message: presentError14(caught, "\u521B\u5EFA\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002")
+          });
+        }
+      }
+      const saved = await loadTargets({ silent: true });
+      if (!mounted.current) return;
+      const unresolved = failures.filter(({ key, identity }) => {
+        const id6 = pending.get(key)?.targetId;
+        if (!id6 || !saved?.some((target) => target.targetId === id6 && routeIdentity(definition, target) === identity)) return true;
+        pending.delete(key);
+        created += 1;
+        return false;
+      });
+      setBatch({ phase: "done", created, failures: unresolved });
+    } finally {
+      batchRunning.current = false;
+    }
   };
   const copyBotId = async () => {
     setBotCopyState(null);
@@ -22489,9 +23922,10 @@ function DeliveryTargetSettingsPage({
         rpcCall: invoke
       }) : activeTab.id === "access" ? h2(AccessPolicySettingsPage, {
         channel: channel7,
-        account: { ...account, accessPolicy },
+        account: { ...account, accessPolicy, botMessageAccess },
         rpcCall: accessRpcCall,
-        onSaved: setAccessPolicy
+        onSaved: setAccessPolicy,
+        onBotMessageAccessSaved: setBotMessageAccess
       }) : activeTab.id === "conversation-directory" && channel7 === "feishu" ? h2(FeishuConversationDirectorySettingsPage, { account, rpcCall: accessRpcCall }) : activeTab.id === "groups" && channel7 === "telegram" ? h2(TelegramGroupTriggersSettings, {
         key: `${channel7}:${account.botId}:groups`,
         account,
@@ -22568,8 +24002,10 @@ function DeliveryTargetSettingsPage({
             suggestions,
             error: suggestionError,
             targets,
+            batch,
             onRefresh: loadSuggestions,
             onSelect: selectSuggestion,
+            onCreateSelected: createSelectedSuggestions,
             onManual: () => setEditor({
               mode: "create",
               source: "manual",
@@ -22609,6 +24045,8 @@ function DeliveryTargetSettingsPage({
             botId: account.botId,
             connected: account.connected,
             rpcCall: invoke,
+            syncNotice: canCheckSync(target) ? syncNotice : null,
+            onOpenDeliverySettings,
             onChanged: () => loadTargets({ silent: true }),
             onEdit: () => setEditor({ mode: "edit", target, source: "edit" })
           })))
@@ -22618,73 +24056,18 @@ function DeliveryTargetSettingsPage({
   );
 }
 
+// plugin-src/client/global-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // plugin-src/client/delivery-sync-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React41 = __toESM(require("react"), 1);
-
-// src/channels/shared/delivery-sync-settings.mjs
-var DELIVERY_SYNC_ICON_MAX_LENGTH = 32;
-var DEFAULT_DELIVERY_SYNC_SETTINGS = Object.freeze({
-  // Mirror the user's own Web input into the chat. Off by default: a chat that
-  // receives every desktop keystroke is noisy until the reader asks for it.
-  mirrorUserInput: false,
-  // Deliver the model answer of a turn that did not start in this chat. Off by
-  // default like the input mirror: mirroring is something the reader asks for,
-  // never something a fresh or unreadable document starts on its own.
-  deliverModelAnswers: false,
-  inputIcon: "",
-  modelIcon: ""
-});
-var CONTROL_CHARACTER = /[\u0000-\u001f\u007f-\u009f]/u;
-function isRecord9(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-function normalizeDeliverySyncIcon(value) {
-  if (typeof value !== "string") return "";
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-  if (trimmed.length > DELIVERY_SYNC_ICON_MAX_LENGTH) return "";
-  if (CONTROL_CHARACTER.test(trimmed)) return "";
-  return trimmed;
-}
-function booleanOr(value, fallback) {
-  return typeof value === "boolean" ? value : fallback;
-}
-function normalizeDeliverySyncSettings(value) {
-  if (!isRecord9(value)) return null;
-  return Object.freeze({
-    mirrorUserInput: booleanOr(value.mirrorUserInput, DEFAULT_DELIVERY_SYNC_SETTINGS.mirrorUserInput),
-    deliverModelAnswers: booleanOr(
-      value.deliverModelAnswers,
-      DEFAULT_DELIVERY_SYNC_SETTINGS.deliverModelAnswers
-    ),
-    inputIcon: normalizeDeliverySyncIcon(value.inputIcon),
-    modelIcon: normalizeDeliverySyncIcon(value.modelIcon)
-  });
-}
-
-// plugin-src/client/delivery-sync-settings.js
-var DELIVERY_SYNC_SETTINGS_RPC_CHANNEL = "/dsh-im-delivery-sync";
-var DELIVERY_SYNC_SETTINGS_ENDPOINTS = Object.freeze({
-  get: "settings.delivery-sync.get",
-  set: "settings.delivery-sync.set",
-  getLanguage: "settings.language.get",
-  setLanguage: "settings.language.set"
-});
 var MESSAGE_LANGUAGE_OPTIONS = Object.freeze([
   { value: "auto", label: "\u8DDF\u968F DSH \u754C\u9762\u8BED\u8A00" },
   { value: "zh", label: "\u4E2D\u6587" },
   { value: "en", label: "English" },
   { value: "ru", label: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439" }
 ]);
-function unwrap(result2) {
-  if (result2?.ok === true) return result2.value;
-  if (result2?.ok === false) {
-    const error = new Error(result2.error?.message || "\u65E0\u6CD5\u8BFB\u53D6\u6216\u4FDD\u5B58\u4F1A\u8BDD\u540C\u6B65\u8BBE\u7F6E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
-    error.code = result2.error?.code;
-    throw error;
-  }
-  return result2;
-}
 function messageLanguageFromSnapshot(snapshot) {
   if (snapshot?.source !== "explicit") return "auto";
   const language = snapshot.language;
@@ -22706,12 +24089,8 @@ function DeliverySyncSettings({ rpcCall, languageRpcCall = null }) {
     setError(null);
     setSaved(false);
     try {
-      if (typeof rpcCall !== "function") throw new Error("\u6295\u9012\u540C\u6B65\u8BBE\u7F6E\u901A\u9053\u4E0D\u53EF\u7528\u3002");
-      const settings = normalizeDeliverySyncSettings(
-        unwrap(await rpcCall(DELIVERY_SYNC_SETTINGS_ENDPOINTS.get, {}, signal))
-      );
-      if (!settings) throw new Error("\u4F1A\u8BDD\u540C\u6B65\u8BBE\u7F6E\u8FD4\u56DE\u4E86\u65E0\u6CD5\u8BC6\u522B\u7684\u54CD\u5E94\u3002");
-      const snapshot = languageAvailable ? unwrap(await languageRpcCall(DELIVERY_SYNC_SETTINGS_ENDPOINTS.getLanguage, {}, signal)) : null;
+      const settings = await readDeliverySyncSettings(rpcCall, signal);
+      const snapshot = languageAvailable ? unwrapDeliverySyncResult(await languageRpcCall(DELIVERY_SYNC_SETTINGS_ENDPOINTS.getLanguage, {}, signal)) : null;
       if (signal?.aborted || !mounted.current) return;
       setValues(settings);
       const current = messageLanguageFromSnapshot(snapshot);
@@ -22747,13 +24126,13 @@ function DeliverySyncSettings({ rpcCall, languageRpcCall = null }) {
     setSaved(false);
     try {
       if (languageAvailable && language !== savedLanguage) {
-        unwrap(await languageRpcCall(
+        unwrapDeliverySyncResult(await languageRpcCall(
           DELIVERY_SYNC_SETTINGS_ENDPOINTS.setLanguage,
           { language }
         ));
         if (mounted.current) setSavedLanguage(language);
       }
-      const settings = normalizeDeliverySyncSettings(unwrap(await rpcCall(
+      const settings = normalizeDeliverySyncSettings(unwrapDeliverySyncResult(await rpcCall(
         DELIVERY_SYNC_SETTINGS_ENDPOINTS.set,
         {
           ...values,
@@ -22907,6 +24286,7 @@ function DeliverySyncSettings({ rpcCall, languageRpcCall = null }) {
       "aria-busy": phase === "loading" || phase === "saving"
     },
     head,
+    h2("p", { className: "dim-deliverySyncHelp" }, "\u4EE5\u4E0B\u6295\u9012\u5F00\u5173\u5BF9\u6240\u6709\u673A\u5668\u4EBA\u751F\u6548\u3002\u52FE\u9009\u9700\u8981\u540C\u6B65\u7684\u5185\u5BB9\u540E\uFF0C\u8BF7\u4FDD\u5B58\u6295\u9012\u8BBE\u7F6E\u3002"),
     h2(
       "form",
       { onSubmit: save },
@@ -22924,6 +24304,7 @@ function DeliverySyncSettings({ rpcCall, languageRpcCall = null }) {
 }
 
 // plugin-src/client/group-history-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React42 = __toESM(require("react"), 1);
 var GROUP_HISTORY_SETTINGS_ENDPOINTS = Object.freeze({
   get: "settings.group-history.get",
@@ -23044,6 +24425,7 @@ function GroupHistorySettings({ rpcCall }) {
 }
 
 // plugin-src/client/sidebar-settings.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React43 = __toESM(require("react"), 1);
 var SIDEBAR_SETTINGS_RPC_CHANNEL = "/dsh-im-sidebar";
 var SIDEBAR_SETTINGS_ENDPOINTS = Object.freeze({
@@ -23233,6 +24615,7 @@ function SidebarSettings({ rpcCall }) {
 var React44 = __toESM(require("react"), 1);
 
 // src/channels/shared/inbound-ttl.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var DEFAULT_INBOUND_TTL_HOURS = 168;
 var INBOUND_TTL_MAX_HOURS = 8760;
 var INTEGER_STRING = /^[+-]?\d+$/;
@@ -23250,6 +24633,7 @@ function normalizeInboundTtlHours(value) {
 }
 
 // src/channels/shared/image-input-policy.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
 var IMAGE_MEGABYTE = 1024 * 1024;
 var DEFAULT_IMAGE_INPUT_SETTINGS = Object.freeze({
   maxDownloadMb: 30,
@@ -23730,8 +25114,13 @@ function AttachmentSettingsPanel({ rpcCall }) {
     h2(ImageInputSettings, { rpcCall })
   );
 }
-function GlobalSettingsPanel({ rpcCall, deliverySyncRpcCall = null, languageRpcCall = null }) {
-  const [tab, setTab] = React44.useState("general");
+function GlobalSettingsPanel({
+  rpcCall,
+  deliverySyncRpcCall = null,
+  languageRpcCall = null,
+  initialTab = "general"
+}) {
+  const [tab, setTab] = React44.useState(initialTab);
   const tabs = GLOBAL_SETTINGS_TABS;
   const selectTab = (next) => {
     setTab(next);
@@ -23775,6 +25164,7 @@ function GlobalSettingsPanel({ rpcCall, deliverySyncRpcCall = null, languageRpcC
           key: item.key,
           type: "button",
           id: `dim-general-settings-tab-${item.key}`,
+          autoFocus: initialTab === "delivery" && item.key === initialTab,
           className: "dim-generalSettingsTab",
           role: "tab",
           "aria-selected": tab === item.key,
@@ -23794,6 +25184,7 @@ function GlobalSettingsPanel({ rpcCall, deliverySyncRpcCall = null, languageRpcC
 }
 
 // plugin-src/client/loopback-recovery.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var TRANSPORT_FORBIDDEN = /^transport failure for \/[A-Za-z0-9._~-]+\/[A-Za-z0-9_$./~-]+: HTTP 403$/;
 var LOOPBACK_RECOVERY_ERROR_CODE = "loopback-recovery-required";
 var LOOPBACK_RECOVERY_ERROR_MESSAGE = "\u5F53\u524D\u5730\u5740\u4E0E\u6D4F\u89C8\u5668\u7684\u672C\u673A\u8BF7\u6C42\u6821\u9A8C\u4E0D\u517C\u5BB9\u3002\u8BF7\u4F7F\u7528\u4E0A\u65B9\u6309\u94AE\u6539\u7528 localhost \u91CD\u65B0\u6253\u5F00\u3002";
@@ -23849,6 +25240,7 @@ function replacePageLocation(url, location = globalThis.location) {
 }
 
 // plugin-src/client/styles.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var IM_STYLE_ID = "xmanrui-dsh-im-settings";
 var CSS15 = String.raw`
 .dim-conversationDirectorySettings { max-width: 720px; }
@@ -23964,14 +25356,14 @@ var CSS15 = String.raw`
 .dim-githubLink:focus-visible { outline: 2px solid color-mix(in srgb, var(--dim-blue) 70%, white); outline-offset: 2px; }
 .dim-updateTooltip, .dim-githubTooltip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: max-content; max-width: min(220px, 80vw); padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 7px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-3, #fff); box-shadow: 0 8px 24px rgb(31 35 41 / 14%); font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(-3px); pointer-events: none; transition: opacity .15s ease, transform .15s ease, visibility .15s ease; }
 .dim-updateAction:hover .dim-updateTooltip, .dim-updateTrigger:focus-visible + .dim-updateTooltip, .dim-githubAction:hover .dim-githubTooltip, .dim-githubAction:focus-within .dim-githubTooltip { opacity: 1; visibility: visible; transform: translateY(0); }
-.dim-generalSettingsAction { position: relative; display: inline-flex; flex: none; }
-.dim-generalSettingsButton { width: 30px; height: 30px; display: grid; place-items: center; flex: none; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; color: var(--dsw-alias-label-secondary, #646a73); background: var(--dsw-alias-bg-layer-1, #fff); cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease, box-shadow .15s ease; }
-.dim-generalSettingsButton svg { display: block; }
-.dim-generalSettingsButton:hover { border-color: #aeb3bb; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-interactive-bg-hover, #f7f8fa); }
+.dim-sessionHistoryAction, .dim-generalSettingsAction { position: relative; display: inline-flex; flex: none; }
+.dim-sessionHistoryButton, .dim-generalSettingsButton { width: 30px; height: 30px; display: grid; place-items: center; flex: none; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; color: var(--dsw-alias-label-secondary, #646a73); background: var(--dsw-alias-bg-layer-1, #fff); cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease, box-shadow .15s ease; }
+.dim-sessionHistoryButton svg, .dim-generalSettingsButton svg { display: block; }
+.dim-sessionHistoryButton:hover, .dim-generalSettingsButton:hover { border-color: #aeb3bb; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-interactive-bg-hover, #f7f8fa); }
 .dim-generalSettingsButton[aria-current="page"] { border-color: color-mix(in srgb, var(--dim-blue) 42%, var(--dsw-alias-border-l2, #dfe1e5)); color: var(--dim-blue); background: var(--dim-blue-soft); }
-.dim-generalSettingsButton:focus-visible { outline: 2px solid color-mix(in srgb, var(--dim-blue) 70%, white); outline-offset: 2px; }
-.dim-generalSettingsTooltip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: max-content; padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 7px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-3, #fff); box-shadow: 0 8px 24px rgb(31 35 41 / 14%); font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(-3px); pointer-events: none; transition: opacity .15s ease, transform .15s ease, visibility .15s ease; }
-.dim-generalSettingsAction:hover .dim-generalSettingsTooltip, .dim-generalSettingsButton:focus-visible + .dim-generalSettingsTooltip { opacity: 1; visibility: visible; transform: translateY(0); }
+.dim-sessionHistoryButton:focus-visible, .dim-generalSettingsButton:focus-visible { outline: 2px solid color-mix(in srgb, var(--dim-blue) 70%, white); outline-offset: 2px; }
+.dim-sessionHistoryTooltip, .dim-generalSettingsTooltip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: max-content; padding: 6px 9px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 7px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-3, #fff); box-shadow: 0 8px 24px rgb(31 35 41 / 14%); font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(-3px); pointer-events: none; transition: opacity .15s ease, transform .15s ease, visibility .15s ease; }
+.dim-sessionHistoryAction:hover .dim-sessionHistoryTooltip, .dim-sessionHistoryButton:focus-visible + .dim-sessionHistoryTooltip, .dim-generalSettingsAction:hover .dim-generalSettingsTooltip, .dim-generalSettingsButton:focus-visible + .dim-generalSettingsTooltip { opacity: 1; visibility: visible; transform: translateY(0); }
 .dim-generalSettingsButton[aria-current="page"] + .dim-generalSettingsTooltip { opacity: 0; visibility: hidden; transform: translateY(-3px); }
 .dim-layout { display: grid; grid-template-columns: 174px 1px minmax(0, 1fr); gap: 24px; align-items: start; }
 .dim-rail { display: grid; align-content: start; gap: 8px; padding: 0 4px 1px 1px; }
@@ -24430,6 +25822,9 @@ var CSS15 = String.raw`
 .dim-targetSessionSyncCopy small { color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; line-height: 17px; }
 .dim-targetSessionSync input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--dsw-alias-state-business-primary, #3370ff); }
 .dim-targetSessionSync:has(input:disabled) { cursor: default; }
+.dim-targetSyncNotice { grid-column: 1 / -1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 9px 10px; border-radius: 6px; background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #d97706) 10%, transparent); color: var(--dsw-alias-label-primary, #1f2329); font-size: 12px; line-height: 18px; }
+.dim-targetSyncNotice span { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.dim-targetSyncNotice .dim-deliveryButton { max-width: 100%; overflow-wrap: anywhere; }
 .dim-targetFeedback { grid-column: 1 / -1; margin: 0; color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; line-height: 17px; }
 .dim-targetFeedback[data-tone="success"] { color: var(--dsw-alias-state-success-primary, #20a162); }
 .dim-targetFeedback[data-tone="error"], .dim-targetFormError { color: var(--dsw-alias-state-error-primary, #d54941); }
@@ -24445,6 +25840,16 @@ var CSS15 = String.raw`
 .dim-targetSuggestionField { min-width: 0; display: grid; gap: 5px; margin-top: 12px; color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; line-height: 16px; }
 .dim-targetSuggestionField select { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; color: var(--dsw-alias-label-primary, #1f2329); background: var(--dsw-alias-bg-layer-1, #fff); font: inherit; font-size: 12px; cursor: pointer; }
 .dim-targetSuggestionField select:focus { outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #3370ff) 28%, transparent); border-color: var(--dsw-alias-state-business-primary, #3370ff); }
+.dim-targetSuggestionList { margin: 12px 0 0; padding: 0; list-style: none; max-height: 240px; overflow-y: auto; display: grid; gap: 4px; }
+.dim-targetSuggestionRow { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; background: var(--dsw-alias-bg-layer-1, #fff); }
+.dim-targetSuggestionRow[data-added='true'] { opacity: 0.55; }
+.dim-targetSuggestionCheck { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.dim-targetSuggestionCheck input { flex: none; margin: 0; }
+.dim-targetSuggestionName { min-width: 0; flex: 1; padding: 4px 2px; border: 0; background: none; color: var(--dsw-alias-label-primary, #1f2329); font: inherit; font-size: 12px; line-height: 17px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.dim-targetSuggestionName:disabled { cursor: default; }
+.dim-targetSuggestionName:not(:disabled):hover { text-decoration: underline; }
+.dim-targetSuggestionAdded { flex: none; color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; }
+.dim-targetBatchFailures { margin: 6px 0 0; padding: 0 0 0 16px; color: var(--dsw-alias-label-primary, #1f2329); font-size: 12px; line-height: 18px; }
 .dim-targetForm { margin-top: 14px; padding: 14px; border: 1px solid var(--dsw-alias-border-l2, #dfe1e5); border-radius: 10px; background: var(--dsw-alias-bg-module-platform, #f7f8fa); }
 .dim-targetFormHeading h3 { margin: 0; font-size: 14px; line-height: 21px; }
 .dim-targetFormHeading p { margin: 2px 0 0; color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; line-height: 17px; }
@@ -24499,6 +25904,9 @@ var CSS15 = String.raw`
 .dim-accessUsersHelp .dim-channelTooltip { top: calc(100% + 7px); right: auto; left: 0; width: min(320px, 100%); max-width: none; }
 .dim-accessAddUser { width: 32px; height: 32px; min-height: 32px; flex: 0 0 32px; padding: 0; font-size: 20px; line-height: 1; }
 .dim-accessUsersEmpty { margin-top: 10px; padding: 15px 12px; border: 1px dashed var(--dsw-alias-border-l2, #dfe1e5); border-radius: 8px; color: var(--dsw-alias-label-tertiary, #8f959e); font-size: 12px; line-height: 18px; text-align: center; }
+.dim-accessBotMessages { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l1, #eef0f3); }
+.dim-accessBotHint { margin: 4px 0 10px; color: var(--dsw-alias-label-secondary, #646a73); font-size: 11px; line-height: 17px; }
+.dim-accessBotGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
 .dim-accessUserList { display: grid; gap: 9px; margin: 10px 0 0; padding: 0; list-style: none; }
 .dim-accessUserRow { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, 180px) max-content; align-items: end; gap: 10px; padding: 11px; border: 1px solid var(--dsw-alias-border-l1, #eef0f3); border-radius: 9px; background: var(--dsw-alias-bg-module-platform, #f7f8fa); }
 .dim-accessDeleteUser { margin-bottom: 1px; }
@@ -24703,7 +26111,12 @@ function installImStyles() {
   return () => style.remove();
 }
 
+// plugin-src/client/session-channel-logos.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+
 // src/channels/shared/session-channel-labels.mjs
+init_define_DSH_IM_DISABLED_CHANNELS();
+var SESSION_CHANNEL_PROJECTION = "dshImChannel";
 var SESSION_CHANNEL_LABELS = Object.freeze(Object.fromEntries(Object.entries({
   weixin: ["\u5FAE\u4FE1", "WeChat"],
   feishu: ["\u98DE\u4E66", "Feishu"],
@@ -24760,11 +26173,15 @@ function titleOf(row) {
   let title;
   if (row.tagName === "DIV" && hasClassPart(row, "sessionRow")) {
     title = [...row.children].find((child) => child.tagName === "SPAN" && hasClassPart(child, "title"));
-  } else if (row.tagName === "BUTTON" && hasClassPart(row, "searchResultRow")) {
+    const travel = title?.firstElementChild;
+    if (travel?.tagName === "SPAN" && title.childNodes.length === 1 && hasClassPart(title, "text") && hasClassPart(travel, "travel") && !title.isContentEditable) {
+      title = travel;
+    }
+  } else if (["BUTTON", "DIV"].includes(row.tagName) && hasClassPart(row, "searchResultRow")) {
     const heading = [...row.children].find((child) => hasClassPart(child, "searchResultHeading"));
     title = heading && [...heading.children].find((child) => child.tagName === "SPAN" && hasClassPart(child, "searchResultTitle"));
   }
-  return title?.childNodes.length === 1 && title.firstChild.nodeType === 3 ? title : null;
+  return title?.childNodes.length === 1 && title.firstChild.nodeType === 3 && !title.isContentEditable ? title : null;
 }
 function logoUri(document2, channel7) {
   const [Glyph, color] = GLYPHS[channel7];
@@ -24784,7 +26201,30 @@ function logoUri(document2, channel7) {
   svg.setAttribute("color", color);
   return `data:image/svg+xml,${encodeURIComponent(svg.outerHTML)}`;
 }
-function createInstallation(document2) {
+function channelLookup(sessions) {
+  let previous;
+  let byTitle;
+  return (row, title) => {
+    const catalog = sessions?.getSnapshot?.();
+    if (!catalog?.byId) return void 0;
+    const key = row.getAttribute("data-row-key");
+    if (key?.startsWith("session:")) {
+      return catalog.byId[key.slice(8)]?.projectionValues?.[SESSION_CHANNEL_PROJECTION];
+    }
+    if (!hasClassPart(row, "searchResultRow")) return void 0;
+    if (previous !== catalog) {
+      previous = catalog;
+      byTitle = /* @__PURE__ */ new Map();
+      for (const session of Object.values(catalog.byId)) {
+        const name2 = session.title ?? session.displayTitle;
+        if (name2) byTitle.set(name2, byTitle.has(name2) ? null : session.projectionValues?.[SESSION_CHANNEL_PROJECTION]);
+      }
+    }
+    return byTitle.get(title);
+  };
+}
+function createInstallation(document2, sessions) {
+  const lookup = channelLookup(sessions);
   const view = document2.defaultView;
   const ready = /* @__PURE__ */ new Set();
   const owned = /* @__PURE__ */ new Map();
@@ -24796,23 +26236,31 @@ function createInstallation(document2) {
   style.dataset.pluginCss = "dsh-im-session-channel-logos";
   const uris = Object.fromEntries(Object.keys(GLYPHS).map((channel7) => [channel7, logoUri(document2, channel7)]));
   style.textContent = `
+/* Plain titles keep the Host's real text, clipping and marquee metrics. */
+${MARKED}::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -3px;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 6px;
+  background: var(--dsh-im-session-logo) center / contain no-repeat;
+  pointer-events: none;
+}
+/* Older builds stored a channel prefix. Cover that text only for display. */
 ${MARKED}[${TITLE_ATTR}] {
+  /* Keep the Host's clipping on the outer cell. At rest the inner span
+     needs a box for the overlay, with visible overflow for scrollWidth. */
+  display: block;
   position: relative;
   -webkit-text-fill-color: transparent;
   text-overflow: clip !important;
-  overflow: hidden;
 }
 ${MARKED}[${TITLE_ATTR}]::before {
-  content: "";
   position: absolute;
   inset-inline-start: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
-  background: var(--dsh-im-session-logo) center / contain no-repeat;
-  text-indent: 0;
-  pointer-events: none;
 }
 ${MARKED}[${TITLE_ATTR}]::after {
   content: attr(${TITLE_ATTR}) / "";
@@ -24826,9 +26274,10 @@ ${MARKED}[${TITLE_ATTR}]::after {
   text-overflow: ellipsis;
   pointer-events: none;
 }
-/* The Host scrolls the original span and publishes these marquee fade hooks.
-   Let the replacement travel as complete text, not a pre-clipped viewport. */
-${MARKED}[${TITLE_ATTR}]:is([data-scrolled], [data-clipped])::after {
+/* Both the older scrollLeft implementation and MarqueeText's translated
+   child must carry the complete title, without a pre-clipped ellipsis. */
+${MARKED}[${TITLE_ATTR}]:is([data-scrolled], [data-clipped])::after,
+[data-marquee] > ${MARKED}[${TITLE_ATTR}]::after {
   inset-inline-end: auto;
   width: max-content;
   overflow: visible;
@@ -24852,16 +26301,21 @@ ${Object.entries(uris).map(([channel7, uri]) => `[${CHANNEL_ATTR}="${channel7}"]
       if (marked !== title) restore(marked);
     }
     if (!title) return;
-    const parsed = parseSessionChannelTitle(title.textContent);
-    if (!parsed || !ready.has(parsed.channel)) {
+    const content = title.textContent;
+    const projected = lookup(row, content);
+    const legacy = parseSessionChannelTitle(content);
+    const channel7 = projected === void 0 ? legacy?.channel : projected;
+    if (!ready.has(channel7)) {
       restore(title);
       return;
     }
     if (!owned.has(title)) {
       owned.set(title, [CHANNEL_ATTR, TITLE_ATTR].map((attribute) => [attribute, title.getAttribute(attribute)]));
     }
-    title.setAttribute(TITLE_ATTR, parsed.title);
-    title.setAttribute(CHANNEL_ATTR, parsed.channel);
+    if (legacy?.channel === channel7) {
+      if (title.getAttribute(TITLE_ATTR) !== legacy.title) title.setAttribute(TITLE_ATTR, legacy.title);
+    } else if (title.hasAttribute(TITLE_ATTR)) title.removeAttribute(TITLE_ATTR);
+    if (title.getAttribute(CHANNEL_ATTR) !== channel7) title.setAttribute(CHANNEL_ATTR, channel7);
   };
   const schedule = () => {
     if (closed || scheduled || !queued.size) return;
@@ -24915,7 +26369,11 @@ ${Object.entries(uris).map(([channel7, uri]) => `[${CHANNEL_ATTR}="${channel7}"]
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["class", "role", "aria-selected", "contenteditable"]
+    attributeFilter: ["class", "role", "aria-selected", "contenteditable", "data-row-key"]
+  });
+  const unsubscribe = sessions?.subscribe?.(() => {
+    for (const row of document2.querySelectorAll(ROW)) queued.add(row);
+    schedule();
   });
   for (const [channel7, uri] of Object.entries(uris)) {
     const image = new view.Image();
@@ -24929,6 +26387,7 @@ ${Object.entries(uris).map(([channel7, uri]) => `[${CHANNEL_ATTR}="${channel7}"]
   }
   return () => {
     closed = true;
+    unsubscribe?.();
     observer.disconnect();
     queued.clear();
     for (const image of images) image.onload = null;
@@ -24936,14 +26395,14 @@ ${Object.entries(uris).map(([channel7, uri]) => `[${CHANNEL_ATTR}="${channel7}"]
     style.remove();
   };
 }
-function installSessionChannelLogos(document2 = globalThis.document) {
+function installSessionChannelLogos(document2 = globalThis.document, sessions) {
   const view = document2?.defaultView;
   if (!document2?.body || !document2?.head || !view?.MutationObserver || !view?.Image || !view.CSS?.supports?.("content", `attr(${TITLE_ATTR}) / ""`) || !view.CSS.supports("-webkit-text-fill-color", "transparent")) return () => {
   };
   let entry = installations.get(document2);
   if (!entry) {
     try {
-      entry = { references: 0, close: createInstallation(document2) };
+      entry = { references: 0, close: createInstallation(document2, sessions) };
     } catch {
       return () => {
       };
@@ -24963,6 +26422,7 @@ function installSessionChannelLogos(document2 = globalThis.document) {
 }
 
 // plugin-src/client/ds-bot-session-avatars.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React45 = __toESM(require("react"), 1);
 var DS_BOT_SESSIONS_ENDPOINT = "ds-bot.sessions.list";
 function installDsBotSessionAvatars(ctx, {
@@ -25046,6 +26506,7 @@ function installDsBotSessionAvatars(ctx, {
 }
 
 // plugin-src/client/update-panel.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React46 = __toESM(require("react"), 1);
 var import_react_dom4 = require("react-dom");
 var import_valid = __toESM(require_valid(), 1);
@@ -25558,7 +27019,8 @@ function UpdatePanel({ rpcCall, clientVersion, onStatus }) {
           h2("strong", null, "DSH \u7248\u672C\u517C\u5BB9\u8BF4\u660E"),
           h2("p", { className: "dim-updateManualHint" }, "dsh-im 4.25.0 \u652F\u6301\u5230 DSH v0.1.6-alpha.2\u3002"),
           h2("p", { className: "dim-updateManualHint" }, "dsh-im 4.39.0 \u4EC5\u652F\u6301 DSH 0.2.0-rc.2\u3002"),
-          h2("p", { className: "dim-updateManualHint" }, "dsh-im 5.0.0 \u4EC5\u652F\u6301 DSH 0.2.1-rc.2\u3002")
+          h2("p", { className: "dim-updateManualHint" }, "dsh-im 5.0.0 \u4EC5\u652F\u6301 DSH 0.2.1-rc.2\u3002"),
+          h2("p", { className: "dim-updateManualHint" }, "dsh-im 5.10.0 \u8D77\u652F\u6301 DSH 0.2.2-rc.5\u3002")
         ),
         h2(ManualUpdateCommand, {
           key: manualCommand ?? "unavailable",
@@ -25596,6 +27058,7 @@ function UpdatePanel({ rpcCall, clientVersion, onStatus }) {
 }
 
 // plugin-src/client/panel-error-boundary.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React47 = __toESM(require("react"), 1);
 var IMPanelErrorBoundary = class extends React47.Component {
   state = { failed: false };
@@ -25617,6 +27080,7 @@ var IMPanelErrorBoundary = class extends React47.Component {
 };
 
 // plugin-src/client/plugin-page.js
+init_define_DSH_IM_DISABLED_CHANNELS();
 var React48 = __toESM(require("react"), 1);
 var IM_MAIN_PANEL_ID = "xmanrui-dsh-im";
 var h3 = React48.createElement;
@@ -25718,6 +27182,521 @@ function installImPluginPage(ctx, { packageName, renderPanel, sidebarVisible = f
   return controller;
 }
 
+// plugin-src/client/im-channels.js
+init_define_DSH_IM_DISABLED_CHANNELS();
+var React49 = __toESM(require("react"), 1);
+var CHANNEL_LIST_RPC_CHANNEL = "/dsh-im-channels";
+var CHANNEL_SESSIONS_PANEL_ID = "xmanrui-dsh-im-channels";
+var CHANNEL_LABELS = Object.freeze({
+  matrix: "Matrix",
+  telegram: "Telegram",
+  whatsapp: "WhatsApp",
+  wecom: "\u5FAE\u4FE1\u5BA2\u670D",
+  "wecom-app": "\u4F01\u4E1A\u5FAE\u4FE1",
+  feishu: "\u98DE\u4E66",
+  dingtalk: "\u9489\u9489",
+  slack: "Slack",
+  discord: "Discord",
+  line: "LINE",
+  qq: "QQ"
+});
+var styles = Object.freeze({
+  header: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginBottom: 20 },
+  title: { margin: 0, fontSize: 22, fontWeight: 650 },
+  description: { margin: "6px 0 0", opacity: 0.68, lineHeight: 1.6 },
+  button: { border: "1px solid var(--dim-border, #444)", borderRadius: 6, background: "transparent", color: "inherit", padding: "6px 12px", cursor: "pointer", whiteSpace: "nowrap" },
+  group: { marginBottom: 22 },
+  groupTitle: { display: "flex", alignItems: "center", gap: 8, margin: "0 0 8px", fontSize: 16 },
+  count: { opacity: 0.58, fontSize: 12, fontWeight: 400 },
+  tableWrap: { overflowX: "auto", border: "1px solid var(--dim-border, #444)", borderRadius: 8 },
+  table: { width: "100%", borderCollapse: "collapse", fontSize: 13 },
+  th: { textAlign: "left", padding: "10px 12px", borderBottom: "1px solid var(--dim-border, #444)", opacity: 0.65, fontWeight: 500 },
+  td: { padding: "10px 12px", borderBottom: "1px solid var(--dim-border, #333)", verticalAlign: "top" },
+  code: { fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace", fontSize: 12, overflowWrap: "anywhere" },
+  secondary: { display: "block", marginTop: 4, opacity: 0.55, fontSize: 11 },
+  muted: { opacity: 0.65, padding: "24px 0" },
+  error: { padding: 12, marginBottom: 16, borderRadius: 6, background: "var(--dim-error-bg, rgba(220, 70, 70, .12))", color: "var(--dim-error, #e17777)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+  actions: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" },
+  messageList: { display: "flex", flexDirection: "column", gap: 12, marginTop: 16 },
+  message: { maxWidth: 920, padding: "12px 14px", border: "1px solid var(--dim-border, #444)", borderRadius: 10, background: "var(--dim-bg-secondary, rgba(127, 127, 127, .06))" },
+  userMessage: { borderColor: "var(--dim-accent-border, rgba(80, 140, 220, .45))", background: "var(--dim-accent-bg, rgba(80, 140, 220, .08))" },
+  messageMeta: { display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 7, opacity: 0.62, fontSize: 12 },
+  messageText: { whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.65, fontSize: 14 },
+  detailMeta: { margin: "8px 0 0", opacity: 0.68, lineHeight: 1.7, overflowWrap: "anywhere" }
+});
+function formatTime(value) {
+  if (!Number.isFinite(value)) return "";
+  try {
+    const locale = imLocale();
+    const tag = locale === "zh" ? "zh-CN" : locale === "ru" ? "ru-RU" : "en-US";
+    return new Date(value).toLocaleString(tag, { hour12: false });
+  } catch {
+    return "";
+  }
+}
+function text8(value) {
+  return String(value == null ? "" : value);
+}
+function errorText(error) {
+  return error instanceof Error ? error.message : text8(error);
+}
+async function copyText2(value) {
+  if (globalThis.navigator?.clipboard?.writeText) {
+    await globalThis.navigator.clipboard.writeText(value);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand("copy");
+  area.remove();
+  if (!copied) throw new Error("\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u8BBF\u95EE\u526A\u8D34\u677F");
+}
+var ChannelListPage = class extends React49.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      channels: null,
+      error: null,
+      refreshing: false,
+      copyStatus: null,
+      selected: null,
+      detail: null,
+      detailError: null,
+      detailLoading: false,
+      loadingEarlier: false
+    };
+    this.reload = this.reload.bind(this);
+    this.openSession = this.openSession.bind(this);
+    this.backToList = this.backToList.bind(this);
+    this.loadEarlier = this.loadEarlier.bind(this);
+    this.copySession = this.copySession.bind(this);
+    this.unmounted = false;
+    this.request = null;
+    this.detailRequest = null;
+    this.copyTimer = null;
+  }
+  componentDidMount() {
+    void this.reload();
+  }
+  componentWillUnmount() {
+    this.unmounted = true;
+    this.request?.abort();
+    this.detailRequest?.abort();
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+  }
+  rpc(method, payload, signal) {
+    const call = this.props.channelListRpcCall || ((endpoint, body, rpcSignal) => callManagementRpc(this.props.ctx.connection, CHANNEL_LIST_RPC_CHANNEL, endpoint, body, rpcSignal));
+    return call(method, payload, signal);
+  }
+  async reload() {
+    this.request?.abort();
+    const controller = new AbortController();
+    this.request = controller;
+    this.setState({ refreshing: true, error: null });
+    try {
+      const result2 = await this.rpc("list.channels", {}, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!result2 || result2.ok !== true) {
+        throw new Error(result2?.error?.message || result2?.error?.code || "failed to list channels");
+      }
+      if (!Array.isArray(result2.value?.channels)) {
+        throw new Error("\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.channels\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D");
+      }
+      if (!this.unmounted) this.setState({ channels: result2.value.channels });
+    } catch (error) {
+      if (controller.signal.aborted || this.unmounted) return;
+      this.setState({ channels: null, error: errorText(error) });
+    } finally {
+      if (this.request === controller) {
+        this.request = null;
+        if (!this.unmounted) this.setState({ refreshing: false });
+      }
+    }
+  }
+  async openSession(group, row) {
+    const selected = {
+      channel: group.channel,
+      key: text8(row.key),
+      botId: text8(row.botId),
+      sessionId: text8(row.sessionId)
+    };
+    this.detailRequest?.abort();
+    const controller = new AbortController();
+    this.detailRequest = controller;
+    this.setState({
+      selected,
+      detail: null,
+      detailError: null,
+      detailLoading: true,
+      loadingEarlier: false
+    });
+    try {
+      const result2 = await this.rpc("session.read", selected, controller.signal);
+      if (controller.signal.aborted || this.detailRequest !== controller) return;
+      if (!result2 || result2.ok !== true) {
+        throw new Error(result2?.error?.message || result2?.error?.code || "failed to read session");
+      }
+      if (!Array.isArray(result2.value?.messages)) {
+        throw new Error("\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages\uFF0C\u8BF7\u68C0\u67E5 dsh-im host \u662F\u5426\u5DF2\u91CD\u8F7D");
+      }
+      this.setState({ detail: result2.value, detailError: null });
+    } catch (error) {
+      if (controller.signal.aborted || this.unmounted || this.detailRequest !== controller) return;
+      this.setState({ detailError: errorText(error) });
+    } finally {
+      if (this.detailRequest === controller) {
+        this.detailRequest = null;
+        if (!this.unmounted) this.setState({ detailLoading: false });
+      }
+    }
+  }
+  backToList() {
+    this.detailRequest?.abort();
+    this.detailRequest = null;
+    this.setState({
+      selected: null,
+      detail: null,
+      detailError: null,
+      detailLoading: false,
+      loadingEarlier: false
+    });
+  }
+  async loadEarlier() {
+    const { selected, detail } = this.state;
+    if (!selected || !detail?.hasMore || this.detailRequest) return;
+    const controller = new AbortController();
+    this.detailRequest = controller;
+    this.setState({ loadingEarlier: true, detailError: null });
+    try {
+      const result2 = await this.rpc("session.read", {
+        ...selected,
+        offset: detail.nextOffset,
+        limit: detail.limit
+      }, controller.signal);
+      if (controller.signal.aborted || this.detailRequest !== controller) return;
+      if (!result2 || result2.ok !== true) {
+        throw new Error(result2?.error?.message || result2?.error?.code || "failed to read earlier messages");
+      }
+      if (!Array.isArray(result2.value?.messages)) throw new Error("\u5BBF\u4E3B\u54CD\u5E94\u7F3A\u5C11 value.messages");
+      const earlier = result2.value;
+      this.setState((previous) => {
+        if (!previous.detail) return null;
+        const prependCount = Math.max(0, previous.detail.offset - earlier.offset);
+        return {
+          detail: {
+            ...previous.detail,
+            offset: earlier.offset,
+            hasMore: earlier.hasMore,
+            nextOffset: earlier.nextOffset,
+            messages: [
+              ...earlier.messages.slice(0, prependCount),
+              ...previous.detail.messages
+            ]
+          }
+        };
+      });
+    } catch (error) {
+      if (controller.signal.aborted || this.unmounted || this.detailRequest !== controller) return;
+      this.setState({ detailError: errorText(error) });
+    } finally {
+      if (this.detailRequest === controller) {
+        this.detailRequest = null;
+        if (!this.unmounted) this.setState({ loadingEarlier: false });
+      }
+    }
+  }
+  async copySession(sessionId) {
+    try {
+      await copyText2(sessionId);
+      if (!this.unmounted) this.setState({ copyStatus: { sessionId, ok: true } });
+    } catch {
+      if (!this.unmounted) this.setState({ copyStatus: { sessionId, ok: false } });
+    }
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => {
+      if (!this.unmounted) this.setState({ copyStatus: null });
+    }, 1800);
+  }
+  renderRow(group, row) {
+    const sessionId = text8(row.sessionId);
+    const status = this.state.copyStatus?.sessionId === sessionId ? this.state.copyStatus : null;
+    return h2(
+      "tr",
+      { key: `${group.channel}:${row.botId}:${row.key}:${sessionId}` },
+      h2(
+        "td",
+        { style: styles.td },
+        h2("code", { style: styles.code }, text8(row.key)),
+        h2("span", { style: styles.secondary }, `bot\uFF1A${text8(row.botId)}`)
+      ),
+      h2(
+        "td",
+        { style: styles.td },
+        h2("button", {
+          type: "button",
+          style: { ...styles.button, ...styles.code, padding: "4px 6px", textAlign: "left" },
+          className: "im-channel-session-open",
+          onClick: () => {
+            void this.openSession(group, row);
+          },
+          "aria-label": localizeTemplate("\u67E5\u770B\u4F1A\u8BDD {sessionId}", { sessionId }),
+          title: "\u67E5\u770B\u8BE5\u4F1A\u8BDD\u7684\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587"
+        }, sessionId)
+      ),
+      h2(
+        "td",
+        { style: { ...styles.td, width: 88 } },
+        h2("button", {
+          type: "button",
+          style: styles.button,
+          className: "im-channel-session-copy",
+          onClick: () => {
+            void this.copySession(sessionId);
+          },
+          "aria-label": localizeTemplate("\u590D\u5236\u4F1A\u8BDD ID {sessionId}", { sessionId })
+        }, status ? status.ok ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25" : "\u590D\u5236 ID")
+      )
+    );
+  }
+  renderGroup(group) {
+    const label = CHANNEL_LABELS[group.channel] || group.channel;
+    const rows = Array.isArray(group.sessions) ? group.sessions : [];
+    return h2(
+      "section",
+      { key: group.channel, className: "im-channel-group", style: styles.group },
+      h2(
+        "h2",
+        { style: styles.groupTitle },
+        label,
+        group.channel === label ? null : h2("span", { style: styles.count }, group.channel),
+        h2("span", { style: styles.count }, localizeTemplate("{count} \u4E2A\u4F1A\u8BDD", { count: rows.length }))
+      ),
+      h2(
+        "div",
+        { style: styles.tableWrap },
+        h2(
+          "table",
+          { style: styles.table },
+          h2("thead", null, h2(
+            "tr",
+            null,
+            h2("th", { style: styles.th }, "\u901A\u9053 / \u4F1A\u8BDD\u952E"),
+            h2("th", { style: styles.th }, "DSH \u4F1A\u8BDD ID"),
+            h2("th", { style: styles.th }, "\u64CD\u4F5C")
+          )),
+          h2("tbody", null, rows.map((row) => this.renderRow(group, row)))
+        )
+      )
+    );
+  }
+  renderMessage(message) {
+    const role = message.role === "user" ? "\u7528\u6237" : "\u52A9\u624B";
+    const time = formatTime(message.time);
+    return h2(
+      "article",
+      {
+        key: message.id || `${message.seq}:${message.role}`,
+        className: `im-channel-message im-channel-message-${message.role}`,
+        style: { ...styles.message, ...message.role === "user" ? styles.userMessage : null }
+      },
+      h2(
+        "div",
+        { style: styles.messageMeta },
+        h2("strong", null, role),
+        h2("span", null, time || (Number.isInteger(message.seq) ? localizeTemplate("\u4E8B\u4EF6 {seq}", { seq: message.seq }) : ""))
+      ),
+      h2("div", { style: styles.messageText }, text8(message.text)),
+      message.truncated ? h2("div", { style: styles.secondary }, "\u672C\u6761\u6D88\u606F\u8FC7\u957F\uFF0C\u5DF2\u622A\u65AD\u3002") : null
+    );
+  }
+  renderDetail() {
+    const { selected, detail, detailError, detailLoading, loadingEarlier, copyStatus } = this.state;
+    const label = CHANNEL_LABELS[selected.channel] || selected.channel;
+    const copyState = copyStatus?.sessionId === selected.sessionId ? copyStatus : null;
+    let body;
+    if (detailLoading && !detail) {
+      body = h2("p", { style: styles.muted }, "\u52A0\u8F7D\u4E2D\u2026");
+    } else if (!detail) {
+      body = null;
+    } else if (detail.messages.length === 0) {
+      body = h2("p", { style: styles.muted }, "\u6CA1\u6709\u53EF\u663E\u793A\u7684\u7528\u6237\u6216\u52A9\u624B\u6B63\u6587\u3002");
+    } else {
+      body = h2(
+        "div",
+        { className: "im-channel-message-list", style: styles.messageList },
+        detail.messages.map((message) => this.renderMessage(message))
+      );
+    }
+    return h2(
+      React49.Fragment,
+      null,
+      h2(
+        "header",
+        { style: { ...styles.header, flexWrap: "wrap" } },
+        h2(
+          "div",
+          null,
+          h2("h1", { style: styles.title }, "\u4F1A\u8BDD\u5185\u5BB9"),
+          h2("p", { style: styles.detailMeta }, `${label} \xB7 ${selected.key}`),
+          h2("code", { style: styles.code }, selected.sessionId),
+          h2("p", { style: styles.description }, "\u53EA\u8BFB\u663E\u793A\u7528\u6237\u4E0E\u52A9\u624B\u6B63\u6587\uFF1B\u7CFB\u7EDF\u63D0\u793A\u3001\u5DE5\u5177\u8C03\u7528\u548C\u5185\u90E8\u63A8\u7406\u4E0D\u663E\u793A\u3002")
+        ),
+        h2(
+          "div",
+          { style: styles.actions },
+          this.renderBackToIm(),
+          h2("button", { type: "button", className: "im-channel-back", style: styles.button, onClick: this.backToList }, "\u8FD4\u56DE\u5217\u8868"),
+          h2("button", {
+            type: "button",
+            className: "im-channel-detail-refresh",
+            style: styles.button,
+            disabled: detailLoading || loadingEarlier,
+            onClick: () => {
+              void this.openSession(selected, selected);
+            }
+          }, detailLoading ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"),
+          h2("button", {
+            type: "button",
+            className: "im-channel-detail-copy",
+            style: styles.button,
+            onClick: () => {
+              void this.copySession(selected.sessionId);
+            }
+          }, copyState ? copyState.ok ? "\u5DF2\u590D\u5236" : "\u590D\u5236\u5931\u8D25" : "\u590D\u5236 ID")
+        )
+      ),
+      detailError ? h2(
+        "div",
+        { role: "alert", style: styles.error },
+        localizeTemplate("\u8BFB\u53D6\u5931\u8D25\uFF1A{error}", { error: localizeText(detailError) })
+      ) : null,
+      detail ? h2(
+        "div",
+        { style: { marginBottom: 12 } },
+        h2(
+          "p",
+          { style: { ...styles.description, margin: "0 0 10px" } },
+          localizeTemplate("\u5DF2\u663E\u793A {shown} / {total} \u6761\u6B63\u6587", {
+            shown: detail.messages.length,
+            total: detail.total
+          })
+        ),
+        detail.hasMore ? h2("button", {
+          type: "button",
+          className: "im-channel-load-earlier",
+          style: styles.button,
+          onClick: this.loadEarlier,
+          disabled: loadingEarlier
+        }, loadingEarlier ? "\u52A0\u8F7D\u4E2D\u2026" : "\u52A0\u8F7D\u66F4\u65E9\u6D88\u606F") : null
+      ) : null,
+      body
+    );
+  }
+  renderBackToIm() {
+    return this.props.onBackToIm ? h2("button", {
+      type: "button",
+      className: "im-channel-back-to-im",
+      style: styles.button,
+      onClick: this.props.onBackToIm
+    }, "\u8FD4\u56DE IM\u673A\u5668\u4EBA") : null;
+  }
+  render() {
+    const { channels, error, refreshing, selected } = this.state;
+    if (selected) {
+      return h2(
+        "div",
+        { className: "dim-pluginPage im-channel-session-detail" },
+        h2("div", { className: "dim-pluginPageContent" }, this.renderDetail())
+      );
+    }
+    let body;
+    if (error) {
+      body = h2(
+        "div",
+        { role: "alert", style: styles.error },
+        localizeTemplate("\u52A0\u8F7D\u5931\u8D25\uFF1A{error}", { error: localizeText(error) })
+      );
+    } else if (!channels) {
+      body = h2("p", { style: styles.muted }, "\u6B63\u5728\u8BFB\u53D6\u901A\u9053\u4F1A\u8BDD\u2026");
+    } else if (channels.length === 0) {
+      body = h2("p", { style: styles.muted }, "\u5C1A\u672A\u53D1\u73B0\u5DF2\u7ED1\u5B9A DSH \u4F1A\u8BDD\u7684\u901A\u9053\u3002");
+    } else {
+      body = channels.map((group) => this.renderGroup(group));
+    }
+    return h2(
+      "div",
+      { className: "dim-pluginPage im-channel-sessions-page" },
+      h2(
+        "div",
+        { className: "dim-pluginPageContent" },
+        h2(
+          "header",
+          { style: { ...styles.header, flexWrap: "wrap" } },
+          h2(
+            "div",
+            null,
+            h2("h1", { style: styles.title }, "\u4F1A\u8BDD\u8BB0\u5F55"),
+            h2("p", { style: styles.description }, "\u53EA\u8BFB\u5217\u51FA\u5404 IM \u901A\u9053\u5F53\u524D\u7ED1\u5B9A\u7684 DSH \u4F1A\u8BDD\uFF1B\u70B9\u51FB\u4F1A\u8BDD ID \u67E5\u770B\u6B63\u6587\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u7ED1\u5B9A\u3002")
+          ),
+          h2(
+            "div",
+            { style: styles.actions },
+            this.renderBackToIm(),
+            h2(
+              "button",
+              { type: "button", className: "im-channel-refresh", style: styles.button, onClick: this.reload, disabled: refreshing },
+              refreshing ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"
+            )
+          )
+        ),
+        body
+      )
+    );
+  }
+};
+function ChannelSessionsPanel(props) {
+  return h2(ChannelListPage, props);
+}
+function installChannelSessionsPage(ctx, { channelListRpcCall }) {
+  let navigate = null;
+  const listeners = /* @__PURE__ */ new Set();
+  const publish = (value) => {
+    navigate = value;
+    for (const listener of listeners) listener();
+  };
+  const controller = {
+    available: () => navigate !== null,
+    open: () => navigate?.(),
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    }
+  };
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["layout"], (pageCtx) => pageCtx.slots.inject("main", () => {
+      const stopMain = pageCtx.slots.register({
+        name: "main",
+        key: CHANNEL_SESSIONS_PANEL_ID,
+        locale: IM_LOCALE_NAMESPACE,
+        inject: () => ({
+          channelListRpcCall,
+          onBackToIm: () => pageCtx.layout.selectPanel(IM_MAIN_PANEL_ID)
+        })
+      }, ChannelSessionsPanel);
+      publish(() => pageCtx.layout.selectPanel(CHANNEL_SESSIONS_PANEL_ID));
+      return () => {
+        publish(null);
+        stopMain();
+      };
+    }));
+  }
+  return controller;
+}
+
 // plugin-src/client/index.js
 var name = "im-settings";
 var inject = ["slots", "connection", "locale", "workspaces"];
@@ -25730,6 +27709,9 @@ function callWorkspaceDirectoryApi(ctx, method, ...args) {
   }
   return service[method](...args);
 }
+var disabledChannels = new Set(
+  typeof define_DSH_IM_DISABLED_CHANNELS_default === "undefined" ? [] : define_DSH_IM_DISABLED_CHANNELS_default
+);
 var CHANNELS = Object.freeze([
   { id: "weixin", label: "\u5FAE\u4FE1" },
   { id: "feishu", label: "\u98DE\u4E66" },
@@ -25745,7 +27727,7 @@ var CHANNELS = Object.freeze([
   { id: "email", label: "\u90AE\u7BB1", note: "\uFF08\u5B9E\u9A8C\u529F\u80FD\uFF09" },
   { id: "matrix", label: "Matrix", note: "\uFF08\u5B9E\u9A8C\u529F\u80FD\uFF09" },
   { id: "office", label: "AI Office", note: "\uFF08\u5B9E\u9A8C\u529F\u80FD\uFF09" }
-]);
+].filter((channel7) => !disabledChannels.has(channel7.id)));
 function WeixinLogo() {
   return h2(
     "span",
@@ -25890,32 +27872,40 @@ function IMSettingsTab({
   deliverySyncRpcCall,
   languageRpcCall,
   workspaceDirectoryPicker,
+  onOpenSessionHistory,
   preferredSectionId,
   browserLocation = globalThis.location,
   navigateToRecoveryUrl = replacePageLocation
 }) {
-  const [selected, setSelected] = React49.useState(() => preferredSectionId === GLOBAL_SETTINGS_TAB_ID || CHANNELS.some((channel7) => channel7.id === preferredSectionId) ? preferredSectionId : "weixin");
-  const [loopbackRecovery, setLoopbackRecovery] = React49.useState(null);
-  const [runningVersion, setRunningVersion] = React49.useState(IM_PLUGIN_VERSION);
-  const [deliverySettings, setDeliverySettings] = React49.useState(null);
+  const [selected, setSelected] = React50.useState(() => preferredSectionId === GLOBAL_SETTINGS_TAB_ID || CHANNELS.some((channel7) => channel7.id === preferredSectionId) ? preferredSectionId : "weixin");
+  const [loopbackRecovery, setLoopbackRecovery] = React50.useState(null);
+  const [runningVersion, setRunningVersion] = React50.useState(IM_PLUGIN_VERSION);
+  const [deliverySettings, setDeliverySettings] = React50.useState(null);
+  const [initialGlobalTab, setInitialGlobalTab] = React50.useState("general");
+  const openGlobalSettings = (tab) => {
+    setInitialGlobalTab(tab);
+    setSelected(GLOBAL_SETTINGS_TAB_ID);
+    setDeliverySettings(null);
+  };
   const emailEnabled = useEmailChannelEnabled(emailRpcCall);
-  const visibleChannels = React49.useMemo(
+  const visibleChannels = React50.useMemo(
     () => CHANNELS.filter((channel7) => channel7.id !== "email" || emailEnabled),
     [emailEnabled]
   );
-  const githubTooltipId = React49.useId();
-  const generalSettingsTooltipId = React49.useId();
+  const githubTooltipId = React50.useId();
+  const sessionHistoryTooltipId = React50.useId();
+  const generalSettingsTooltipId = React50.useId();
   const globalSettingsSelected = selected === GLOBAL_SETTINGS_TAB_ID;
   const active = visibleChannels.find((channel7) => channel7.id === selected) ?? visibleChannels[0];
   const activeTabId = globalSettingsSelected ? "dim-general-settings-trigger" : `dim-tab-${active.id}`;
   const activePanelId = globalSettingsSelected ? `dim-panel-${GLOBAL_SETTINGS_TAB_ID}` : `dim-panel-${active.id}`;
-  const reportLoopbackRecovery = React49.useCallback((recovery) => {
+  const reportLoopbackRecovery = React50.useCallback((recovery) => {
     setLoopbackRecovery((current) => current?.url === recovery.url ? current : recovery);
   }, []);
-  const reportUpdateStatus = React49.useCallback((snapshot) => {
+  const reportUpdateStatus = React50.useCallback((snapshot) => {
     setRunningVersion(snapshot.runningVersion);
   }, []);
-  const rpcCalls = React49.useMemo(() => createLoopbackAwareRpcCalls({
+  const rpcCalls = React50.useMemo(() => createLoopbackAwareRpcCalls({
     dingtalkRpcCall,
     discordRpcCall,
     feishuRpcCall,
@@ -25960,7 +27950,7 @@ function IMSettingsTab({
     weixinRpcCall,
     whatsappRpcCall
   ]);
-  const botSettingsContext = React49.useMemo(() => Object.freeze({
+  const botSettingsContext = React50.useMemo(() => Object.freeze({
     openBotSettings: setDeliverySettings
   }), []);
   return h2(
@@ -26021,6 +28011,38 @@ function IMSettingsTab({
               role: "tooltip"
             }, "\u5E2E\u52A9\u4E0E\u53CD\u9988 \xB7 \u524D\u5F80 GitHub")
           ),
+          onOpenSessionHistory ? h2(
+            "span",
+            { className: "dim-sessionHistoryAction" },
+            h2("button", {
+              type: "button",
+              className: "dim-sessionHistoryButton",
+              "aria-label": "\u4F1A\u8BDD\u8BB0\u5F55",
+              "aria-describedby": sessionHistoryTooltipId,
+              onClick: onOpenSessionHistory
+            }, h2(
+              "svg",
+              {
+                width: 18,
+                height: 18,
+                viewBox: "0 0 24 24",
+                fill: "none",
+                stroke: "currentColor",
+                strokeWidth: 2,
+                strokeLinecap: "round",
+                strokeLinejoin: "round",
+                focusable: "false",
+                "aria-hidden": "true"
+              },
+              h2("path", { d: "M21 15a3 3 0 0 1-3 3H7l-4 3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3Z" }),
+              h2("path", { d: "M8 8h8M8 12h5" })
+            )),
+            h2("span", {
+              id: sessionHistoryTooltipId,
+              className: "dim-sessionHistoryTooltip",
+              role: "tooltip"
+            }, "\u4F1A\u8BDD\u8BB0\u5F55")
+          ) : null,
           h2(
             "span",
             { className: "dim-generalSettingsAction" },
@@ -26032,10 +28054,7 @@ function IMSettingsTab({
               "aria-describedby": generalSettingsTooltipId,
               "aria-controls": `dim-panel-${GLOBAL_SETTINGS_TAB_ID}`,
               "aria-current": globalSettingsSelected ? "page" : void 0,
-              onClick: () => {
-                setSelected(GLOBAL_SETTINGS_TAB_ID);
-                setDeliverySettings(null);
-              }
+              onClick: () => openGlobalSettings("general")
             }, h2(GlobalSettingsLogoGlyph, { size: 17 })),
             h2("span", {
               id: generalSettingsTooltipId,
@@ -26092,6 +28111,7 @@ function IMSettingsTab({
             BotSettingsContext.Provider,
             { value: botSettingsContext },
             globalSettingsSelected ? h2(GlobalSettingsPanel, {
+              initialTab: initialGlobalTab,
               rpcCall: rpcCalls.globalSettingsRpcCall,
               deliverySyncRpcCall: rpcCalls.deliverySyncRpcCall,
               languageRpcCall: rpcCalls.languageRpcCall
@@ -26099,6 +28119,8 @@ function IMSettingsTab({
               channel: active.id,
               account: deliverySettings,
               rpcCall: rpcCalls.deliveryRpcCall,
+              deliverySyncRpcCall: rpcCalls.deliverySyncRpcCall,
+              onOpenDeliverySettings: () => openGlobalSettings("delivery"),
               accessRpcCall: rpcCalls[`${active.id}RpcCall`],
               onBack: () => setDeliverySettings(null)
             }) : active.id === "weixin" ? h2(WeixinSettingsTab, { rpcCall: rpcCalls.weixinRpcCall }) : active.id === "feishu" ? h2(FeishuSettingsTab, { rpcCall: rpcCalls.feishuRpcCall }) : active.id === "dingtalk" ? h2(DingtalkSettingsTab, { rpcCall: rpcCalls.dingtalkRpcCall }) : active.id === "wecom" ? h2(WecomSettingsTab, { rpcCall: rpcCalls.wecomRpcCall }) : active.id === "wecomApp" ? h2(WecomAppSettingsTab, { rpcCall: rpcCalls.wecomAppRpcCall }) : active.id === "qq" ? h2(QqSettingsTab, { rpcCall: rpcCalls.qqRpcCall }) : active.id === "slack" ? h2(SlackSettingsTab, { rpcCall: rpcCalls.slackRpcCall }) : active.id === "telegram" ? h2(TelegramSettingsTab, { rpcCall: rpcCalls.telegramRpcCall }) : active.id === "discord" ? h2(DiscordSettingsTab, { rpcCall: rpcCalls.discordRpcCall }) : active.id === "whatsapp" ? h2(WhatsappSettingsTab, { rpcCall: rpcCalls.whatsappRpcCall }) : active.id === "imessage" ? h2(IMessageSettingsTab, { rpcCall: rpcCalls.imessageRpcCall }) : active.id === "email" ? h2(EmailSettingsTab, { rpcCall: rpcCalls.emailRpcCall }) : active.id === "matrix" ? h2(MatrixSettingsTab, { rpcCall: rpcCalls.matrixRpcCall }) : h2(OfficeSettingsTab, { rpcCall: rpcCalls.officeRpcCall })
@@ -26125,7 +28147,14 @@ function apply(ctx) {
     }),
     "im-settings: mirror the DSH interface language"
   );
-  ctx.effect(() => installSessionChannelLogos(), "im-settings: Session channel logos");
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["sessions"], (sessionCtx) => installSessionChannelLogos(globalThis.document, sessionCtx.sessions.list));
+  } else {
+    ctx.effect(
+      () => installSessionChannelLogos(globalThis.document, ctx.sessions?.list),
+      "im-settings: Session channel logos"
+    );
+  }
   let dsBotAvatars;
   ctx.effect(() => {
     dsBotAvatars = installDsBotSessionAvatars(ctx, {
@@ -26187,6 +28216,7 @@ function apply(ctx) {
   const globalSettingsRpcCall = (endpoint, payload, signal) => managementRpc(ctx.connection, Object.values(SIDEBAR_SETTINGS_ENDPOINTS).includes(endpoint) ? SIDEBAR_SETTINGS_RPC_CHANNEL : GLOBAL_SETTINGS_RPC_CHANNEL, endpoint, payload, signal);
   const deliverySyncRpcCall = (endpoint, payload, signal) => managementRpc(ctx.connection, DELIVERY_SYNC_SETTINGS_RPC_CHANNEL, endpoint, payload, signal);
   const languageRpcCall = (endpoint, payload, signal) => managementRpc(ctx.connection, HOST_LANGUAGE_RPC_CHANNEL, endpoint, payload, signal);
+  const channelListRpcCall = (endpoint, payload, signal) => managementRpc(ctx.connection, CHANNEL_LIST_RPC_CHANNEL, endpoint, payload, signal);
   const workspaceDirectoryPicker = Object.freeze({
     listDirectory: (path, signal) => callWorkspaceDirectoryApi(ctx, "listDirectory", path, signal),
     pickDirectory: () => callWorkspaceDirectoryApi(ctx, "pickDirectory")
@@ -26211,17 +28241,27 @@ function apply(ctx) {
     globalSettingsRpcCall,
     languageRpcCall,
     deliverySyncRpcCall,
+    channelListRpcCall,
     workspaceDirectoryPicker
   };
   const subscribeLocale = (listener) => typeof ctx.on === "function" ? ctx.on("locale/change", listener) : () => {
   };
   const localeSnapshot = () => ctx.locale.getLocale?.()?.active ?? "";
   function IMPanel({ preferredSectionId }) {
-    React49.useSyncExternalStore(subscribeLocale, localeSnapshot, localeSnapshot);
+    React50.useSyncExternalStore(subscribeLocale, localeSnapshot, localeSnapshot);
+    const historyAvailable = React50.useSyncExternalStore(
+      channelSessionsPage.subscribe,
+      channelSessionsPage.available,
+      channelSessionsPage.available
+    );
     return h2(
       IMPanelErrorBoundary,
       null,
-      h2(IMSettingsTab, { ...panelDependencies, preferredSectionId })
+      h2(IMSettingsTab, {
+        ...panelDependencies,
+        preferredSectionId,
+        onOpenSessionHistory: historyAvailable ? channelSessionsPage.open : void 0
+      })
     );
   }
   const buildPanelElement = (props = {}) => h2(IMPanel, {
@@ -26231,6 +28271,7 @@ function apply(ctx) {
     packageName: package_default.name,
     renderPanel: buildPanelElement
   });
+  const channelSessionsPage = installChannelSessionsPage(ctx, { channelListRpcCall });
   ctx.effect(() => {
     sidebarSync = installSidebarVisibilitySync({
       rpcCall: (endpoint, payload, signal) => callManagementRpc(ctx.connection, SIDEBAR_SETTINGS_RPC_CHANNEL, endpoint, payload, signal),

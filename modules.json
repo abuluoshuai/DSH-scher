@@ -223,7 +223,7 @@
       "id": "im",
       "row": "xmanrui-dsh-im",
       "package": "@xmanrui/dsh-im",
-      "version": "5.10.0",
+      "version": "5.14.1",
       "directory": "plugins/dsh-im",
       "title": {
         "zh": "IM 机器人",
@@ -233,7 +233,7 @@
         "zh": "把微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH。",
         "en": "Connect WeChat, Feishu, WeCom, DingTalk, QQ, Telegram, WhatsApp, Slack, Discord and Matrix to DSH."
       },
-      "sizeMB": 22,
+      "sizeMB": 34,
       "defaultSelected": false,
       "requires": [],
       "recommends": [],
@@ -245,8 +245,8 @@
         }
       ],
       "notes": {
-        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。",
-        "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im."
+        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.1 适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。",
+        "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects."
       }
     },
     {
