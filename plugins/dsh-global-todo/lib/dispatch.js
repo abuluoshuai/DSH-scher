@@ -77,7 +77,21 @@ export function createDispatcher(options) {
 
   /** @returns {object} the root context; the plugin's own fiber is not enough */
   function rootCtx() {
-    return ctx?.root ?? ctx
+    // Cordis 4.2 (DSH 0.3) moved the root behind Symbol.for('cordis.root') and makes an
+    // uninjected ctx.root read throw; ask the symbol first, guard the legacy property.
+    try {
+      const viaSymbol = ctx?.[Symbol.for('cordis.root')]
+      if (viaSymbol !== undefined && viaSymbol !== null) return viaSymbol
+    } catch {
+      /* a context that throws on symbol reads cannot provide the root */
+    }
+    try {
+      const legacy = ctx?.root
+      if (legacy !== undefined && legacy !== null) return legacy
+    } catch {
+      /* expected on Cordis 4.2: the property is gone and the reflect handler refuses the read */
+    }
+    return ctx
   }
 
   /** @returns {object | undefined} */
