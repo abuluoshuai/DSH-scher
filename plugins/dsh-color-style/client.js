@@ -947,7 +947,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     return {
-      inject: ['slots', 'theme', 'locale', 'contextMenus', 'uiSession'],
+      inject: ['slots', 'theme', 'locale', 'contextMenus', 'uiSession', 'uiSession.sessionStatus'],
       apply(ctx) {
         const theme = ctx.theme;
         const locale = ctx.locale;
@@ -1451,11 +1451,19 @@ window.__ModuleLoader__.load({
            paints them. */
         ctx.effect(() => {
           let sessionStatus = null;
+          // DSH 0.3 / Cordis 4.2 requires injecting uiSession.sessionStatus before
+          // reading the nested service; it is also reachable through ctx.get().
           try {
-            const session = ctx.get('uiSession');
-            sessionStatus = session?.sessionStatus ?? null;
+            sessionStatus = ctx.uiSession?.sessionStatus ?? null;
           } catch (error) {
             sessionStatus = null;
+          }
+          if (sessionStatus === null || sessionStatus === undefined) {
+            try {
+              sessionStatus = ctx.get('uiSession.sessionStatus') ?? null;
+            } catch (error) {
+              sessionStatus = null;
+            }
           }
           if (sessionStatus === null || sessionStatus === undefined) return () => {};
           const publish = () => {

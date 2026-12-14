@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.31 — 2026-12-15
+
+- **color-style 0.8.4**：修复 DSH 0.3 / Cordis 4.2 下 `uiSession.sessionStatus` 未注入导致会话状态色全部失效（工作中波浪扫光、完成未读、等待交互、异常）的问题；当前会话边框保留。
+
 ## 0.9.30 — 2026-12-14
 
 - **better-sidebar 0.35.1（DSH 0.3 支持）**：
