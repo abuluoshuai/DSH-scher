@@ -8264,7 +8264,7 @@ function createBalancePoll(deps) {
 			const follow = standalone?.provider || ctx.agentDefaultModel.currentSelection().provider;
 			const provider = configuredBalanceProvider() || follow;
 			const auth = provider === follow ? standalone : standaloneAiBalance(provider);
-			const result = await queryBalance(
+			const readBalance = () => queryBalance(
 				provider,
 				async (ref) => {
 					if (auth?.apiKey) return auth.apiKey;
@@ -8279,7 +8279,15 @@ function createBalancePoll(deps) {
 					if (!account) return void 0;
 					return account.getBalance(accountClientMetadata());
 				}
-);
+			);
+			let result = await readBalance();
+			// DSH 刚启动时账号服务可能还没恢复授权：getBalance 短时间返回 null，
+			// 这里只对 deepseek-account 的「账号未登录」做一次延迟重试，避免启动即报错。
+			if (!result.ok && provider === "deepseek-account" && result.reason === "fetch-error" && /账号未登录/.test(String(result.message ?? ""))) {
+				log.info("[dsh-pet] 账号服务尚未就绪，4 秒后重试余额");
+				await new Promise((resolve) => setTimeout(resolve, 4000));
+				result = await readBalance();
+			}
 			state.writeSection("balance", mark(result));
 			if (result.ok) log.info(`[dsh-pet] 余额刷新成功 provider=${result.provider}（${result.shape}）`);
 			else log.warn(`[dsh-pet] 余额刷新失败 provider=${result.provider} reason=${result.reason}` + (result.message ? " " + result.message : ""));
