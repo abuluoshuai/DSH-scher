@@ -67,6 +67,8 @@
 
 作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`）仍按原方式维护，不在上述第三方源码清单内。
 
+> 第三方子插件不要带会忽略运行产物的嵌套 `.gitignore`（例如 `dsh-better-sidebar` 上游 `.gitignore` 会忽略 `lib/`）。GitHub/pnpm 打包会按这些规则排除文件，导致安装后的插件缺少 `lib/index.js`；运行产物必须随仓库提交。
+
 ### dsh-pet 署名与素材授权
 
 `dsh-pet` 由 **PC2005-cloud** 开发，源码集成自

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.37 — 2026-12-16
+
+- **修复 better-sidebar 安装后缺少 `lib/`**：移除从上游带入的 `plugins/dsh-better-sidebar/.gitignore`（它忽略了 `lib/`，pnpm/GitHub 打包时会把运行产物排除）；
+- 补齐 X11 转发的发布文档说明。
+
 ## 0.9.36 — 2026-12-16
 
 - **dsh-remote 1.6.14：恢复本地 X11 转发**：
