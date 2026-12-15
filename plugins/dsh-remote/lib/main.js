@@ -4395,6 +4395,16 @@ export async function apply(ctx, config) {
       hostKeyMode: body.hostKeyMode || '',
       useAgent: !!body.useAgent,
       keyboardInteractive: !!body.keyboardInteractive,
+      // Terminal-only X11 forwarding (ssh -X / -Y). Kept on the machine record
+      // so the generated `remote ssh` launcher can request it on the same pty
+      // invocation. `x11Display` is the LOCAL X server address the forwarded
+      // channel connects to (VcXsrv/XQuartz on the DSH host). Omitted fields on
+      // a partial update keep the stored values.
+      x11Forward: body.x11Forward === undefined ? !!(prev && prev.x11Forward) : !!body.x11Forward,
+      x11Trusted: body.x11Trusted === undefined ? !!(prev && prev.x11Trusted) : !!body.x11Trusted,
+      x11Display: body.x11Display === undefined
+        ? String((prev && prev.x11Display) || '')
+        : String(body.x11Display || '').trim(),
       // Issue #51: the transport backend is per machine. Native stays when it
       // has a credential to authenticate with; otherwise openssh, so saving a
       // credential-less machine (the normal shape of a ~/.ssh/config alias) can

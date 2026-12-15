@@ -479,6 +479,11 @@ window.__ModuleLoader__.load({
         'settings.agent': 'SSH agent（SSH_AUTH_SOCK）',
         'settings.keyboardInteractive': 'keyboard-interactive（OTP/动态码）',
         'settings.encryptPassword': '加密保存密码（系统钥匙串）',
+        'settings.x11Forward': 'X11 转发（ssh -X）',
+        'settings.x11Trusted': '信任 X11（ssh -Y）',
+        'settings.x11Display': 'X11 DISPLAY',
+        'settings.x11DisplayPlaceholder': '127.0.0.1:0.0',
+        'settings.x11Hint': '仅对「remote ssh」终端生效。WSLg 会自动发现远端 /tmp/.X11-unix 的 DISPLAY，无需本机 X server；其他远端需要本机 X server（如 VcXsrv），ssh 会加上 -X（或 -Y）。本机 DISPLAY 留空则使用当前进程环境，再退回 127.0.0.1:0.0。',
         'settings.proxyHost': '跳板机',
         'settings.proxyPortUser': '端口/用户',
         'settings.proxyKey': '跳板私钥',
@@ -1128,6 +1133,11 @@ window.__ModuleLoader__.load({
         'settings.agent': 'SSH agent (SSH_AUTH_SOCK)',
         'settings.keyboardInteractive': 'keyboard-interactive (OTP / dynamic code)',
         'settings.encryptPassword': 'Encrypt saved password (system keychain)',
+        'settings.x11Forward': 'X11 forwarding (ssh -X)',
+        'settings.x11Trusted': 'Trusted X11 (ssh -Y)',
+        'settings.x11Display': 'X11 DISPLAY',
+        'settings.x11DisplayPlaceholder': '127.0.0.1:0.0',
+        'settings.x11Hint': 'Terminal-only: applies to the “remote ssh” launcher. WSLg discovers the remote /tmp/.X11-unix DISPLAY automatically (no local X server needed); other remotes need a local X server (for example VcXsrv), and ssh is started with -X (or -Y). Leave the local DISPLAY empty to use the current process environment, falling back to 127.0.0.1:0.0.',
         'settings.proxyHost': 'Proxy jump host',
         'settings.proxyPortUser': 'Port / user',
         'settings.proxyKey': 'Proxy jump private key',
@@ -2109,6 +2119,7 @@ window.__ModuleLoader__.load({
       const [form, setForm] = React.useState(() => settingsEditorDraft?.form || {
         name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '',
         passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false,
+        x11Forward: false, x11Trusted: false, x11Display: '',
         encryptPassword: false, proxyHost: '', proxyPort: '22', proxyUser: '', proxyPassword: '', proxyKey: '', id: '',
         // Issue #38: alias mode — `host` is a ~/.ssh/config Host name and the
         // resolved values are never copied into the registry.
@@ -2456,6 +2467,7 @@ window.__ModuleLoader__.load({
           name: m.name, host: m.host, port: String(m.port || 22), username: m.username || 'root',
           password: '', privateKeyPath: m.privateKeyPath || '', passphrase: '', workspace: m.workspace || '',
           hostKeyMode: m.hostKeyMode || '', useAgent: !!m.useAgent, keyboardInteractive: !!m.keyboardInteractive,
+          x11Forward: !!m.x11Forward, x11Trusted: !!m.x11Trusted, x11Display: m.x11Display || '',
           encryptPassword: !!(m.credentialBackend && m.credentialBackend !== 'plain'),
           proxyHost: (m.proxy && m.proxy.host) || '', proxyPort: String((m.proxy && m.proxy.port) || 22),
           proxyUser: (m.proxy && m.proxy.username) || '', proxyPassword: '', proxyKey: (m.proxy && m.proxy.privateKeyPath) || '',
@@ -2481,7 +2493,7 @@ window.__ModuleLoader__.load({
         setForm(next)
         setFormOpen(true)
         // 编辑时若该机器用了高级配置(私钥/agent/跳板/钥匙串/系统 OpenSSH 后端),自动展开折叠区
-        setAdvOpen(!!(m.privateKeyPath || m.useAgent || m.keyboardInteractive || (m.proxy && m.proxy.host) || m.backend === 'openssh' || m.shell || m.webAttachCommand || m.webAttachDiscoverCommand || (m.credentialBackend && m.credentialBackend !== 'plain')))
+        setAdvOpen(!!(m.privateKeyPath || m.useAgent || m.keyboardInteractive || m.x11Forward || (m.proxy && m.proxy.host) || m.backend === 'openssh' || m.shell || m.webAttachCommand || m.webAttachDiscoverCommand || (m.credentialBackend && m.credentialBackend !== 'plain')))
       }
       const startEdit = (machine) => {
         if (busy) return
@@ -2498,7 +2510,7 @@ window.__ModuleLoader__.load({
       }
       const clearForm = () => {
         setFormOpen(false)
-        setForm({ name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '', passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false, encryptPassword: false, proxyHost: '', proxyPort: '22', proxyUser: '', proxyPassword: '', proxyKey: '', backend: 'native', sshBinary: '', shell: '', terminalNoCommand: false, webAttachCommand: '', webAttachDiscoverCommand: '', id: '', useSshConfig: false, passwordSet: false, passphraseSet: false, proxyPasswordSet: false })
+        setForm({ name: '', host: '', port: '22', username: 'root', password: '', privateKeyPath: '', passphrase: '', workspace: '', hostKeyMode: '', useAgent: false, keyboardInteractive: false, x11Forward: false, x11Trusted: false, x11Display: '', encryptPassword: false, proxyHost: '', proxyPort: '22', proxyUser: '', proxyPassword: '', proxyKey: '', backend: 'native', sshBinary: '', shell: '', terminalNoCommand: false, webAttachCommand: '', webAttachDiscoverCommand: '', id: '', useSshConfig: false, passwordSet: false, passphraseSet: false, proxyPasswordSet: false })
       }
       const save = (action) => {
         if (busy) return
@@ -2512,6 +2524,7 @@ window.__ModuleLoader__.load({
           action: form.id ? 'update' : 'add', id: form.id || undefined, name: form.name, host: form.host, port: Number(form.port) || 22,
           username: form.username, password: form.password, privateKeyPath: form.privateKeyPath, passphrase: form.passphrase,
           workspace: form.workspace, hostKeyMode: form.hostKeyMode, useAgent: form.useAgent, keyboardInteractive: form.keyboardInteractive,
+          x11Forward: !!form.x11Forward, x11Trusted: !!form.x11Trusted, x11Display: form.x11Display || '',
           encryptPassword: form.encryptPassword, useSshConfig: !!form.useSshConfig,
           // Issue #51: the transport backend (and, for `openssh`, the executable).
           backend: form.backend || 'native', sshBinary: form.sshBinary || '',
@@ -3065,7 +3078,15 @@ window.__ModuleLoader__.load({
             React.createElement('div', { style: { display: 'flex', gap: 16, paddingLeft: LABEL_W + 12, flexWrap: 'wrap', marginBottom: 8 } },
               React.createElement(RwCheckbox, { checked: form.useAgent, onChange: setB('useAgent'), label: tr('settings.agent') }),
               React.createElement(RwCheckbox, { checked: form.keyboardInteractive, onChange: setB('keyboardInteractive'), label: tr('settings.keyboardInteractive') }),
+              React.createElement(RwCheckbox, { 'data-testid': 'x11-forward', checked: !!form.x11Forward, onChange: setB('x11Forward'), label: tr('settings.x11Forward') }),
               React.createElement(RwCheckbox, { checked: form.encryptPassword, onChange: setB('encryptPassword'), label: tr('settings.encryptPassword') })),
+            form.x11Forward
+              ? React.createElement('div', null,
+                  row(tr('settings.x11Display'), React.createElement('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, flex: 1 } },
+                    React.createElement('input', { 'data-testid': 'x11-display', value: form.x11Display || '', onChange: setF('x11Display'), placeholder: tr('settings.x11DisplayPlaceholder'), style: inputS }),
+                    React.createElement('span', { style: { fontSize: 11, color: T.muted, lineHeight: 1.5 } }, tr('settings.x11Hint'))), 'x11d'),
+                  row(tr('settings.x11Trusted'), React.createElement(RwCheckbox, { 'data-testid': 'x11-trusted', checked: !!form.x11Trusted, onChange: setB('x11Trusted'), label: tr('settings.x11Trusted') }), 'x11t'))
+              : null,
             // Issue #212: gateways (JumpServer-class bastions) that allocate a
             // remote PTY only for plain logins need the terminal launcher to
             // dial WITHOUT the cd-and-exec command; otherwise the shell has no

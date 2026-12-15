@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.36 — 2026-12-16
+
+- **dsh-remote 1.6.14：恢复本地 X11 转发**：
+  - 该定制在 1.2.1 上游同步时丢失；现从 Scher 0.8.0 的 1.1.2/1.2.1 实现移植回当前的 1.6.x 终端链路；
+  - 机器设置恢复 `X11 转发（ssh -X）` / `信任 X11（ssh -Y）` / `X11 DISPLAY` 字段（`x11Forward` / `x11Trusted` / `x11Display`）；
+  - `remote ssh` launcher 在同一次 ssh 调用上带 `-X`/`-Y`，为子进程设置本机 `DISPLAY`；
+  - 恢复 WSLg 的远端 /tmp/.X11-unix DISPLAY 自动发现；
+  - 仅影响 `remote ssh` 终端；普通远程工作区与文件/端口转发不受影响。
+
 ## 0.9.35 — 2026-12-15
 
 - **DSH 0.3 兼容清单补全**：
