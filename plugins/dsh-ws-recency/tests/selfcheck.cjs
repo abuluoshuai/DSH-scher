@@ -1,0 +1,1094 @@
+#!/usr/bin/env node
+/**
+ * Self-check for dsh-ws-recency's client half: load client.js through a stubbed
+ * dynamic-module protocol and a stub DOM, then assert
+ *   - group order follows each workspace's freshest `updatedAt`,
+ *   - dragging a workspace above the divider pins it, below unpins it,
+ *   - sessions older than foldDays are folded, one control per group,
+ *   - the search page posts the query and jumps to the matching turn.
+ */
+const path = require("node:path");
+const assert = require("node:assert");
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/* ---------- minimal DOM ------------------------------------------------ */
+
+function matchOne(elm, part) {
+  if (part.startsWith(".")) return String(elm.className).split(/\s+/).indexOf(part.slice(1)) !== -1;
+  const presence = /^\[([a-zA-Z-]+)\]$/.exec(part);
+  if (presence !== null) return elm.attrs[presence[1]] !== undefined;
+  const attr = /^([a-zA-Z]+)?\[([a-zA-Z-]+)([\^*$]?)=["']?([^"'\]]*)["']?\]$/.exec(part);
+  if (attr === null) {
+    if (/^[a-zA-Z]+$/.test(part)) return elm.tagName === part.toUpperCase();
+    return false;
+  }
+  const [, tag, name, op, value] = attr;
+  if (tag !== undefined && elm.tagName !== tag.toUpperCase()) return false;
+  const actual = name === "class" ? elm.className : elm.attrs[name];
+  if (actual === undefined) return false;
+  if (op === "^") return String(actual).indexOf(value) === 0;
+  if (op === "*") return String(actual).indexOf(value) !== -1;
+  return String(actual) === value;
+}
+
+function matches(elm, selector) {
+  return selector.split(",").some((part) => matchOne(elm, part.trim()));
+}
+
+function walk(elm, out) {
+  for (const child of elm.children) {
+    out.push(child);
+    walk(child, out);
+  }
+  return out;
+}
+
+function el(tag, className) {
+  return {
+    tagName: tag.toUpperCase(),
+    className: className || "",
+    parentElement: null,
+    children: [],
+    style: {},
+    dataset: {},
+    attrs: {},
+    textContent: "",
+    handlers: {},
+    get firstChild() { return this.children.length > 0 ? this.children[0] : null; },
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    },
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+    removeAttribute(name) { delete this.attrs[name]; },
+    addEventListener(type, fn) { (this.handlers[type] = this.handlers[type] || []).push(fn); },
+    getBoundingClientRect() {
+      return this.rect || { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
+    },
+    click() { (this.handlers.click || []).forEach((fn) => fn({ stopPropagation() {} })); },
+    append(child) { child.parentElement = this; this.children.push(child); return child; },
+    appendChild(child) { return this.append(child); },
+    insertBefore(child, ref) {
+      child.parentElement = this;
+      const index = ref === undefined || ref === null ? -1 : this.children.indexOf(ref);
+      if (index < 0) this.children.push(child);
+      else this.children.splice(index, 0, child);
+      return child;
+    },
+    removeChild(child) {
+      const index = this.children.indexOf(child);
+      if (index >= 0) this.children.splice(index, 1);
+      child.parentElement = null;
+      return child;
+    },
+    remove() {
+      const parent = this.parentElement;
+      if (parent === null) return;
+      parent.children.splice(parent.children.indexOf(this), 1);
+      this.parentElement = null;
+    },
+    querySelector(selector) {
+      const found = walk(this, []).find((candidate) => matches(candidate, selector));
+      return found === undefined ? null : found;
+    },
+    querySelectorAll(selector) {
+      return walk(this, []).filter((candidate) => matches(candidate, selector));
+    },
+  };
+}
+
+/* ---------- module loader / window stubs ------------------------------- */
+
+let spec = null;
+const pendingTimers = [];
+const flush = () => {
+  let guard = 0;
+  while (pendingTimers.length > 0 && guard < 50) {
+    guard += 1;
+    pendingTimers.shift()();
+  }
+};
+
+const overlayRoot = el("div", "overlay-root");
+
+/* The composer's statistics row and the conversation's own session hook. */
+const composerSeat = el("div", "seat");
+const composerRow = el("div", "row");
+const turnsPill = el("div", "K-8v-a_anchor");
+turnsPill.attrs["data-composer-stat"] = "turns";
+turnsPill.append(el("span", "K-8v-a_pill"));
+composerRow.append(turnsPill);
+composerSeat.append(composerRow);
+const conversationNode = el("div", "conv");
+conversationNode.attrs["data-conversation-session"] = "A-fresh-1";
+
+/* Search-jump fixtures: the chat's scroller plus one mounted turn row. */
+const searchScroller = el("div", "scroll");
+searchScroller.clientHeight = 600;
+searchScroller.scrollTop = 1200;
+const searchTurns = {};
+const mountedTurn = el("div", "chat-row");
+mountedTurn.attrs["data-chat-turn"] = "5";
+mountedTurn.scrolled = false;
+mountedTurn.scrollIntoView = function () { mountedTurn.scrolled = true; };
+searchTurns["5"] = mountedTurn;
+
+/* Keep the fallback dictionary deterministic in this test. */
+global.navigator = { language: "en-US" };
+global.documentElement = null;
+
+const documentHandlers = {};
+const fireDocument = (type, payload) => {
+  const listeners = documentHandlers[type] || [];
+  for (const listener of listeners) listener(payload);
+};
+
+global.document = {
+  documentElement: { lang: "en-US" },
+  body: overlayRoot,
+  head: { appendChild() {} },
+  querySelector(selector) {
+    if (selector === "[data-composer-seat]") return composerSeat;
+    if (selector === "[data-conversation-session]") return conversationNode;
+    /* The search jump: the chat's scroller and the turn rows it mounts. */
+    if (selector === "[data-conversation-scroll]") return searchScroller;
+    if (selector.indexOf("[data-chat-turn=") === 0) {
+      const turn = selector.slice(selector.indexOf('"') + 1, selector.lastIndexOf('"'));
+      return searchTurns[turn] || null;
+    }
+    /* The plugin looks rows up by their host key when it has to fall back to
+       clicking one (the pinned section's navigation fallback). */
+    if (selector.indexOf("[data-row-key=") === 0) {
+      return root.querySelector(selector) || overlayRoot.querySelector(selector);
+    }
+    return composerSeat.querySelector(selector);
+  },
+  createElement: (tag) => el(tag),
+  createElementNS(ns, tag) {
+    const node = el(tag);
+    const base = node.setAttribute.bind(node);
+    /* SVG elements expose the class only as an attribute. */
+    node.setAttribute = (name, value) => {
+      if (name === "class") node.className = String(value);
+      base(name, value);
+    };
+    return node;
+  },
+  addEventListener(type, fn) { (documentHandlers[type] = documentHandlers[type] || []).push(fn); },
+  removeEventListener(type, fn) {
+    const listeners = documentHandlers[type];
+    if (!listeners) return;
+    const index = listeners.indexOf(fn);
+    if (index >= 0) listeners.splice(index, 1);
+  },
+  querySelectorAll(selector) {
+    if (selector.indexOf("workspace:") !== -1) return headers;
+    return [];
+  },
+};
+global.MutationObserver = class { observe() {} disconnect() {} };
+global.fetch = (url, options) => {
+  global.fetch.calls.push({ url, options });
+  const answer = global.fetch.answer;
+  const text = JSON.stringify(answer);
+  return Promise.resolve({
+    status: answer && answer.ok ? 200 : 500,
+    text: () => Promise.resolve(text),
+    json: () => Promise.resolve(answer),
+  });
+};
+global.fetch.calls = [];
+global.fetch.answer = { ok: false, error: "not configured" };
+global.window = {
+  setTimeout(fn) { pendingTimers.push(fn); return pendingTimers.length; },
+  clearTimeout() {},
+  setInterval() { return 1; },
+  clearInterval() {},
+  localStorage: {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  },
+  __ModuleLoader__: { load(input) { spec = input; } },
+};
+global.window.window = global.window;
+
+require(path.join(__dirname, "..", "client.js"));
+assert.ok(spec !== null, "client.js did not register through __ModuleLoader__");
+
+/* ---------- fixture ---------------------------------------------------- */
+
+const NOW = Date.now();
+const root = el("body");
+root.rect = { top: 0, bottom: 800, height: 800, left: 0, right: 280, width: 280 };
+const headers = [];
+const sections = [];
+
+const makeSection = (id, sessionIds, overflowText) => {
+  const section = el("div", "SJMXQW_groupSection");
+  section.parentElement = root;
+  root.children.push(section);
+  const header = el("div", "ozLDBG_projectRow");
+  header.attrs["data-row-key"] = `workspace:${id}`;
+  section.append(header);
+  const actions = el("span", "SJMXQW_rowActions");
+  header.append(actions);
+  headers.push(header);
+  sections.push(section);
+  const rows = sessionIds.map((sessionId) => {
+    const row = el("div", "ozLDBG_sessionRow");
+    row.attrs["data-row-key"] = `session:${sessionId}`;
+    section.append(row);
+    return row;
+  });
+  let button = null;
+  if (overflowText) {
+    button = el("button", "SJMXQW_sessionOverflowButton");
+    button.textContent = overflowText;
+    section.append(button);
+  }
+  return { section, header, actions, rows, button };
+};
+
+const A = makeSection("A", ["A-fresh-1", "A-old-1", "A-fresh-2", "A-old-2", "A-old-3"], "\u5c55\u5f00\u5176\u4f59 5 \u6761\u4f1a\u8bdd");
+const B = makeSection("B", ["B-old-1", "B-old-2"], null);
+const C = makeSection("C", ["C-fresh-1", "C-fresh-2"], null);
+
+/* The provisional "New session" row: always rendered, never folded. */
+const blankRow = el("div", "ozLDBG_sessionRow");
+blankRow.attrs["data-row-key"] = "session:B-blank";
+B.section.append(blankRow);
+
+/* Counts how often the plugin drives the host's own show-more button. */
+let hostClicks = 0;
+A.button.addEventListener("click", () => { hostClicks += 1; });
+
+/* ---------- boot ------------------------------------------------------- */
+
+const react = {
+  useEffect(fn) { fn(); },
+  useState(initial) { return [initial, function () {}]; },
+  useMemo(fn) { return fn(); },
+  createElement(type, props, ...children) { return { type, props: props || {}, children }; },
+};
+const mod = spec.factory((name) => {
+  if (name === "react") return react;
+  if (name === "@deepseek-ai/dsh-client-store") return { defineStore: () => ({}) };
+  if (name === "@deepseek-ai/dsh-client-ui-primitives") {
+    return {
+      MenuItemButton: (props, ...children) => ({ type: "menuitem", props: props || {}, children }),
+      IconDataOutlineRegular: () => ({ type: "icon" }),
+      IconTrashOutlineRegular: () => ({ type: "icon" }),
+      IconSearchOutlineRegular: () => ({ type: "icon" }),
+    };
+  }
+  return {};
+});
+
+assert.strictEqual(mod.name, "dsh-ws-recency");
+
+let Sorter = null;
+let SettingsRow = null;
+let PinnedWorkspacesRow = null;
+let StatsMenuItem = null;
+let MoveMenuItem = null;
+let TrashIcon = null;
+let HandoffItem = null;
+let HandoffAction = null;
+let HandoffCard = null;
+let TrashPage = null;
+let TrashMenuItem = null;
+let SearchIcon = null;
+let SearchPage = null;
+const service = {
+  opened: [],
+  connected: [],
+  started: [],
+  openSession(id) { this.opened.push(id); },
+  connectWorkspace(workspaceId) {
+    this.connected.push(workspaceId);
+    return Promise.resolve("handoff-new-1");
+  },
+  startSession(workspaceId, options) { this.started.push({ workspaceId, options }); },
+};
+/* The Host's Session controller surface the handoff now sends through. */
+const sessionService = {
+  prompts: [],
+  using(target, options, operation) {
+    const session = {
+      prompt(content, mode) {
+        sessionService.prompts.push({ target, content, mode, options });
+        return Promise.resolve({ ok: true });
+      },
+    };
+    return Promise.resolve(operation({ binding: { session } }));
+  },
+};
+const ctx = {
+  effect(fn) { fn(); },
+  get(name) {
+    if (name === "uiWorkspace") return service;
+    if (name === "sessions") return sessionService;
+    return undefined;
+  },
+  locale: { register() { return () => {}; } },
+  slots: {
+    inject(_name, factory) { return factory(); },
+    register(spec2, component) {
+      if (spec2.name === "shell.overlay") Sorter = component;
+      if (spec2.name === "settings.general.item" && spec2.id === "ws-recency") SettingsRow = component;
+      if (spec2.id === "ws-recency-pins") PinnedWorkspacesRow = component;
+      if (spec2.id === "ws-recency-stats") StatsMenuItem = component;
+      if (spec2.id === "ws-recency-move") MoveMenuItem = component;
+      if (spec2.name === "sidebar.panellist" && spec2.id === "ws-recency-trash") TrashIcon = component;
+      if (spec2.name === "sidebar.panellist" && spec2.id === "ws-recency-search") SearchIcon = component;
+      if (spec2.id === "ws-recency-handoff" && spec2.name === "sidebar.workspaces.session.menu.item") HandoffItem = component;
+      if (spec2.id === "ws-recency-handoff" && spec2.name === "conversation.chat.assistant-actions") HandoffAction = component;
+      if (spec2.id === "ws-recency-handoff-card") HandoffCard = component;
+      if (spec2.name === "main" && spec2.key === "ws-recency-trash") TrashPage = component;
+      if (spec2.name === "main" && spec2.key === "ws-recency-search") SearchPage = component;
+      if (spec2.id === "ws-recency-trash") TrashMenuItem = component;
+      return () => {};
+    },
+  },
+};
+mod.apply(ctx);
+assert.ok(Sorter !== null, "overlay component was not registered");
+assert.ok(SettingsRow !== null, "settings row was not registered");
+assert.ok(PinnedWorkspacesRow !== null, "the pinned-workspaces settings row was registered");
+
+const sessions = {
+  phase: "ready",
+  byId: {
+    "A-fresh-1": { id: "A-fresh-1", updatedAt: NOW - 1 * DAY, origin: "main" },
+    "A-old-1": { id: "A-old-1", updatedAt: NOW - 4 * DAY, origin: "main" },
+    "A-fresh-2": { id: "A-fresh-2", updatedAt: NOW - 2 * DAY, origin: "main" },
+    "A-old-2": { id: "A-old-2", updatedAt: NOW - 6 * DAY, origin: "main" },
+    "A-old-3": { id: "A-old-3", updatedAt: NOW - 9 * DAY, origin: "main" },
+    "B-old-1": { id: "B-old-1", updatedAt: NOW - 5 * DAY, origin: "main" },
+    "B-old-2": { id: "B-old-2", updatedAt: NOW - 7 * DAY, origin: "main" },
+    "B-blank": { id: "B-blank", blank: true, updatedAt: NOW - 30 * DAY, origin: "main" },
+    "C-fresh-1": { id: "C-fresh-1", updatedAt: NOW - 2 * DAY, origin: "main" },
+    "C-fresh-2": { id: "C-fresh-2", updatedAt: NOW - 1 * DAY, origin: "main" },
+  },
+};
+const workspaces = {
+  phase: "ready",
+  items: [
+    { workspaceId: "A", title: "alpha", sessionIds: ["A-fresh-1", "A-old-1", "A-fresh-2", "A-old-2", "A-old-3"] },
+    { workspaceId: "B", title: "beta", sessionIds: ["B-old-1", "B-old-2"] },
+    { workspaceId: "C", title: "gamma", sessionIds: ["C-fresh-1", "C-fresh-2"] },
+  ],
+  archivedSessionIds: [],
+};
+const prefs = { enabled: true, foldDays: 3, keepActive: true, argMode: "tool", pinnedWorkspaces: [] };
+const actions = {
+  setPinnedWorkspaces: (ids) => { prefs.pinnedWorkspaces = ids.slice(); },
+};
+
+const render = () => {
+  Sorter({
+    useSessions: (select) => select(sessions),
+    useWorkspaces: (select) => select(workspaces),
+    useStore: (select) => select(prefs),
+    actions,
+  });
+  flush();
+};
+
+render();
+
+/* ---------- assertions: group order ------------------------------------ */
+
+assert.strictEqual(A.section.style.order, "0", "freshest workspace must lead");
+assert.strictEqual(C.section.style.order, "1");
+assert.strictEqual(B.section.style.order, "2");
+assert.strictEqual(root.attrs["data-wsr-root"], "true");
+
+/* ---------- assertions: fold ------------------------------------------ */
+
+const hiddenCount = (group) => group.rows.filter((row) => row.getAttribute("data-wsr-hidden") === "true").length;
+const toggleOf = (group) => group.section.querySelector('[data-wsr-fold="true"]');
+
+assert.strictEqual(hiddenCount(A), 3, "three sessions older than 3 days are folded");
+assert.strictEqual(hiddenCount(B), 2, "a fully stale workspace folds every row");
+assert.strictEqual(hiddenCount(C), 0, "fresh sessions stay visible");
+assert.strictEqual(blankRow.getAttribute("data-wsr-hidden"), null, "the New session row is never folded");
+
+assert.ok(toggleOf(A) !== null, "a group with folded rows gets its own history control");
+assert.strictEqual(toggleOf(A).textContent, "Show history (8)", "count covers folded rows plus rows the host has not rendered");
+assert.strictEqual(A.button.textContent, "\u5c55\u5f00\u5176\u4f59 5 \u6761\u4f1a\u8bdd", "the host's own button is left untouched");
+assert.ok(toggleOf(B) !== null, "a fully rendered group offers the history control");
+assert.strictEqual(toggleOf(B).textContent, "Show history (2)");
+assert.strictEqual(toggleOf(C), null, "a group with nothing folded gets no control");
+
+toggleOf(A).click();
+flush();
+assert.strictEqual(hiddenCount(A), 0, "the history control reveals the folded rows");
+assert.strictEqual(toggleOf(A).textContent, "Hide history");
+assert.strictEqual(hostClicks, 1, "expanding drives the hidden host button, which renders more rows");
+
+render();
+assert.strictEqual(hostClicks, 2, "it keeps driving it while the host still hides rows");
+A.button.attrs["aria-expanded"] = "true";
+render();
+assert.strictEqual(hostClicks, 2, "it stops once the host reports everything visible");
+delete A.button.attrs["aria-expanded"];
+
+toggleOf(A).click();
+flush();
+assert.strictEqual(hiddenCount(A), 3, "the same control folds them back");
+assert.strictEqual(toggleOf(A).textContent, "Show history (8)");
+
+toggleOf(B).click();
+flush();
+assert.strictEqual(hiddenCount(B), 0, "the group toggle reveals the folded rows");
+
+/* an active row is exempt from folding even when it is stale */
+const staleRow = A.rows.find((row) => row.getAttribute("data-wsr-hidden") === "true");
+assert.ok(staleRow !== undefined, "a stale row to test the active exemption");
+const activeDot = el("span");
+activeDot.attrs["data-state"] = "ongoing";
+staleRow.append(activeDot);
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), null, "an active row is not folded");
+activeDot.remove();
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "it folds again once inactive");
+
+/* ---------- workspace pinning ------------------------------------------ */
+
+const PIN = mod.__pins;
+assert.ok(PIN !== undefined, "the workspace-pin hooks are exposed");
+const groupsById = { A: A, B: B, C: C };
+const setRect = (node, top, height) => {
+  node.rect = { top, bottom: top + height, height, left: 0, right: 280, width: 280 };
+};
+const arrange = (pinned, unpinned) => {
+  let top = 0;
+  for (const id of pinned) { setRect(groupsById[id].section, top, 80); top += 80; }
+  setRect(PIN.divider(), top, 24);
+  top += 24;
+  for (const id of unpinned) { setRect(groupsById[id].section, top, 80); top += 80; }
+};
+const divider = PIN.divider();
+
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"], "the recency order starts without pins");
+assert.deepStrictEqual(PIN.pinned(), []);
+assert.ok(divider !== null, "the divider is inserted above the groups");
+assert.strictEqual(divider.getAttribute("data-wsr-empty"), "true", "it stays hidden while nothing is pinned");
+assert.strictEqual(A.header.getAttribute("draggable"), "true", "workspace headers are draggable");
+assert.strictEqual(A.header.getAttribute("data-wsr-drag-ready"), "true");
+
+/* The header's own dragstart arms the session; dragend always disarms it. */
+const headerDragStart = A.header.handlers.dragstart;
+assert.ok(Array.isArray(headerDragStart) && headerDragStart.length === 1, "the header is wired once");
+let dragStartStopped = false;
+headerDragStart[0]({
+  currentTarget: A.header,
+  target: A.header,
+  stopPropagation() { dragStartStopped = true; },
+});
+assert.strictEqual(dragStartStopped, true, "the plugin stops the Host's native workspace drag from starting a second time");
+assert.strictEqual(overlayRoot.getAttribute("data-wsr-workspace-drag"), "true", "the drag session marks the page");
+PIN.end();
+flush();
+assert.strictEqual(overlayRoot.getAttribute("data-wsr-workspace-drag"), null, "ending the drag clears it");
+
+/* Pin C at the top by dropping it into the strip above the first group. */
+arrange([], ["A", "C", "B"]);
+let plan = PIN.dropAt(5, "C");
+flush();
+assert.strictEqual(plan.zone, "pinned", "the top strip is the pinned zone");
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["C"], "the dropped workspace is persisted as pinned");
+assert.deepStrictEqual(PIN.order(), ["C", "A", "B"], "the pinned workspace leads");
+assert.strictEqual(C.section.style.order, "0");
+assert.strictEqual(divider.style.order, "1", "the divider follows the pinned block");
+assert.strictEqual(divider.getAttribute("data-wsr-empty"), "false", "it becomes visible");
+assert.strictEqual(divider.textContent, "Pinned workspaces");
+assert.strictEqual(C.section.getAttribute("data-wsr-workspace-pinned"), "true");
+assert.strictEqual(A.section.getAttribute("data-wsr-workspace-pinned"), null);
+
+/* Pin A at the end of the pinned block. */
+arrange(["C"], ["A", "B"]);
+plan = PIN.dropAt(84, "A");
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["C", "A"], "a drop inside the pinned zone appends in place");
+assert.deepStrictEqual(PIN.order(), ["C", "A", "B"]);
+assert.strictEqual(divider.style.order, "2", "the divider moves down with the block");
+
+/* Reorder the pinned block: drag A above C. */
+arrange(["C", "A"], ["B"]);
+plan = PIN.dropAt(5, "A");
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["A", "C"], "the pinned order follows the drop position");
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"]);
+
+/* Dropping a pinned workspace below the divider unpins it. */
+arrange(["A", "C"], ["B"]);
+plan = PIN.dropAt(240, "C");
+flush();
+assert.strictEqual(plan.zone, "unpinned", "below the divider is the recency zone");
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["A"], "the workspace is unpinned");
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"], "it returns to its recency position");
+assert.strictEqual(C.section.style.order, "2");
+
+/* Dropping an unpinned workspace in the recency zone changes nothing. */
+render();
+arrange(["A"], ["C", "B"]);
+const beforeUnpinnedDrop = prefs.pinnedWorkspaces.slice();
+plan = PIN.dropAt(240, "B");
+flush();
+assert.strictEqual(plan.zone, "unpinned");
+assert.deepStrictEqual(prefs.pinnedWorkspaces, beforeUnpinnedDrop, "recency order cannot be pinned by dragging below the divider");
+
+/* A pin can still be placed after the existing block. */
+arrange(["A"], ["C", "B"]);
+plan = PIN.dropAt(84, "B");
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["A", "B"]);
+assert.deepStrictEqual(PIN.order(), ["A", "B", "C"]);
+
+/* Saved ids that no longer name a workspace are ignored on read. */
+actions.setPinnedWorkspaces([]);
+render();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, []);
+assert.strictEqual(divider.getAttribute("data-wsr-empty"), "true", "the divider hides with the last pin");
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"]);
+prefs.pinnedWorkspaces = ["C", "gone", "C"];
+render();
+assert.deepStrictEqual(PIN.pinned(), ["C"], "unknown and duplicate ids are filtered");
+assert.deepStrictEqual(PIN.order(), ["C", "A", "B"]);
+prefs.pinnedWorkspaces = [];
+render();
+
+/* The settings row lists the pins and can unpin each one without dragging. */
+prefs.pinnedWorkspaces = ["A", "C"];
+render();
+const pinsSettings = PinnedWorkspacesRow({ useStore: (select) => select(prefs), actions });
+assert.strictEqual(pinsSettings.props.className, "wsr-setRow");
+const pinList = pinsSettings.children[1];
+assert.strictEqual(pinList.props.className, "wsr-pin-list");
+assert.ok(JSON.stringify(pinsSettings).indexOf("alpha") !== -1, "the workspace title is shown in settings");
+const unpinFromSettings = pinList.children[0][0].children[1];
+unpinFromSettings.props.onClick();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["C"], "the settings row unpins without a drag");
+prefs.pinnedWorkspaces = [];
+render();
+
+/* The workspace header itself carries a pin control: it pins the whole group. */
+const pinButtonA = A.header.querySelector('[data-wsr-workspace-pin-button="true"]');
+assert.ok(pinButtonA !== null, "each top-level workspace header gets a pin button");
+assert.strictEqual(pinButtonA.parentElement, A.actions, "it sits in the Host's own action strip");
+assert.strictEqual(pinButtonA.getAttribute("data-pinned"), "false");
+assert.strictEqual(pinButtonA.getAttribute("title"), "Pin this workspace");
+
+pinButtonA.click();
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["A"], "clicking the header pin pins that workspace");
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"]);
+assert.strictEqual(A.section.getAttribute("data-wsr-workspace-pinned"), "true");
+assert.strictEqual(A.header.getAttribute("data-wsr-pinned-header"), "true");
+assert.strictEqual(pinButtonA.getAttribute("data-pinned"), "true");
+assert.strictEqual(divider.getAttribute("data-wsr-empty"), "false");
+
+pinButtonA.click();
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, [], "clicking it again unpins");
+assert.strictEqual(pinButtonA.getAttribute("data-pinned"), "false");
+assert.strictEqual(divider.getAttribute("data-wsr-empty"), "true");
+
+/* Pin the whole third workspace: every group below shifts down, not one row. */
+const pinButtonC = C.header.querySelector('[data-wsr-workspace-pin-button="true"]');
+pinButtonC.click();
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["C"]);
+assert.deepStrictEqual(PIN.order(), ["C", "A", "B"], "the whole workspace group leads");
+assert.strictEqual(C.section.style.order, "0");
+assert.strictEqual(A.section.style.order, "2", "the unpinned groups keep their recency order below the divider");
+pinButtonC.click();
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, []);
+render();
+
+/* The document-level drag pipeline, end to end with a faked layout. */
+arrange([], ["A", "C", "B"]);
+A.header.handlers.dragstart[0]({ currentTarget: A.header, target: A.header, dataTransfer: { setData() {} } });
+flush();
+fireDocument("dragover", { clientX: 100, clientY: 50, preventDefault() {}, dataTransfer: {} });
+fireDocument("drop", { clientX: 100, clientY: 50, preventDefault() {}, dataTransfer: {} });
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, ["A"], "a real dragover/drop pins the workspace");
+assert.deepStrictEqual(PIN.order(), ["A", "C", "B"]);
+
+arrange(["A"], ["C", "B"]);
+A.header.handlers.dragstart[0]({ currentTarget: A.header, target: A.header, dataTransfer: { setData() {} } });
+flush();
+fireDocument("dragover", { clientX: 100, clientY: 240, preventDefault() {}, dataTransfer: {} });
+fireDocument("drop", { clientX: 100, clientY: 240, preventDefault() {}, dataTransfer: {} });
+flush();
+assert.deepStrictEqual(prefs.pinnedWorkspaces, [], "a real drop below the divider unpins");
+render();
+
+/* ---------- token statistics panel -------------------------------------- */
+
+function textOf(node) {
+  const parts = [typeof node.textContent === "string" ? node.textContent : ""];
+  for (const child of node.children || []) parts.push(textOf(child));
+  return parts.join(" ");
+}
+
+(async () => {
+  assert.ok(StatsMenuItem !== null, "the stats menu row was not registered");
+  assert.ok(TrashMenuItem !== null, "the trash menu row was not registered");
+
+  global.fetch.answer = {
+    ok: true,
+    stats: {
+      session: { id: "A-fresh-1", title: "demo" },
+      steps: 3,
+      totals: { inputTokens: 1000, cacheReadTokens: 9000, outputTokens: 500, totalTokens: 10500 },
+      estimate: {
+        agent: { reasoning: 100, text: 200, user: 50, system: 10, total: 360, share: 0.36 },
+        tools: [
+          { name: "pwsh", calls: 4, args: 100, results: 500, total: 600, share: 0.6 },
+          { name: "read", calls: 2, args: 10, results: 30, total: 40, share: 0.04 },
+        ],
+        toolsTotal: 640,
+        grandTotal: 1000,
+      },
+      amplified: {
+        bill: 10000,
+        attributed: 6000,
+        share: 0.6,
+        steps: 3,
+        series: [{ step: 1, context: 1000 }, { step: 2, context: 3000 }, { step: 3, context: 6000 }],
+        byKind: [
+          { kind: "results", tokens: 500, amplified: 1500, share: 0.15 },
+          { kind: "args", tokens: 100, amplified: 300, share: 0.03 },
+          { kind: "agent", tokens: 360, amplified: 900, share: 0.09 },
+          { kind: "user", tokens: 50, amplified: 100, share: 0.01 },
+        ],
+        blocks: [
+          { kind: "tool", name: "read", detail: "src/app.js", entry: 1, remaining: 5, tokens: 9200, args: 13, results: 9187, amplified: 46000, share: 0.46, saving: 36800 },
+          { kind: "tool", name: "pwsh", detail: "npm test", entry: 2, remaining: 4, tokens: 3500, args: 60, results: 3440, amplified: 14000, share: 0.14, saving: 11200 },
+        ],
+      },
+    },
+  };
+
+  const item = StatsMenuItem({ sessionId: "A-fresh-1", t: (key) => key });
+  assert.ok(item !== null, "the stats row renders");
+  assert.strictEqual(item.children[0], "Token statistics");
+  assert.ok(item.props.icon !== undefined, "the row carries an icon");
+
+  item.props.onSelect();
+  assert.strictEqual(global.fetch.calls.length, 1, "selecting the row asks the host for statistics");
+  assert.ok(String(global.fetch.calls[0].url).indexOf("/ws-recency/session-stats") !== -1);
+  assert.ok(String(global.fetch.calls[0].url).indexOf("sessionId=A-fresh-1") !== -1, "the id travels in the query too");
+  assert.deepStrictEqual(JSON.parse(global.fetch.calls[0].options.body), { sessionId: "A-fresh-1" });
+
+  const backdrop = overlayRoot.children[overlayRoot.children.length - 1];
+  assert.ok(String(backdrop.className).indexOf("wsr-modal-backdrop") !== -1, "a modal opens");
+
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const panel = backdrop.children[0];
+  const body = panel.querySelector(".wsr-modal-body");
+  const text = textOf(body);
+  assert.ok(text.indexOf("Counting") === -1, "the loading text is replaced by the statistics");
+  assert.ok(text.indexOf("pwsh") !== -1, "the tool table lists the tool");
+  assert.ok(text.indexOf("main agent") !== -1, "the agent row is present");
+  assert.ok(text.indexOf("60.0%") !== -1, "shares are shown as percentages");
+  assert.ok(text.indexOf("10.5K") !== -1, "token totals are compact");
+  assert.strictEqual(body.querySelectorAll(".wsr-stats-card").length, 5, "five exact totals are shown");
+
+  /* The amplified section: content x remaining steps, not step tokens. */
+  const amplified = body.querySelector(".wsr-amplified");
+  assert.ok(amplified !== null, "the amplified cost section renders");
+  assert.strictEqual(amplified.querySelector(".wsr-amplified-title").textContent, "Amplified cost (what the bill pays for)");
+  assert.strictEqual(amplified.querySelectorAll(".wsr-context-bar").length, 3, "one bar per context point");
+  assert.strictEqual(amplified.querySelectorAll(".wsr-kind").length, 4, "the kind legend lists the parts");
+  const amplifiedRows = amplified.querySelectorAll(".wsr-amplified-row");
+  assert.strictEqual(amplifiedRows.length, 2, "the ranking lists the amplified blocks");
+  const topRow = amplifiedRows[0];
+  assert.ok(textOf(topRow).indexOf("read") !== -1, "the top block is the read");
+  assert.ok(textOf(topRow).indexOf("src/app.js") !== -1, "its file is shown");
+  assert.ok(textOf(topRow).indexOf("46.0K") !== -1, "the amplified total is shown");
+  assert.ok(textOf(topRow).indexOf("46.0%") !== -1, "its share of the bill is shown");
+  assert.ok(textOf(topRow).indexOf("36.8K") !== -1, "the what-if saving is shown");
+  assert.ok(textOf(amplified).indexOf("re-read") !== -1, "the meta says how often it is re-read");
+
+  const chartRows = body.querySelectorAll(".wsr-chart-row");
+  assert.strictEqual(chartRows.length, 3, "one bar per source: the agent plus both tools");
+  assert.strictEqual(chartRows[0].querySelector(".wsr-chart-value").textContent, "360");
+  assert.strictEqual(chartRows[1].querySelector(".wsr-chart-label").textContent, "pwsh");
+  const widest = chartRows[1].querySelector(".wsr-chart-group").style.width;
+  assert.strictEqual(widest, "100.00%", "the largest bar fills the track");
+  assert.ok(chartRows[0].querySelector(".wsr-chart-group").style.width !== widest, "smaller bars are shorter");
+
+  /* Colour identity: curated hue per known tool, hash for the rest, rank fades. */
+  assert.strictEqual(chartRows[0].querySelector(".wsr-chart-group").style.background, undefined, "the group never paints a colour behind the segments");
+  assert.strictEqual(chartRows[0].querySelector(".wsr-bar-results").style.background, "hsl(217, 88%, 50%)");
+  assert.strictEqual(chartRows[1].querySelector(".wsr-bar-results").style.background, "hsl(32, 80%, 52%)", "pwsh keeps its orange");
+  assert.strictEqual(chartRows[2].querySelector(".wsr-bar-results").style.background, "hsl(152, 72%, 54%)", "read keeps its green and fades one rank");
+
+  /* ---------- the argument / result split ------------------------------- */
+  /* pwsh: 100 args of 600 total -> the light segment is a sixth of the bar. */
+  const splitBar = chartRows[1];
+  const argsSeg = splitBar.querySelector(".wsr-bar-args");
+  const resultsSeg = splitBar.querySelector(".wsr-bar-results");
+  assert.ok(argsSeg !== null, "a tool bar carries an argument segment");
+  assert.ok(resultsSeg !== null, "a tool bar carries a result segment");
+  assert.strictEqual(argsSeg.style.width, "16.67%", "the argument segment is sized inside the tool's bar");
+  assert.strictEqual(resultsSeg.style.width, "83.33%", "the rest of the bar is results");
+  assert.strictEqual(argsSeg.style.background, "hsl(32, 56%, 68%)", "the argument segment is its own, lighter colour");
+  assert.notStrictEqual(argsSeg.style.background, resultsSeg.style.background, "the two segments must not composite to the same colour");
+  assert.strictEqual(argsSeg.style.opacity, undefined, "the contrast comes from the colour, not from opacity over a same-hue bar");
+  assert.strictEqual(chartRows[0].querySelector(".wsr-bar-args"), null, "the agent bar is not split");
+  const legend = body.querySelector(".wsr-chart-legend");
+  assert.ok(legend !== null, "the split bars come with a legend");
+  assert.strictEqual(legend.children.length, 2, "two legend entries: arguments and results");
+
+  /* The toggle moves the argument tokens onto the agent. */
+  prefs.argMode = "agent";
+  const itemAgain = StatsMenuItem({ sessionId: "A-fresh-1", t: (key) => key });
+  itemAgain.props.onSelect();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const agentBody = overlayRoot.children[overlayRoot.children.length - 1].children[0].querySelector(".wsr-modal-body");
+  const agentRows = agentBody.querySelectorAll(".wsr-chart-row");
+  assert.strictEqual(agentRows[0].querySelector(".wsr-chart-value").textContent, "470", "the agent keeps its own tokens plus the moved arguments");
+  assert.strictEqual(agentRows[1].querySelector(".wsr-chart-value").textContent, "500", "the tool keeps only its results");
+  assert.strictEqual(agentRows[1].querySelector(".wsr-bar-args"), null, "nothing is split when arguments belong to the agent");
+  assert.strictEqual(agentBody.querySelector(".wsr-chart-legend"), null, "the legend goes away too");
+  assert.ok(textOf(agentBody).indexOf("currently count towards the agent") !== -1, "the panel explains the mode");
+  overlayRoot.children[overlayRoot.children.length - 1].children[0].querySelector(".wsr-modal-close").click();
+  prefs.argMode = "tool";
+  assert.strictEqual(prefs.argMode, "tool", "the default mode stays per-tool");
+
+  /* Three tabs keep the dialog short: distribution, amplified, details. */
+  const tabs = body.querySelectorAll(".wsr-stats-tab");
+  assert.strictEqual(tabs.length, 3, "three tabs");
+  assert.deepStrictEqual(tabs.map((button) => button.textContent), ["Distribution", "Amplified", "Details"]);
+  const distributionPanel = body.querySelectorAll(".wsr-stats-panel")[0];
+  const amplifiedPanel = body.querySelector(".wsr-amplified").parentElement;
+  const details = body.querySelector(".wsr-stats-details");
+  assert.strictEqual(distributionPanel.style.display, "", "distribution is the default tab");
+  assert.strictEqual(amplifiedPanel.style.display, "none", "the amplified tab starts hidden");
+  assert.strictEqual(details.style.display, "none", "the details tab starts hidden");
+  tabs[1].click();
+  assert.strictEqual(amplifiedPanel.style.display, "", "the amplified tab shows its panel");
+  assert.strictEqual(distributionPanel.style.display, "none", "the other panel is hidden");
+  tabs[2].click();
+  assert.strictEqual(details.style.display, "", "the details tab shows the table");
+  assert.ok(details.querySelector(".wsr-stats-table") !== null, "the table lives in the details tab");
+  tabs[0].click();
+  assert.strictEqual(distributionPanel.style.display, "", "back to distribution");
+  assert.strictEqual(details.style.display, "none", "details hidden again");
+
+  panel.querySelector(".wsr-modal-close").click();
+  assert.strictEqual(overlayRoot.children.indexOf(backdrop), -1, "closing removes the modal");
+
+  /* ---------- composer pill ---------------------------------------- */
+  const pill = composerSeat.querySelector("[data-wsr-composer-analysis]");
+  assert.ok(pill !== null, "the composer statistics row gains an analysis pill");
+  const pillButton = pill.children[0];
+  const pillLabel = pillButton.children[pillButton.children.length - 1];
+  assert.strictEqual(pillLabel.textContent, "Usage analysis");
+  assert.strictEqual(composerSeat.children[composerSeat.children.length - 1], pill, "it sits at the end of the footer");
+  const before = global.fetch.calls.length;
+  pillButton.click();
+  assert.strictEqual(global.fetch.calls.length, before + 1, "clicking the pill asks for statistics");
+  assert.ok(String(global.fetch.calls[before].url).indexOf("sessionId=A-fresh-1") !== -1, "it analyses the conversation it sits in");
+
+  /* ---------- handoff ------------------------------------------------- */
+  assert.ok(HandoffItem !== null, "the handoff menu row was registered");
+  assert.ok(HandoffAction !== null, "the turn handoff action was registered");
+  const handoffAction = HandoffAction({ sessionId: "session-x", messageId: "m1" });
+  const handoffButton = typeof handoffAction.type === "function" ? handoffAction : handoffAction;
+  assert.ok(handoffButton !== null, "the turn action renders");
+
+  /* The instruction goes through the Session controller, not a synthetic Enter. */
+  const beforePrompts = sessionService.prompts.length;
+  handoffAction.props.onClick();
+  assert.strictEqual(sessionService.prompts.length, beforePrompts + 1, "the turn action prompts the session through the controller");
+  const turnPrompt = sessionService.prompts[beforePrompts];
+  assert.strictEqual(turnPrompt.target, "session-x", "it addresses the session it sits in");
+  assert.strictEqual(turnPrompt.mode, "queue", "a prompt uses the queue delivery mode");
+  assert.ok(String(turnPrompt.content[0].text).indexOf("~~~handoff") !== -1, "the instruction asks for the tilde fence");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(turnPrompt.options)), { source: "dsh-ws-recency" }, "the borrow is tagged");
+
+  /* The "..." menu row starts the same handoff; before 0.24.1 it called a
+     function that no longer existed and threw on every click. */
+  const beforeMenuPrompts = sessionService.prompts.length;
+  const handoffRow = HandoffItem({ sessionId: "A-fresh-1" });
+  assert.ok(handoffRow !== null, "the menu row renders");
+  assert.strictEqual(handoffRow.children[0], "Hand off to a new session", "the row is labelled");
+  handoffRow.props.onSelect();
+  assert.ok(service.opened.indexOf("A-fresh-1") !== -1, "the menu row opens the conversation first");
+  assert.strictEqual(sessionService.prompts.length, beforeMenuPrompts + 1, "the menu row sends the instruction");
+  assert.strictEqual(sessionService.prompts[beforeMenuPrompts].target, "A-fresh-1");
+
+  /* Rewrite keeps the card's own wording and goes through the same seam. */
+  const beforeRewrite = sessionService.prompts.length;
+  mod.__handoff.rewrite("A-fresh-1", "多写接口约束");
+  assert.strictEqual(sessionService.prompts.length, beforeRewrite + 1, "a free-text rewrite prompts the session");
+  assert.ok(String(sessionService.prompts[beforeRewrite].content[0].text).indexOf("多写接口约束") !== -1, "the user's adjustment is carried");
+  const beforeRegen = sessionService.prompts.length;
+  mod.__handoff.rewrite("A-fresh-1", "");
+  assert.ok(String(sessionService.prompts[beforeRegen].content[0].text).indexOf("~~~handoff") !== -1, "a plain rewrite asks for the fence again");
+
+  /* Without the controller seam the card asks for a manual Enter instead of
+     pretending the handoff is running. */
+  const usingSeam = sessionService.using;
+  sessionService.using = undefined;
+  mod.__handoff.set({ sessionId: "", phase: "idle", block: "", needsEnter: false });
+  mod.__handoff.start("A-fresh-1");
+  assert.strictEqual(mod.__handoff.current().needsEnter, true, "a refused send flips the card to press-Enter");
+  sessionService.using = usingSeam;
+  mod.__handoff.set({ sessionId: "", phase: "idle", block: "", needsEnter: false });
+
+  /* Carry-over: a new blank through the Host's navigation service, prompted
+     through the controller - no draft left behind, no Enter. */
+  mod.__handoff.set({ sessionId: "", phase: "idle", block: "", needsEnter: false });
+  const beforeCarry = sessionService.prompts.length;
+  mod.__handoff.carry("A-fresh-1", "# 交接\n内容");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepStrictEqual(service.connected, ["A"], "the blank is created in the session's workspace");
+  assert.ok(service.opened.indexOf("handoff-new-1") !== -1, "the new session is opened");
+  assert.strictEqual(sessionService.prompts.length, beforeCarry + 1, "the note is the new session's first prompt");
+  const carried = sessionService.prompts[beforeCarry];
+  assert.strictEqual(carried.target, "handoff-new-1");
+  assert.ok(String(carried.content[0].text).indexOf("# 交接\n内容") !== -1, "the note travels verbatim");
+  assert.ok(String(carried.content[0].text).indexOf("from the previous Session") !== -1, "the preamble comes first");
+  assert.strictEqual(mod.__handoff.current().phase, "idle", "the card closes after the carry");
+
+  /* Without the controller seam the old draft path still runs. */
+  const using = sessionService.using;
+  sessionService.using = undefined;
+  service.started.length = 0;
+  mod.__handoff.carry("A-fresh-1", "# 交接\n兜底");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  sessionService.using = using;
+  assert.strictEqual(service.started.length, 1, "the fallback opens a draft session");
+  assert.ok(String(service.started[0].options.prompt).indexOf("# 交接\n兜底") !== -1, "the note is prefilled there");
+
+  assert.ok(HandoffCard !== null, "the handoff card was registered");
+  const tilde = String.fromCharCode(126, 126, 126);
+  /* a fence mentioned inside the note must not end it early */
+  const fence = String.fromCharCode(96, 96, 96);
+  const replyWithInlineFence = [
+    fence + "handoff",
+    "# 交接",
+    "## 当前进度",
+    "流程：指令自动发送 → 抓 " + fence + "handoff 块 → 出卡片。",
+    "",
+    "## 验证方式",
+    "六个套件全绿。",
+    fence,
+    "完。",
+  ].join("\n");
+  const parsed = mod.__handoff.blockOf(replyWithInlineFence);
+  assert.ok(parsed.indexOf("流程：指令自动发送") !== -1, "an inline fence inside the note is kept");
+  assert.ok(parsed.indexOf("六个套件全绿") !== -1, "the note is not cut at the inline fence");
+  assert.strictEqual(parsed.indexOf("完。"), -1, "text after the closing fence is dropped");
+  assert.strictEqual(mod.__handoff.blockOf("没有代码块"), "");
+  assert.strictEqual(mod.__handoff.blockOf(fence + "\nnot a document\n" + fence), "", "a fence without a heading is not a handoff");
+
+  /* the tilde fence is the current instruction, and both kinds are read */
+  const tildeBlock = [
+    tilde + "handoff",
+    "# 交接",
+    "## 进度",
+    "写进 " + fence + "handoff 一类的正文不会截断。",
+    tilde,
+  ].join("\n");
+  assert.strictEqual(mod.__handoff.blockOf(tildeBlock).indexOf("## 进度") !== -1, true, "the tilde block is read");
+  const backtickBlock = [fence + "handoff", "# 交接", "内容", fence].join("\n");
+  assert.strictEqual(mod.__handoff.blockOf(backtickBlock), "# 交接\n内容", "the backtick block still parses");
+  const mixed = [tilde + "handoff", "# 交接", "内容", fence].join("\n");
+  assert.strictEqual(mod.__handoff.blockOf(mixed), "", "a mismatched closer does not count");
+
+  const handoffState = mod.__handoff;
+  assert.ok(handoffState !== undefined, "the handoff state hook exists");
+  handoffState.set({ sessionId: "", phase: "idle", block: "", needsEnter: false });
+  assert.strictEqual(HandoffCard({ sessionId: "session-x" }), null, "idle renders nothing");
+  handoffState.set({ sessionId: "session-x", phase: "running", block: "", needsEnter: false });
+  const live = HandoffCard({ sessionId: "session-x" });
+  assert.strictEqual(live.props.className, "wsr-handoff-live", "a running handoff shows progress");
+  handoffState.set({ sessionId: "session-x", phase: "ready", block: "# 交接" });
+  const card = HandoffCard({ sessionId: "session-x" });
+  assert.strictEqual(card.props.className, "wsr-qcard", "a ready handoff renders the question card");
+  assert.strictEqual(card.children.length, 5, "header, options, free text, preview and footer");
+  const options = card.children[1];
+  assert.strictEqual(options.props.className, "wsr-qoptions");
+  assert.strictEqual(options.children.length, 2, "two mutually exclusive options");
+  assert.ok(options.children[0].props.className.indexOf("wsr-qoption-selected") !== -1, "confirm is selected by default");
+  assert.strictEqual(options.children[1].props.className, "wsr-qoption", "the second option is not selected");
+  assert.strictEqual(card.children[2].children[0].props.className, "wsr-handoff-extra", "the third control is free text");
+  assert.strictEqual(HandoffCard({ sessionId: "other" }), null, "another session shows nothing");
+
+  /* The card lives in a slot that renders once per turn: it may only show on
+     the turn the note came from, or it pops under every earlier reply. */
+  handoffState.set({ sessionId: "session-x", phase: "ready", block: "# 交接", turn: 5 });
+  assert.strictEqual(HandoffCard({ sessionId: "session-x", turn: 4 }), null, "an older turn tail shows no card");
+  assert.ok(HandoffCard({ sessionId: "session-x", turn: 5 }) !== null, "the card renders on its own turn");
+
+  /* Waiting for the turn to finish: a tool step that lands first must not make
+     the previous reply's block look like the new answer. */
+  const readyOf = handoffState.readyOf;
+  assert.strictEqual(typeof readyOf, "function", "the readiness predicate is testable");
+  assert.strictEqual(readyOf({ ok: true, turnOpen: true, textSeq: 8, lastSeq: 10 }, 7), false, "a running turn is not answered");
+  assert.strictEqual(readyOf({ ok: true, turnOpen: false, textSeq: 7, lastSeq: 10 }, 7), false, "the previous reply's text is stale");
+  assert.strictEqual(readyOf({ ok: true, turnOpen: false, textSeq: 9, lastSeq: 9 }, 7), true, "a new finished text is accepted");
+  assert.strictEqual(readyOf({ ok: false }, 7), false, "a failed tail read is never accepted");
+  handoffState.set({ sessionId: "", phase: "idle", block: "", needsEnter: false });
+
+  /* ---------- handoff block extraction ------------------------------- */
+  assert.strictEqual(typeof handoffState.blockOf, "function", "the block parser is testable");
+  const fullReply = [
+    "已写好交接：",
+    "",
+    "```handoff",
+    "# 交接",
+    "链路：抓到 ```handoff 块 → 开新会话",
+    "## 结尾",
+    "最后一行",
+    "```",
+    "",
+    "完。",
+  ].join("\n");
+  assert.strictEqual(
+    handoffState.blockOf(fullReply),
+    "# 交接\n链路：抓到 ```handoff 块 → 开新会话\n## 结尾\n最后一行",
+    "a fence named inside the note does not close it",
+  );
+  assert.strictEqual(
+    handoffState.blockOf("```\n# 交接\n内容\n```"),
+    "# 交接\n内容",
+    "an unlabelled fence still counts when it reads like the note",
+  );
+  assert.strictEqual(handoffState.blockOf("这里没有代码块。"), "", "a reply without a fence yields nothing");
+  assert.strictEqual(handoffState.blockOf("```handoff\n# 交接"), "", "an unclosed fence is not taken as ready");
+  assert.strictEqual(
+    handoffState.blockOf("```js\nconst a = 1;\n```\n```\n# 交接\n内容\n```"),
+    "# 交接\n内容",
+    "a leading code sample does not win over the note",
+  );
+
+  /* ---------- trash panel ------------------------------------------- */
+  assert.ok(TrashIcon !== null, "the sidebar panel glyph was registered");
+  assert.ok(TrashPage !== null, "the main-region trash page was registered");
+  global.fetch.answer = { ok: true, entries: [] };
+  const iconElement = TrashIcon({ size: 16 });
+  assert.ok(iconElement !== null, "the glyph renders");
+  const page = TrashPage({});
+  assert.strictEqual(page.props.className, "wsr-page");
+  assert.ok(page.children.length > 0);
+
+  /* ---------- delete asks in the page, not with a native dialog ------- */
+  /* A native window.confirm left the renderer without keyboard focus on
+     Windows: the composer then ignored clicks until the app was refocused. */
+  const deleteRow = TrashMenuItem({ sessionId: "A-fresh-1" });
+  assert.ok(deleteRow !== null, "the delete menu row renders");
+  const beforeDelete = global.fetch.calls.length;
+  deleteRow.props.onSelect();
+  assert.strictEqual(global.fetch.calls.length, beforeDelete, "nothing is deleted before the user confirms");
+  const deleteDialog = overlayRoot.children[overlayRoot.children.length - 1];
+  assert.strictEqual(deleteDialog.getAttribute("data-wsr-confirm"), "confirm", "the confirmation is an in-page dialog");
+  const deleteText = deleteDialog.querySelector(".wsr-confirm-text");
+  assert.ok(deleteText !== null && deleteText.textContent.indexOf("Delete this session") !== -1, "it asks the delete question");
+  deleteDialog.querySelector("[data-wsr-confirm-ok]").click();
+  assert.strictEqual(global.fetch.calls.length, beforeDelete + 1, "accepting deletes the session");
+  assert.ok(String(global.fetch.calls[beforeDelete].url).indexOf("/ws-recency/session-trash") !== -1, "it posts the trash route");
+  assert.strictEqual(overlayRoot.children.indexOf(deleteDialog), -1, "the dialog closes after accepting");
+
+  /* ---------- move to workspace ------------------------------------- */
+  global.fetch.answer = { ok: true, workspace: "B" };
+  assert.ok(MoveMenuItem !== null, "the move menu row was registered");
+  const moveItem = MoveMenuItem({ sessionId: "A-fresh-1" });
+  assert.ok(moveItem !== null);
+  assert.strictEqual(moveItem.children[0], "Move to workspace\u2026");
+  moveItem.props.onSelect();
+  const moveBackdrop = overlayRoot.children[overlayRoot.children.length - 1];
+  assert.ok(String(moveBackdrop.className).indexOf("wsr-modal-backdrop") !== -1);
+  const moveBody = moveBackdrop.querySelector(".wsr-modal-body");
+  const targets = moveBody.querySelectorAll("[data-wsr-move-target]");
+  assert.strictEqual(targets.length, 3, "every workspace is offered");
+  assert.strictEqual(targets[0].getAttribute("disabled"), "true", "the current workspace is not a target");
+  const warning = moveBody.querySelector(".wsr-move-warning");
+  assert.ok(warning !== null, "the dialog warns that files stay behind");
+  assert.ok(warning.textContent.indexOf("Only the session moves") !== -1);
+  const beforeMove = global.fetch.calls.length;
+  targets[1].click();
+  assert.strictEqual(global.fetch.calls.length, beforeMove, "the move waits for the confirmation");
+  const moveConfirm = overlayRoot.children[overlayRoot.children.length - 1];
+  assert.strictEqual(moveConfirm.getAttribute("data-wsr-confirm"), "confirm");
+  const moveOk = moveConfirm.querySelector("[data-wsr-confirm-ok]");
+  assert.ok(moveOk !== null, "the move asks in-page");
+  moveOk.click();
+  assert.strictEqual(global.fetch.calls.length, beforeMove + 1, "picking a workspace posts the move");
+  assert.ok(String(global.fetch.calls[beforeMove].url).indexOf("/ws-recency/session-move") !== -1);
+  assert.deepStrictEqual(JSON.parse(global.fetch.calls[beforeMove].options.body), { sessionId: "A-fresh-1", workspaceId: "B" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(moveBody.children.length > 0);
+
+  /* ---------- session content search ----------------------------------- */
+  const SEARCH = mod.__search;
+  assert.ok(SEARCH !== undefined, "the search hooks are exposed");
+  assert.ok(SearchIcon !== null, "the search panel glyph was registered");
+  assert.ok(SearchIcon({ size: 16 }) !== null, "the search glyph renders");
+  assert.ok(SearchPage !== null, "the search page was registered");
+  const searchPage = SearchPage({});
+  assert.strictEqual(searchPage.props.className, "wsr-page wsr-search-page");
+
+  const findNode = (node, predicate) => {
+    if (node === null || typeof node !== "object") return null;
+    if (predicate(node)) return node;
+    const nodes = Array.isArray(node.children) ? node.children : [];
+    for (const child of nodes) {
+      const found = findNode(child, predicate);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+
+  const searchInput = findNode(searchPage, (node) => node.props !== undefined && node.props.className === "wsr-search-input");
+  assert.ok(searchInput !== null, "the search box renders");
+  searchInput.props.onChange({ target: { value: "build failed" } });
+  assert.strictEqual(SEARCH.draft(), "build failed", "the draft follows the input");
+
+  global.fetch.answer = { ok: true, query: "build failed", terms: ["build", "failed"], hits: [], scanned: 3, total: 3, pending: 0, took: 12 };
+  const beforeSearch = global.fetch.calls.length;
+  searchInput.props.onKeyDown({ key: "Enter", preventDefault() {} });
+  const searchCall = global.fetch.calls[beforeSearch];
+  assert.ok(String(searchCall.url).indexOf("/ws-recency/search") !== -1, "Enter posts the search route");
+  assert.strictEqual(JSON.parse(searchCall.options.body).query, "build failed", "the whole query is sent");
+
+  /* Highlighting works on the snippet, so the list never re-renders to mark it. */
+  const marked = SEARCH.highlight("the build failed here", ["build", "failed"]);
+  const markNodes = marked.filter((node) => node.type === "mark");
+  assert.strictEqual(markNodes.length, 2, "every term is marked");
+  assert.strictEqual(markNodes[0].children[0], "build");
+  assert.strictEqual(markNodes[1].children[0], "failed");
+
+  /* A hit opens its session and rings the turn it came from. */
+  service.opened.length = 0;
+  SEARCH.jump({ sessionId: "A-fresh-1", turn: 5 });
+  assert.deepStrictEqual(service.opened, ["A-fresh-1"], "clicking a hit opens the session");
+  flush();
+  assert.strictEqual(mountedTurn.scrolled, true, "the matching turn is scrolled into view");
+  assert.strictEqual(mountedTurn.getAttribute("data-wsr-flash"), null, "the ring is cleared afterwards");
+
+  conversationNode.attrs["data-conversation-session"] = "";
+  render();
+  assert.strictEqual(composerSeat.querySelector("[data-wsr-composer-analysis]"), null, "the pill goes away with the conversation");
+})().then(() => {
+  console.log("selfcheck ok: order A>C>B, fold >3d, controls, workspace pin drag, stats panel, search jump");
+}).catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
+

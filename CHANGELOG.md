@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.34 — 2026-12-15
+
+- **第三方子插件源码纳入 Scher**：
+  - `dsh-better-sidebar`：加入 `src/`、`tests/`、`scripts/`、`detail/`、`tsdown.config.ts`、`tsconfig*.json`、`pnpm-lock.yaml` 等源码/构建配置；
+  - `@xmanrui/dsh-im`：加入 `src/`、`plugin-src/`、`scripts/`、`docs/`；
+  - `dsh-ws-recency`：加入 `tests/`、`tools/`；其余第三方插件的 plain JS 源码原本已在 `lib/` 或包根目录；
+  - `dsh-pet`、`global-todo`、`remote`、`offwork-countdown` 保持源码随包；
+- `modules.json` / `README.md` 的版本号同步到实际安装版本（better-sidebar 0.35.1、dsh-pet 0.4.14、dsh-im 5.14.1、color-style 0.8.4、global-todo 0.24.4、ws-recency 0.27.2、countdown 0.2.5）；
+- README 新增「源码与构建产物」说明。
+
 ## 0.9.33 — 2026-12-15
 
 - **dsh-pet 0.4.14**：补充 `engines.dsh`（`>=0.3.0-rc.1 <0.4.0`），修复内网安装时被判定不支持 DSH 0.3.0-rc.2 的问题。

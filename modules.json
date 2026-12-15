@@ -7,7 +7,7 @@
       "id": "color-style",
       "row": "color-style",
       "package": "dsh-color-style",
-      "version": "0.8.2",
+      "version": "0.8.4",
       "directory": "plugins/dsh-color-style",
       "title": {
         "zh": "配色方案 + 完成时闪烁任务栏",
@@ -31,7 +31,7 @@
       "id": "ws-recency",
       "row": "ws-recency",
       "package": "dsh-ws-recency",
-      "version": "0.29.2",
+      "version": "0.27.2",
       "directory": "plugins/dsh-ws-recency",
       "title": {
         "zh": "工作区最近顺序侧栏",
@@ -47,15 +47,15 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.2)。",
-        "en": "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.2)."
+        "zh": "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.2)。 源码随 Scher 一起保留。",
+        "en": "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.2). Source is kept inside Scher."
       }
     },
     {
       "id": "better-sidebar",
       "row": "better-sidebar",
       "package": "dsh-better-sidebar",
-      "version": "0.32.2",
+      "version": "0.35.1",
       "directory": "plugins/dsh-better-sidebar",
       "title": {
         "zh": "右侧栏",
@@ -71,8 +71,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。 合并上游 0.35.1 支持 DSH 0.3，并保留底部终端 Shell 选择（远程 SSH）与双列分屏定制。",
-        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s. Merged upstream 0.35.1 for DSH 0.3 while keeping custom bottom-terminal shell picker (remote SSH) and split-right columns."
+        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。 合并上游 0.35.1 支持 DSH 0.3，并保留底部终端 Shell 选择（远程 SSH）与双列分屏定制。 源码随 Scher 一起保留。",
+        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s. Merged upstream 0.35.1 for DSH 0.3 while keeping custom bottom-terminal shell picker (remote SSH) and split-right columns. Source is kept inside Scher."
       }
     },
     {
@@ -106,15 +106,15 @@
         }
       ],
       "notes": {
-        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。 远程文件夹大小统计：/du 只返回根目录 4KB 时回退到 SFTP 递归遍历，客户端也不再拿目录 inode 大小兜底。 IDE 模式按钮默认隐藏（布局默认本就关闭），需要时在 dsh-remote 设置里打开。",
-        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output. Remote folder sizes fall back to an SFTP recursive walk when /du returns only the 4 KiB root row; the client no longer falls back to a directory inode size. The IDE mode button is hidden by default (the layout already defaults to off); enable it in dsh-remote settings when needed."
+        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。 远程文件夹大小统计：/du 只返回根目录 4KB 时回退到 SFTP 递归遍历，客户端也不再拿目录 inode 大小兜底。 IDE 模式按钮默认隐藏（布局默认本就关闭），需要时在 dsh-remote 设置里打开。 源码随 Scher 一起保留。",
+        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output. Remote folder sizes fall back to an SFTP recursive walk when /du returns only the 4 KiB root row; the client no longer falls back to a directory inode size. The IDE mode button is hidden by default (the layout already defaults to off); enable it in dsh-remote settings when needed. Source is kept inside Scher."
       }
     },
     {
       "id": "countdown",
       "row": "dsh-offwork-countdown",
       "package": "dsh-offwork-countdown",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "directory": "plugins/dsh-offwork-countdown",
       "title": {
         "zh": "下班倒计时",
@@ -130,8 +130,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "无依赖，可单独安装。设置保存在 $DSH_HOME/offwork-countdown/settings.json（升级/重启不重置）；到点由 Host 侧定时闪任务栏，页面在后台被节流也不会漏；上下班时间用自绘两列选择器（不循环、点分钟即收起）。",
-        "en": "No dependencies; safe to install alone. Settings live in $DSH_HOME/offwork-countdown/settings.json (survive updates/restarts); the Host schedules the taskbar flash, so background tab throttling cannot skip it; time fields use a custom two-column picker (no wrap, closes on minute pick)."
+        "zh": "无依赖，可单独安装。设置保存在 $DSH_HOME/offwork-countdown/settings.json（升级/重启不重置）；到点由 Host 侧定时闪任务栏，页面在后台被节流也不会漏；上下班时间用自绘两列选择器（不循环、点分钟即收起）。 源码随 Scher 一起保留。",
+        "en": "No dependencies; safe to install alone. Settings live in $DSH_HOME/offwork-countdown/settings.json (survive updates/restarts); the Host schedules the taskbar flash, so background tab throttling cannot skip it; time fields use a custom two-column picker (no wrap, closes on minute pick). Source is kept inside Scher."
       }
     },
     {
@@ -191,15 +191,15 @@
         }
       ],
       "notes": {
-        "zh": "原作者 PC2005-cloud：https://github.com/PC2005-cloud/dsh-pet。代码 MIT；动画/图片素材为 CC BY-NC-SA 4.0，禁止商用；二创、改版、换皮或整合在 GitHub / 官网等公开渠道必须附上作者项目地址。宠物形象「大肥鱼」非 DeepSeek 官方形象，原型出自 B 站 @上善无形，DeepSeek 版设计出自 @ZipZipPipe。 集成方式：移除上游的 dsh.bundle.patch 元数据，作为 Scher 内的普通插件行挂载，不再是独立 bundle；在 Scher 模块列表里开关。 默认显示位置改为「仅桌面」（display=desktop），并默认 confineToScreen=true：抛掷与自主漫游只在宠物当前所在的那块屏幕内活动，不跨显示器。 新增「监工」菜单：停止显示会话工作进度，改为从全局待办读取最近截止日的未完成项，按优先级逐条气泡提醒；每 10 分钟一轮，每条停留 5 秒、间隔 2 秒，文字颜色随优先级（紧急红/高橙/普通蓝/低灰）。 「监工」网页 overlay 与桌面透明窗都支持；桌面 helper 通过宿主新增的 /dsh-pet-7340/supervisor/todos 读取待办，不依赖跨域全局待办 HTTP。 监工范围修正：包含全部未完成（含「未开始」open），优先提醒所有过期项和最近到期日；全部待办都没有截止时间时退化为按优先级提醒全部未完成项；开启后立即输出第一轮，空清单显示「监工中：暂无可提醒待办」。 监工最终规则：只提醒有截止时间的未完成项；所有过期项按到期日从早到晚，且无论是否有过期项都提醒最近到期日当天的全部未完成项；无截止时间的条目不参与，无可提醒项时显示「全都干完啦，真开心！」。 空清单文案改为「全都干完啦！开始炫大白饭！」。 过期待办气泡文案加前缀「已过期：」。 兼容 DSH 0.3：dsh-pet 的 peerDependencies 扩到 0.3.x，Cordis 4.2/React 19 接受。 余额刷新在 DSH 启动早期遇到账号服务未就绪时自动延迟 4 秒重试一次。 0.4.14 补充 engines.dsh，声明支持 DSH 0.3.0-rc.2。",
-        "en": "Original author PC2005-cloud: https://github.com/PC2005-cloud/dsh-pet. Code MIT; animation/image assets CC BY-NC-SA 4.0, non-commercial only. Forks, reskins and integrations must link the original project on public channels. The character is not an official DeepSeek mascot; see ATTRIBUTION.md. Integration: the upstream dsh.bundle.patch metadata is removed; it mounts as a normal Scher plugin row, not a separate bundle, and is toggled from the Scher module list. Default display is now desktop-only (display=desktop) and confineToScreen=true: throwing and autonomous roaming stay inside the pet's current display instead of crossing monitors. New Supervisor menu item: replaces DSH work-status bubbles with reminders from the global todo list. It takes unfinished todos on the nearest due date, sorts by priority, shows each for 5s with a 2s gap every 10 minutes, and colors the text by priority (urgent red / high orange / normal blue / low gray). Supervisor is implemented in both the web overlay and the desktop helper; the helper reads todos through the new /dsh-pet-7340/supervisor/todos host route instead of cross-origin global-todo HTTP. Supervisor scope fixed: includes every unfinished todo (including open / not started), prioritises all overdue items and the nearest due date, falls back to all unfinished todos when none have a due date, and emits the first round immediately on activation. An empty list shows a status bubble. Final supervisor rule: only unfinished todos with a due date; every overdue item is reminded first (oldest due date first), and the complete nearest-due-date day is always included even when overdue items exist. Undated todos are ignored; when nothing is remindable it says \"全都干完啦，真开心！\". Empty-list copy is now \"全都干完啦！开始炫大白饭！\". Overdue reminder bubbles are prefixed with \"已过期：\". DSH 0.3 compatibility: dsh-pet peers accept 0.3.x, Cordis 4.2 and React 19. Balance refresh retries once after 4s when the DSH account service is not ready during early startup. 0.4.14 adds engines.dsh declaring DSH 0.3.0-rc.2 support."
+        "zh": "原作者 PC2005-cloud：https://github.com/PC2005-cloud/dsh-pet。代码 MIT；动画/图片素材为 CC BY-NC-SA 4.0，禁止商用；二创、改版、换皮或整合在 GitHub / 官网等公开渠道必须附上作者项目地址。宠物形象「大肥鱼」非 DeepSeek 官方形象，原型出自 B 站 @上善无形，DeepSeek 版设计出自 @ZipZipPipe。 集成方式：移除上游的 dsh.bundle.patch 元数据，作为 Scher 内的普通插件行挂载，不再是独立 bundle；在 Scher 模块列表里开关。 默认显示位置改为「仅桌面」（display=desktop），并默认 confineToScreen=true：抛掷与自主漫游只在宠物当前所在的那块屏幕内活动，不跨显示器。 新增「监工」菜单：停止显示会话工作进度，改为从全局待办读取最近截止日的未完成项，按优先级逐条气泡提醒；每 10 分钟一轮，每条停留 5 秒、间隔 2 秒，文字颜色随优先级（紧急红/高橙/普通蓝/低灰）。 「监工」网页 overlay 与桌面透明窗都支持；桌面 helper 通过宿主新增的 /dsh-pet-7340/supervisor/todos 读取待办，不依赖跨域全局待办 HTTP。 监工范围修正：包含全部未完成（含「未开始」open），优先提醒所有过期项和最近到期日；全部待办都没有截止时间时退化为按优先级提醒全部未完成项；开启后立即输出第一轮，空清单显示「监工中：暂无可提醒待办」。 监工最终规则：只提醒有截止时间的未完成项；所有过期项按到期日从早到晚，且无论是否有过期项都提醒最近到期日当天的全部未完成项；无截止时间的条目不参与，无可提醒项时显示「全都干完啦，真开心！」。 空清单文案改为「全都干完啦！开始炫大白饭！」。 过期待办气泡文案加前缀「已过期：」。 兼容 DSH 0.3：dsh-pet 的 peerDependencies 扩到 0.3.x，Cordis 4.2/React 19 接受。 余额刷新在 DSH 启动早期遇到账号服务未就绪时自动延迟 4 秒重试一次。 0.4.14 补充 engines.dsh，声明支持 DSH 0.3.0-rc.2。 源码随 Scher 一起保留。",
+        "en": "Original author PC2005-cloud: https://github.com/PC2005-cloud/dsh-pet. Code MIT; animation/image assets CC BY-NC-SA 4.0, non-commercial only. Forks, reskins and integrations must link the original project on public channels. The character is not an official DeepSeek mascot; see ATTRIBUTION.md. Integration: the upstream dsh.bundle.patch metadata is removed; it mounts as a normal Scher plugin row, not a separate bundle, and is toggled from the Scher module list. Default display is now desktop-only (display=desktop) and confineToScreen=true: throwing and autonomous roaming stay inside the pet's current display instead of crossing monitors. New Supervisor menu item: replaces DSH work-status bubbles with reminders from the global todo list. It takes unfinished todos on the nearest due date, sorts by priority, shows each for 5s with a 2s gap every 10 minutes, and colors the text by priority (urgent red / high orange / normal blue / low gray). Supervisor is implemented in both the web overlay and the desktop helper; the helper reads todos through the new /dsh-pet-7340/supervisor/todos host route instead of cross-origin global-todo HTTP. Supervisor scope fixed: includes every unfinished todo (including open / not started), prioritises all overdue items and the nearest due date, falls back to all unfinished todos when none have a due date, and emits the first round immediately on activation. An empty list shows a status bubble. Final supervisor rule: only unfinished todos with a due date; every overdue item is reminded first (oldest due date first), and the complete nearest-due-date day is always included even when overdue items exist. Undated todos are ignored; when nothing is remindable it says \"全都干完啦，真开心！\". Empty-list copy is now \"全都干完啦！开始炫大白饭！\". Overdue reminder bubbles are prefixed with \"已过期：\". DSH 0.3 compatibility: dsh-pet peers accept 0.3.x, Cordis 4.2 and React 19. Balance refresh retries once after 4s when the DSH account service is not ready during early startup. 0.4.14 adds engines.dsh declaring DSH 0.3.0-rc.2 support. Source is kept inside Scher."
       }
     },
     {
       "id": "global-todo",
       "row": "global-todo",
       "package": "dsh-global-todo",
-      "version": "0.24.3",
+      "version": "0.24.4",
       "directory": "plugins/dsh-global-todo",
       "title": {
         "zh": "全局待办",
@@ -215,8 +215,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "无依赖。清单默认存 $DSH_HOME/global-todo/todos.json。本地改动：展开会话待办不再因 ctx 未定义崩溃；「交给」默认当前会话（也可注册进 better-sidebar 的 tab），添加待办不绑定工作区/会话。 待办状态底色跟随 color-style 的会话状态配色（进行中为流光带），进行中时菜单显示「标为未开始」。 整行右键可弹出与右侧 ⋮ 相同的操作菜单。 子事项是完整待办（parentId）；父状态按子事项自动派生（全未开始=未开始、全完成=已完成、其余=进行中）；折叠按钮外圈显示递归完成进度；菜单支持添加子事项、自动拆分、设置为完成；子事项派发强制使用顶层父待办绑定的会话，未绑定时使用当前会话并绑定顶层；筛选「未完成」时已完成子项仍保留在树中。 截止时间改为自定义日期+有限小时/分钟列表（不循环滚动，选分钟即提交收起），新增与详情两处共用。 自动拆分期间父事项先显示进行中，拆完回到未开始；拆分子事项可标「∥ 可并行」，执行时按并行组一起推进；父事项派发会把当前子事项（或并行组）自动标为进行中，完成后推进下一组；右键「解绑会话」会清空整棵树的会话绑定；根已绑定时按钮显示「交给对应会话」。 自动拆分期间每 2 秒快速刷新并自动展开目标分支；事项行显示「拆分中」，期间完成/归档被客户端与服务端同时锁定，避免误点。 修复 Cordis 4.2 的 ctx.root 读取并支持 DSH 0.3 (0.24.4)。",
-        "en": "No dependencies; the list lives in $DSH_HOME/global-todo/todos.json by default. Local changes: the detail/jump button no longer crashes; hand-off defaults to the current conversation (also registered as a better-sidebar tab); adding a todo binds neither a workspace nor a session. Todo surface tints follow color-style session-status colors (in-progress uses the sweep), and the menu offers \"mark not started\" while in progress. Right-clicking anywhere on a todo row opens the same actions as the kebab menu. A subtask is a full todo with a parentId; the parent status is derived from its children (all open = open, all done = done, otherwise doing). The fold button carries a recursive progress ring; menus add subtasks, auto-split, and mark the whole tree complete. A child hand-off always uses the top-level parent's bound session (or the current one, binding the root on first use), and completed children stay in the tree under the active filter. The deadline field now uses a custom date + finite hour/minute lists (no looping wheels; choosing a minute commits and closes), shared by the add form and the detail editor. While an automatic split is running the parent reads as doing and returns to open afterwards. Split items can be marked parallel (∥) and are advanced as a wave. A hand-off marks the current child (or parallel wave) doing and advances to the next wave after completions. The right-click \"Unbind conversation\" action clears the binding for the whole tree; a bound root labels the button \"Hand to its conversation\". While a split is running the panel polls every 2s and auto-expands the target branch; the row shows a splitting badge and completion/archiving is locked in both client and server. Fixed Cordis 4.2 ctx.root access and supports DSH 0.3 (0.24.4)."
+        "zh": "无依赖。清单默认存 $DSH_HOME/global-todo/todos.json。本地改动：展开会话待办不再因 ctx 未定义崩溃；「交给」默认当前会话（也可注册进 better-sidebar 的 tab），添加待办不绑定工作区/会话。 待办状态底色跟随 color-style 的会话状态配色（进行中为流光带），进行中时菜单显示「标为未开始」。 整行右键可弹出与右侧 ⋮ 相同的操作菜单。 子事项是完整待办（parentId）；父状态按子事项自动派生（全未开始=未开始、全完成=已完成、其余=进行中）；折叠按钮外圈显示递归完成进度；菜单支持添加子事项、自动拆分、设置为完成；子事项派发强制使用顶层父待办绑定的会话，未绑定时使用当前会话并绑定顶层；筛选「未完成」时已完成子项仍保留在树中。 截止时间改为自定义日期+有限小时/分钟列表（不循环滚动，选分钟即提交收起），新增与详情两处共用。 自动拆分期间父事项先显示进行中，拆完回到未开始；拆分子事项可标「∥ 可并行」，执行时按并行组一起推进；父事项派发会把当前子事项（或并行组）自动标为进行中，完成后推进下一组；右键「解绑会话」会清空整棵树的会话绑定；根已绑定时按钮显示「交给对应会话」。 自动拆分期间每 2 秒快速刷新并自动展开目标分支；事项行显示「拆分中」，期间完成/归档被客户端与服务端同时锁定，避免误点。 修复 Cordis 4.2 的 ctx.root 读取并支持 DSH 0.3 (0.24.4)。 源码随 Scher 一起保留。",
+        "en": "No dependencies; the list lives in $DSH_HOME/global-todo/todos.json by default. Local changes: the detail/jump button no longer crashes; hand-off defaults to the current conversation (also registered as a better-sidebar tab); adding a todo binds neither a workspace nor a session. Todo surface tints follow color-style session-status colors (in-progress uses the sweep), and the menu offers \"mark not started\" while in progress. Right-clicking anywhere on a todo row opens the same actions as the kebab menu. A subtask is a full todo with a parentId; the parent status is derived from its children (all open = open, all done = done, otherwise doing). The fold button carries a recursive progress ring; menus add subtasks, auto-split, and mark the whole tree complete. A child hand-off always uses the top-level parent's bound session (or the current one, binding the root on first use), and completed children stay in the tree under the active filter. The deadline field now uses a custom date + finite hour/minute lists (no looping wheels; choosing a minute commits and closes), shared by the add form and the detail editor. While an automatic split is running the parent reads as doing and returns to open afterwards. Split items can be marked parallel (∥) and are advanced as a wave. A hand-off marks the current child (or parallel wave) doing and advances to the next wave after completions. The right-click \"Unbind conversation\" action clears the binding for the whole tree; a bound root labels the button \"Hand to its conversation\". While a split is running the panel polls every 2s and auto-expands the target branch; the row shows a splitting badge and completion/archiving is locked in both client and server. Fixed Cordis 4.2 ctx.root access and supports DSH 0.3 (0.24.4). Source is kept inside Scher."
       }
     },
     {
@@ -245,8 +245,8 @@
         }
       ],
       "notes": {
-        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.1 适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。",
-        "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects."
+        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.1 适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。 源码随 Scher 一起保留。",
+        "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects. Source is kept inside Scher."
       }
     },
     {
