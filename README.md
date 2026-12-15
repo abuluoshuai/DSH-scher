@@ -61,7 +61,7 @@
 | `@xmanrui/dsh-im` | `src/`、`plugin-src/`、`scripts/`、`docs/` | `node plugin-src/client/build.mjs` 与 `node plugin-src/host/build.mjs`；`lib/` 为构建产物 |
 | `dsh-pet` | `src/`、`runtime/`、`scripts/` | 源码随包保留（上游要求保留署名与素材许可） |
 | `dsh-global-todo` | `lib/*.js`（按模块组织的 plain JS 源码）、`tools/`、`docs/` | 当前 0.24.x 本地定制直接维护在 `lib/`，`lib/client.js` 为前端入口 |
-| `dsh-remote` | `lib/*.js`（按模块组织的 plain JS 源码） | 当前 1.6.12 本地定制直接维护在 `lib/` |
+| `dsh-remote` | `lib/*.js`（按模块组织的 plain JS 源码） | 当前 1.6.13 本地定制直接维护在 `lib/` |
 | `dsh-ws-recency` | `client.js`、`index.js`、`tests/`、`tools/` | plain JS 源码 |
 | `dsh-offwork-countdown` | `client.js`、`index.js`、`assets/`、`scripts/` | plain JS 源码 |
 
@@ -250,7 +250,7 @@ DSH-scher/
   在 `config.taskbarFlash.enabled: false` 关掉，不影响配色。
 - `dsh-offwork-countdown` 的基线是整合前的 0.1.0，加入本地「下班烟花」与设置框修复后版本记为 0.2.1；0.2.2 起设置改存 Host 侧（升级/重启不重置），到点由 Host 定时先闪任务栏、回到前台再放烟花；
   上游此后的 0.1.1 窄屏换行修复没有并入，需要时可手动合并（注意保留 client.js 的烟花改动）。
-- `dsh-im` 落盘的是 5.14.1：5.13.0 起适配 DSH 0.3 模型目录并修复飞书 WebSocket 半开重连；
+- `dsh-im` 落盘的是 5.14.2（上游 5.14.1 + Scher 的 engines.dsh 声明）：5.13.0 起适配 DSH 0.3 模型目录并修复飞书 WebSocket 半开重连；
   `src/`、`plugin-src/`、`scripts/`、`docs/` 源码与构建脚本一并保留。
 - 第三方子插件的源码目录与构建产物并存：`lib/`/`client.js` 等是运行入口，`src/`、`tests/`、
   `scripts/` 与构建配置用于在内网重新构建；改动源码后按「源码与构建产物」表中的命令重建。

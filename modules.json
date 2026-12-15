@@ -47,7 +47,7 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.2)。 源码随 Scher 一起保留。",
+        "zh": "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.3)。 源码随 Scher 一起保留。",
         "en": "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.2). Source is kept inside Scher."
       }
     },
@@ -245,7 +245,7 @@
         }
       ],
       "notes": {
-        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.1 适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。 源码随 Scher 一起保留。",
+        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.2（上游 5.14.1 + engines.dsh 声明）适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。 源码随 Scher 一起保留。",
         "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects. Source is kept inside Scher."
       }
     },
