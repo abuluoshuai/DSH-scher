@@ -2424,6 +2424,9 @@ export async function apply(ctx, config) {
         backend: { type: 'string', description: 'SSH transport backend (issue #51): "native" (default) uses the built-in ssh2 client (password / private key / agent / keyboard-interactive); "openssh" drives the LOCAL ssh command, which is the only way to reach hosts that require GSSAPI/Kerberos (log in once with kinit) and which honours the whole of ~/.ssh/config (ProxyCommand, PKCS11Provider, Match blocks). Prefer "openssh" together with useSshConfig=true so the alias and its settings stay the single source of truth.' },
         sshBinary: { type: 'string', description: 'Path (or PATH name) of the ssh executable the "openssh" backend drives — default "ssh"' },
         shell: { type: 'string', description: 'Windows remotes: the bash.exe path (or a wrapper script) to use as the remote shell, overriding auto-detection (where bash) — e.g. when auto-detect finds the WSL launcher stub, or Git Bash needs a wrapper to survive sshd. Leave empty to auto-detect.' },
+        x11Forward: { type: 'boolean', description: 'Enable X11 forwarding for the `remote ssh` terminal of this machine (adds ssh -X; ignored by the native terminal backend).' },
+        x11Trusted: { type: 'boolean', description: 'With x11Forward, use trusted X11 forwarding (ssh -Y).' },
+        x11Display: { type: 'string', description: 'Local X server DISPLAY for X11 forwarding (for example 127.0.0.1:0.0); empty falls back to the process DISPLAY, then 127.0.0.1:0.0.' },
         name: { type: 'string', description: 'Display name for a newly saved machine (default: the host)' },
         useSshConfig: { type: 'boolean', description: 'Treat `host` as a ~/.ssh/config Host alias; resolve host/user/port/key/proxy from that file (issue #38)' },
         save: { type: 'boolean', description: 'Save this machine to the registry and make it current (default true)' },
@@ -2485,6 +2488,9 @@ export async function apply(ctx, config) {
           if (args.passphrase !== undefined) rec.passphrase = String(args.passphrase)
           if (args.useAgent !== undefined) rec.useAgent = !!args.useAgent
           if (args.keyboardInteractive !== undefined) rec.keyboardInteractive = !!args.keyboardInteractive
+          if (args.x11Forward !== undefined) rec.x11Forward = !!args.x11Forward
+          if (args.x11Trusted !== undefined) rec.x11Trusted = !!args.x11Trusted
+          if (args.x11Display !== undefined) rec.x11Display = String(args.x11Display || '').trim()
           // Group labels (host organisation): merge-only, so a partial call
           // never wipes existing labels.
           { const g = normalizeMachineGroup(args); for (const k of Object.keys(g)) rec[k] = g[k] }
