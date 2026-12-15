@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.38 — 2026-12-16
+
+- **dsh-remote 1.6.15**：X11 转发默认开启，无需额外配置：
+  - `remote ssh` 终端默认带 `-X`（取消勾选或显式 `x11Forward:false` 可关闭）；
+  - 本机 `DISPLAY` 默认取机器设置 → DSH 进程环境 → `127.0.0.1:0.0`；
+  - `x11Trusted` 默认仍为 false（-X）；需要 `-Y` 时再开「信任 X11」；
+  - 新机器和缺少 `x11Forward` 字段的旧机器记录都按默认开启处理。
+
 ## 0.9.37 — 2026-12-16
 
 - **修复 better-sidebar 安装后缺少 `lib/`**：移除从上游带入的 `plugins/dsh-better-sidebar/.gitignore`（它忽略了 `lib/`，pnpm/GitHub 打包时会把运行产物排除）；

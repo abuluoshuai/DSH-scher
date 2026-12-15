@@ -163,8 +163,10 @@ function buildSshArgs(target, machine) {
   const args = ['-tt']
   // X11 forwarding is a terminal-only affordance: it must be requested on the
   // same ssh invocation that owns the pty, so the forwarded channel belongs to
-  // this shell. Untrusted (-X) is the default; -Y is opt-in per machine.
-  if (machine && machine.x11Forward) args.push(machine.x11Trusted ? '-Y' : '-X')
+  // this shell. It is ON by default (a machine must explicitly set
+  // `x11Forward: false` to opt out); untrusted (-X) is the default, -Y is
+  // opt-in per machine.
+  if (!machine || machine.x11Forward !== false) args.push(machine && machine.x11Trusted ? '-Y' : '-X')
   const alias = target.alias || (machine && machine.useSshConfig ? machine.host : '')
   if (alias) {
     args.push(String(alias))
@@ -542,11 +544,11 @@ async function main(argv = process.argv.slice(2), deps = {}) {
   }
   const ssh = sshBinary(platform, env)
   let args = buildSshArgs(resolved.target, resolved.machine)
-  // The forwarded X11 channel is opened against this DISPLAY by the local ssh
-  // client. A saved per-machine value wins, then the process environment, then
-  // the common VcXsrv/XQuartz loopback default.
-  const x11Env = resolved.machine && resolved.machine.x11Forward
-    ? { DISPLAY: String(resolved.machine.x11Display || '').trim() || env.DISPLAY || '127.0.0.1:0.0' }
+  // Default ON: only an explicit `x11Forward: false` disables it. A saved
+  // per-machine DISPLAY wins, then the process environment, then the common
+  // VcXsrv/XQuartz loopback default.
+  const x11Env = !resolved.machine || resolved.machine.x11Forward !== false
+    ? { DISPLAY: String((resolved.machine && resolved.machine.x11Display) || '').trim() || env.DISPLAY || '127.0.0.1:0.0' }
     : undefined
   write(connectionBanner(resolved.target, env, deps.columns || process.stderr.columns || process.stdout.columns))
   if (isWindowsRemotePath(resolved.target.remotePath)) {
