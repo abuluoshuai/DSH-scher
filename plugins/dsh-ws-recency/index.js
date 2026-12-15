@@ -1221,7 +1221,7 @@ export async function announceSession(ctx, sessionId) {
   try {
     const controller = ctx.get("sessionController");
     if (controller !== undefined && controller !== null && typeof controller.list === "function") {
-      const items = await controller.list();
+      const items = await controller.list({}, typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined);
       const summary = Array.isArray(items) ? items.find((item) => item !== null && item !== undefined && item.sessionId === sessionId) : undefined;
       if (summary !== undefined) {
         ctx.emit("api-session/added", summary);

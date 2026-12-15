@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.35 — 2026-12-15
+
+- **DSH 0.3 兼容清单补全**：
+  - `dsh-remote` 1.6.13：补 `engines.dsh`，把 `dsh.engines.dsh` 和 peerDependencies 扩到 0.3.0-rc.1+；
+  - `dsh-offwork-countdown` 0.2.6、`@xmanrui/dsh-im` 5.14.2、`dsh-comfyui-workspace` 0.7.1、`dsh-feishu-notify` 0.2.1、`dsh-system-monitor` 0.2.1：补 `engines.dsh`；
+  - `dsh-ws-recency` 0.27.3：`sessionController.list()` 按 DSH 0.3 签名传 `({}, signal)`，恢复/移动会话后的侧栏公告不再退回最小 summary；
+- `modules.json` 版本同步。
+
 ## 0.9.34 — 2026-12-15
 
 - **第三方子插件源码纳入 Scher**：

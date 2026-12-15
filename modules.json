@@ -31,7 +31,7 @@
       "id": "ws-recency",
       "row": "ws-recency",
       "package": "dsh-ws-recency",
-      "version": "0.27.2",
+      "version": "0.27.3",
       "directory": "plugins/dsh-ws-recency",
       "title": {
         "zh": "工作区最近顺序侧栏",
@@ -79,7 +79,7 @@
       "id": "remote",
       "row": "dsh-remote",
       "package": "dsh-remote",
-      "version": "1.6.12",
+      "version": "1.6.13",
       "directory": "plugins/dsh-remote",
       "title": {
         "zh": "远程工作区",
@@ -114,7 +114,7 @@
       "id": "countdown",
       "row": "dsh-offwork-countdown",
       "package": "dsh-offwork-countdown",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "directory": "plugins/dsh-offwork-countdown",
       "title": {
         "zh": "下班倒计时",
@@ -138,7 +138,7 @@
       "id": "system-monitor",
       "row": "system-monitor",
       "package": "dsh-system-monitor",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "directory": "plugins/dsh-system-monitor",
       "title": {
         "zh": "系统监控",
@@ -223,7 +223,7 @@
       "id": "im",
       "row": "xmanrui-dsh-im",
       "package": "@xmanrui/dsh-im",
-      "version": "5.14.1",
+      "version": "5.14.2",
       "directory": "plugins/dsh-im",
       "title": {
         "zh": "IM 机器人",
@@ -253,7 +253,7 @@
       "id": "feishu-notify",
       "row": "feishu-notify",
       "package": "dsh-feishu-notify",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "directory": "plugins/dsh-feishu-notify",
       "title": {
         "zh": "飞书完成推送",
@@ -290,7 +290,7 @@
       "id": "comfyui",
       "row": "comfyui-workspace",
       "package": "dsh-comfyui-workspace",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "directory": "plugins/dsh-comfyui-workspace",
       "title": {
         "zh": "ComfyUI 简易工作台",

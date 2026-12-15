@@ -1,6 +1,6 @@
 {
   "name": "dsh-comfyui-workspace",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "ComfyUI workflow panel for DeepSeek Harness: import a workflow JSON, tune every node as a card, run it through the ComfyUI HTTP/WS API, and archive each run's parameters and seed.",
   "type": "module",
@@ -21,7 +21,8 @@
     "stable-diffusion"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
   },
   "main": "lib/index.js",
   "exports": {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-system-monitor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "在输入框下方的 dock 里用进度条显示会话所在主机的 CPU、内存、显卡与显存占用。",
   "type": "module",
@@ -24,7 +24,8 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
   },
   "keywords": [
     "dsh",

@@ -1,6 +1,6 @@
 {
   "name": "dsh-feishu-notify",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Feishu completion push for DeepSeek Harness: when any root Session finishes a turn on this machine, send the session name, the user prompt and the final assistant markdown to Feishu through the dsh-im Feishu bot. Renders as a Feishu card 2.0 markdown element (headings, lists and tables).",
   "author": "abuluoshuai",
   "license": "MIT",
@@ -19,5 +19,9 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
   }
 }
