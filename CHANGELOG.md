@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.33 — 2026-12-15
+
+- **dsh-pet 0.4.14**：补充 `engines.dsh`（`>=0.3.0-rc.1 <0.4.0`），修复内网安装时被判定不支持 DSH 0.3.0-rc.2 的问题。
+- **better-sidebar 源码同步**：`DSH-better-sidebar` 的 `main` 分支已更新到 0.35.1（含上游 foldSurface 迁移与 DSH 0.3 适配），不再保留 0.32.x 的 `@deepseek-ai/dsh-session/surface` 旧接口。
+
 ## 0.9.32 — 2026-12-15
 
 - **dsh-im 5.14.1**：
