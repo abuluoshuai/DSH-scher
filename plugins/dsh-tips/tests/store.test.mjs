@@ -82,11 +82,72 @@ test('a corrupted data file raises a clear error instead of dropping data', asyn
   await writeFile(filePath, '{ not json', 'utf8')
   const store = createTipsStore({ filePath })
   await assert.rejects(store.list(), error => error instanceof TipsError && error.code === 'corrupt' && error.status === 500)
-  await writeFile(filePath, JSON.stringify({ version: 1, notes: [{ id: 'x' }] }), 'utf8')
+  await writeFile(filePath, JSON.stringify({ version: 1, notes: [{ id: 'x' }, { id: 'x' }] }), 'utf8')
   const second = createTipsStore({ filePath })
   await assert.rejects(second.list(), error => error instanceof TipsError && error.code === 'corrupt')
 })
 
 test('default data path is under the DSH home', () => {
   assert.equal(notesFilePath({ home: 'C:/tmp/home' }), path.resolve('C:/tmp/home', 'dsh-tips', 'notes.json'))
+})
+
+test('older/partial notes and colours unknown to this build stay readable and are not rewritten', async t => {
+  const filePath = await fileFor(t)
+  await writeFile(filePath, JSON.stringify({
+    version: 1,
+    notes: [
+      { id: 'old-1', title: '旧便笺', body: '**保留**', color: 'neon-from-future', createdAt: 10, updatedAt: 20 },
+      { id: 'legacy-2', title: '缺字段的旧便笺' },
+    ],
+  }), 'utf8')
+  const store = createTipsStore({ filePath })
+  const notes = await store.list()
+  assert.equal(notes.length, 2)
+  assert.deepEqual(notes[0], {
+    id: 'old-1', title: '旧便笺', body: '**保留**', color: 'neon-from-future', createdAt: 10, updatedAt: 20,
+  })
+  assert.deepEqual(notes[1], {
+    id: 'legacy-2', title: '缺字段的旧便笺', body: '', color: 'indigo', createdAt: 0, updatedAt: 0,
+  })
+
+  // An unrelated edit keeps the unknown colour and every other note intact.
+  const updated = await store.update('old-1', { title: '旧便笺（改）' })
+  assert.equal(updated.color, 'neon-from-future')
+  assert.equal(updated.body, '**保留**')
+  const reopened = createTipsStore({ filePath })
+  const after = await reopened.list()
+  assert.equal(after.length, 2)
+  assert.equal(after.find(note => note.id === 'old-1').color, 'neon-from-future')
+  assert.equal(after.find(note => note.id === 'old-1').title, '旧便笺（改）')
+})
+
+test('a file from a newer data version is refused untouched', async t => {
+  const filePath = await fileFor(t)
+  const original = JSON.stringify({ version: 2, notes: [{ id: 'new-1', title: '未来便笺', body: '', color: 'indigo', createdAt: 1, updatedAt: 1 }] })
+  await writeFile(filePath, original, 'utf8')
+  const store = createTipsStore({ filePath, id: () => 'x', clock: () => 5 })
+  await assert.rejects(store.list(), error => error instanceof TipsError && error.code === 'newer-version' && error.status === 500)
+  await assert.rejects(store.create({ title: '不要覆盖' }), error => error instanceof TipsError && error.code === 'newer-version')
+  assert.equal(await readFile(filePath, 'utf8'), original)
+})
+
+test('the first write keeps a backup of the file it loaded (upgrade safety)', async t => {
+  const filePath = await fileFor(t)
+  const before = createTipsStore({ filePath, id: () => 'keep-1', clock: () => 100 })
+  await before.create({ title: '升级前便笺', body: '原文', color: 'mint' })
+  const loaded = JSON.parse(await readFile(filePath, 'utf8'))
+
+  // Simulate a new/upgraded build opening the same file: the first write must
+  // not destroy the pre-upgrade copy.
+  const upgraded = createTipsStore({ filePath, id: () => 'new-2', clock: () => 200 })
+  await upgraded.update('keep-1', { title: '升级后修改' })
+  const backup = JSON.parse(await readFile(`${filePath}.bak`, 'utf8'))
+  assert.deepEqual(backup, loaded)
+  const current = JSON.parse(await readFile(filePath, 'utf8'))
+  assert.equal(current.notes[0].title, '升级后修改')
+  assert.equal(current.notes[0].body, '原文')
+
+  // A second write in the same process does not rotate the backup away.
+  await upgraded.create({ title: '再写一条' })
+  assert.deepEqual(JSON.parse(await readFile(`${filePath}.bak`, 'utf8')), loaded)
 })

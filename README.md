@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-  <img src="https://img.shields.io/badge/version-0.9.43-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.44-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -46,7 +46,7 @@
 | `dsh-offwork-countdown` | 0.2.6 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
 | `dsh-system-monitor` | 0.2.1 | 自研（本仓库） | dock 里的 CPU／内存／显卡／显存进度条；支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列；当前会话绑定 dsh-remote 远程工作区时，通过 `dshRemote.exec` 在远程 Linux/macOS 主机上采集，展示远程机器的指标 |
 | `dsh-global-todo` | 0.24.4 | [LUgABeEEE/dsh-global-todo](https://github.com/LUgABeEEE/dsh-global-todo) | 跨会话全局待办：Agent 报「完成」只进待确认，人点头才算数；支持步骤计划、文档与地址、多机同步；**本地改动**：注册进 better-sidebar 的 tab，「交给」默认当前会话，添加待办不绑定工作区/会话；待办状态底色跟随 color-style 会话状态配色（进行中为流光带），整行右键弹出同一菜单；**树形子事项**：子事项是带 `parentId` 的完整待办，父状态自动派生，折叠按钮显示递归完成进度环；支持添加子事项、自动拆分子任务、设置为完成；子事项派发强制落在顶层父待办绑定的会话（未绑定时用当前会话并绑定）；截止时间使用自定义日期+有限时/分列表，不循环滚动；子事项可标「∥ 可并行」，执行时按并行组推进；拆分期间快速刷新/自动展开并锁定完成按钮；右键可解绑整棵树会话 |
-| `dsh-tips` | 0.1.0 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；**默认开启** |
+| `dsh-tips` | 0.1.1 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；升级/重装不丢已有便笺（首次写入备份 `notes.json.bak`，旧数据与未知背景色兼容）；**默认开启** |
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.1 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
@@ -265,6 +265,9 @@ DSH-scher/
   `cordis.patch.yml` 的相对路径行挂载（行 id `dsh-tips`、`config.home` 相同），该子包不再单独进入
   bundle 栈。如果之前在 profile 里装过独立的 `dsh-tips`，启用 Scher 前请先停用它，避免同一个
   客户端模块与 `/api/dsh-tips` 挂两份。
+- `dsh-tips` 的便笺数据在 `$DSH_HOME/dsh-tips/notes.json`，独立于 Scher 安装目录；升级/重装 Scher
+  只替换程序文件，不删除/不改写已有便笺。每次 Host 启动后的首次写入会保留 `notes.json.bak`；
+  旧版/缺字段便笺与未知背景色仍可读取，来自更新版本的数据会被旧版拒绝覆盖。
 - 第三方子插件的源码目录与构建产物并存：`lib/`/`client.js` 等是运行入口，`src/`、`tests/`、
   `scripts/` 与构建配置用于在内网重新构建；改动源码后按「源码与构建产物」表中的命令重建。
 - 本仓库不通过 submodule 跟随上游；所有插件代码都在本仓库内，改了就生效、换了就覆盖。

@@ -89,11 +89,13 @@
     - id: dsh-remote
       name: './plugins/dsh-remote/lib/boot.js'
 
-    # ── 便笺（dsh-tips 0.1.0）──────────────────────────────────────────────
+    # ── 便笺（dsh-tips 0.1.1）──────────────────────────────────────────────
     # 便笺墙：标题列表 + Markdown 详情 + 新建/编辑/删除 + 六色背景；三处入口共用
     # 同一份数据——左上角「便笺」主面板、better-sidebar 右侧栏与底栏的「+」菜单。
     # 默认开启（modules.json: dsh-tips.defaultSelected=true）。
     # 数据在 `$DSH_HOME/dsh-tips/notes.json`；config.home 留空即该默认位置。
+    # 升级/重装 Scher 不删除或改写这份数据；每次 Host 启动后的首次写入会保留
+    # `notes.json.bak`，旧数据/未知背景色保持可读（详见 plugins/dsh-tips/README.md）。
     # 侧栏/底栏标签注册依赖 better-sidebar 的 betterSidebar 服务，所以本行必须
     # 排在 better-sidebar 之后；未装 better-sidebar 时主面板仍可用。
     - id: dsh-tips

@@ -29,7 +29,7 @@
 }
 ```
 
-- `color` 只允许六种预设：`indigo`（靛紫）、`amber`（暖黄）、`mint`（薄荷）、`pink`（樱粉）、`sky`（天蓝）、`graphite`（石墨）；默认 `indigo`。
+- 写入时 `color` 只允许六种预设：`indigo`（靛紫）、`amber`（暖黄）、`mint`（薄荷）、`pink`（樱粉）、`sky`（天蓝）、`graphite`（石墨）；默认 `indigo`。读取时保留未知色值（当前版本按默认色显示），避免未来版本新增色键后旧数据报错。
 - 列表按 `updatedAt` 降序，其次 `createdAt` 降序。
 - 空标题保存为 `无标题便笺`；空正文允许。
 - 笔记是全局的（不按 session 隔离），主面板/右侧栏/底栏共享。
@@ -61,12 +61,22 @@
 
 ## 5. Scher 接入
 
-- 子插件目录：`plugins/dsh-tips/`，包名 `dsh-tips`，版本 `0.1.0`；`cordis.patch.yml` 中新增行 `id: dsh-tips`；位于 better-sidebar 行之后。
+- 子插件目录：`plugins/dsh-tips/`，包名 `dsh-tips`，版本 `0.1.1`；`cordis.patch.yml` 中新增行 `id: dsh-tips`；位于 better-sidebar 行之后。
 - `modules.json`：新增 `dsh-tips` 模块，`defaultSelected: true`，安装 Scher 时默认开启。
 - 随 Scher 分发源码与构建产物；README / CHANGELOG / 模块数（13 个）同步；Scher 版本 `0.9.43`。
 - 本仓库同时保留可独立安装的 `package.json` / `cordis.patch.yml`。
 
-## 6. 验收清单
+## 6. 升级与数据保护
+
+- 数据文件 `$DSH_HOME/dsh-tips/notes.json` 独立于插件安装目录；更新 dsh-tips / DSH-Scher 不触碰数据。
+- Host 进程第一次写入前，把启动时读到的文件复制为 `notes.json.bak`；本进程内不轮换。原子写入与写入串行化保持。
+- 读取兼容：旧版/缺字段便笺仍可打开；未知背景色键保留原始值，由 Client 回退到默认色。
+- 数据版本 `VERSION` 高于当前支持版本时，拒绝读写且不修改原文件。
+- 只有手动删除 `$DSH_HOME/dsh-tips` 才会清空便笺；卸载插件不删除数据。
+- 未来若修改数据模型，必须递增 `VERSION` 并提供保留旧记录的迁移；旧数据必须继续可读。
+- 测试覆盖：升级前后同一文件读取、首次写入备份、未知色/缺字段兼容、新版本数据拒绝覆盖。
+
+## 7. 验收清单
 
 - [x] Host：增删改查、排序、验证、持久化、API 错误码、路由守卫、并发写入。
 - [x] Client：列表/详情/编辑/新建/删除确认/换色/空态/加载与错误；Markdown 安全；容器宽度自适应。
@@ -74,3 +84,4 @@
 - [x] Scher：默认启用、modules/README/CHANGELOG/版本；本地安装后可加载。
 - [x] 设计对照：4 列小卡、详情 Markdown、编辑/换色、删除确认；窄容器 2 列。
 - [x] 推送 DSH-Tips 与 DSH-Scher 两个仓库。
+- [x] 升级数据保护：更新版本不丢已有便笺；首次写入备份；旧数据/未知色兼容；新版本数据拒绝覆盖。

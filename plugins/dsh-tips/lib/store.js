@@ -98,25 +98,38 @@ function parseDocument(text, file) {
   } catch (error) {
     throw new TipsError('corrupt', `便笺数据文件已损坏：${file}（${error.message}）`, 500)
   }
-  if (!isRecord(parsed) || parsed.version !== VERSION || !Array.isArray(parsed.notes)) {
+  if (!isRecord(parsed) || !Array.isArray(parsed.notes)) {
     throw new TipsError('corrupt', `便笺数据文件格式不受支持：${file}`, 500)
+  }
+  // A missing version is treated as v1 (the only format shipped so far).
+  // A newer file is refused instead of being silently rewritten by an older
+  // build: that is the one case where an upgrade/downgrade could lose notes.
+  const version = parsed.version === undefined ? VERSION : parsed.version
+  if (!Number.isInteger(version) || version < 1) {
+    throw new TipsError('corrupt', `便笺数据文件版本无效：${file}`, 500)
+  }
+  if (version > VERSION) {
+    throw new TipsError(
+      'newer-version',
+      `便笺数据来自更新版本的 DSH-Tips（数据版本 v${version}，当前支持 v${VERSION}）。请升级插件后再打开；原文件未被修改。`,
+      500,
+    )
   }
   const seen = new Set()
   const notes = parsed.notes.map((raw, index) => {
     if (!isRecord(raw)) throw new TipsError('corrupt', `便笺数据第 ${index + 1} 条格式无效`, 500)
-    const { id, title, body, color, createdAt, updatedAt } = raw
+    const { id } = raw
     if (typeof id !== 'string' || id === '' || seen.has(id)) {
       throw new TipsError('corrupt', `便笺数据第 ${index + 1} 条 id 无效或重复`, 500)
     }
-    if (typeof title !== 'string' || typeof body !== 'string') {
-      throw new TipsError('corrupt', `便笺数据第 ${index + 1} 条缺少 title/body`, 500)
-    }
-    if (!COLORS.includes(color)) {
-      throw new TipsError('corrupt', `便笺数据第 ${index + 1} 条 color 无效`, 500)
-    }
-    if (!Number.isFinite(createdAt) || !Number.isFinite(updatedAt)) {
-      throw new TipsError('corrupt', `便笺数据第 ${index + 1} 条时间戳无效`, 500)
-    }
+    // Tolerate older/partial rows and a colour added by a newer build. Keeping
+    // the raw colour string means an unrelated edit never destroys it; the
+    // Client falls back to the default palette for colours it does not know.
+    const title = typeof raw.title === 'string' ? raw.title : '无标题便笺'
+    const body = typeof raw.body === 'string' ? raw.body : ''
+    const color = typeof raw.color === 'string' && raw.color !== '' ? raw.color : DEFAULT_COLOR
+    const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : 0
+    const updatedAt = Number.isFinite(raw.updatedAt) ? raw.updatedAt : createdAt
     seen.add(id)
     return { id, title, body, color, createdAt, updatedAt }
   })
@@ -159,6 +172,11 @@ export function createTipsStore(options = {}) {
 
   let notes = null
   let loading = null
+  // Before this process changes the file for the first time, keep the file it
+  // loaded as `notes.json.bak`. An upgrade (or a bad write) then still has the
+  // pre-update notes to fall back to. Later writes rotate nothing: the backup
+  // always describes the wall as it was when this process started.
+  let backupDone = false
   // Every mutation waits for the previous one, including its failed writes.
   let chain = Promise.resolve()
 
@@ -189,6 +207,19 @@ export function createTipsStore(options = {}) {
   }
 
   async function persist(next) {
+    if (!backupDone) {
+      try {
+        await fs.copyFile(file, `${file}.bak`)
+        backupDone = true
+      } catch (error) {
+        if (error?.code === 'ENOENT') {
+          // First run, or the file was removed while the Host was running.
+          backupDone = true
+        } else {
+          throw new TipsError('backup-failed', `无法备份便笺数据：${file}（${error.message}）`, 500)
+        }
+      }
+    }
     await atomicWriteJson(file, { version: VERSION, notes: next })
   }
 
