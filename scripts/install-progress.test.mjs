@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -129,4 +129,26 @@ test('--json and begin --modules none work', t => {
   assert.match(prepared.message, /进度 \[██████████\] 1\/1/)
   assert.match(prepared.message, /本次只准备仓库与依赖/)
   assert.match(run(['finish', '--state', state]), /0\/0 个模块/)
+})
+
+test('embedded module snapshot stays in sync with modules.json and works for a standalone script', t => {
+  const modules = JSON.parse(readFileSync(path.join(ROOT, 'modules.json'), 'utf8')).modules
+  const source = readFileSync(SCRIPT, 'utf8')
+  for (const module of modules) {
+    const line = `id: '${module.id}', row: '${module.row}', defaultSelected: ${module.defaultSelected !== false}, title: { zh: '${module.title.zh}' } }`
+    assert.ok(source.includes(line), `standalone snapshot is out of sync for ${module.id}`)
+  }
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'dsh-scher-progress-standalone-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const standalone = path.join(dir, 'install-progress.mjs')
+  copyFileSync(SCRIPT, standalone)
+  const state = path.join(dir, 'progress.json')
+  const out = execFileSync(process.execPath, [standalone, 'begin', '--modules', 'defaults', '--state', state], {
+    cwd: dir,
+    encoding: 'utf8',
+  })
+  assert.match(out, /共 12 步（1 步依赖准备 \+ 11 个模块）/)
+  const saved = JSON.parse(readFileSync(state, 'utf8'))
+  assert.deepEqual(saved.selected, modules.filter(module => module.defaultSelected !== false).map(module => module.id))
+  assert.ok(saved.selected.includes('dsh-tips'))
 })

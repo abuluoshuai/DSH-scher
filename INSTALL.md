@@ -34,6 +34,22 @@ node scripts/install-progress.mjs finish
 - **只更新已有安装**：不要重跑模块选择器。先 `begin --modules <当前已启用的模块 id>`；依赖更新后发 `prepared`；确认这些行仍处于 active 后逐个 `next`（它们保持启用，不需要先关再开）并发消息，最后 `finish`。如果用户可能不知道当前启用集合，先用 `select-modules.mjs status` / `list_plugins` 查。
 - **直接在最左边的 Plugins 页点 Add plugin 安装**（没有 Agent 在对话里）不适用这套脚本：由 DSH 自己的安装界面显示进度，装完 14 行都会启用，用户再在 Plugins 页关掉不需要的模块。只有 Agent 代装流程才逐条播报。
 
+**还没有本仓库的本地副本？** `begin` 要在 `install_bundle` 之前运行，此时只需把**单个脚本**下载到临时目录；本地没有 `modules.json` 时它会使用与仓库同步维护的内置模块快照（`id`/`row`/默认选择/中文名），无需联网、无需 clone。例如：
+
+```powershell
+# PowerShell（下载到 %TEMP%，不改 profile）
+Invoke-WebRequest 'https://raw.githubusercontent.com/abuluoshuai/DSH-Scher/main/scripts/install-progress.mjs' -OutFile "$env:TEMP\dsh-scher-install-progress.mjs"
+node "$env:TEMP\dsh-scher-install-progress.mjs" begin --modules defaults
+```
+
+```sh
+# bash / sh
+curl -fsSL 'https://raw.githubusercontent.com/abuluoshuai/DSH-Scher/main/scripts/install-progress.mjs' -o /tmp/dsh-scher-install-progress.mjs
+node /tmp/dsh-scher-install-progress.mjs begin --modules defaults
+```
+
+已安装进 profile 后，可直接用 `$DSH_PROFILE_DIR/node_modules/dsh-scher/scripts/install-progress.mjs`（或本地 checkout 的 `scripts/install-progress.mjs`）；后续 `prepared`/`next`/`finish` 用同一路径和同一个默认状态文件即可。若环境确实没有 shell 或下载工具，按本节示例手写同样格式的短消息，不能因此静默到最后。
+
 ## 1. 先读模块目录，再逐个询问用户
 
 读仓库根目录的 [`modules.json`](modules.json)：每个模块有 `id`、`row`（Loader 行 id）、

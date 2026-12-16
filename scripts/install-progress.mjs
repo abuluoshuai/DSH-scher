@@ -28,6 +28,26 @@ const ROOT = path.resolve(HERE, '..')
 const CATALOG_PATH = path.join(ROOT, 'modules.json')
 const BAR_WIDTH = 10
 
+// Snapshot used only when this single script is run outside the repository
+// (the pre-install bootstrap). Keep it in sync with modules.json; the test
+// suite compares it with the actual catalog.
+const FALLBACK_MODULES = [
+  { id: 'color-style', row: 'color-style', defaultSelected: true, title: { zh: '配色方案 + 完成时闪烁任务栏' } },
+  { id: 'ws-recency', row: 'ws-recency', defaultSelected: true, title: { zh: '工作区最近顺序侧栏' } },
+  { id: 'terminal-keys', row: 'terminal-keys', defaultSelected: true, title: { zh: '终端快捷键优先' } },
+  { id: 'better-sidebar', row: 'better-sidebar', defaultSelected: true, title: { zh: '右侧栏' } },
+  { id: 'remote', row: 'dsh-remote', defaultSelected: true, title: { zh: '远程工作区' } },
+  { id: 'countdown', row: 'dsh-offwork-countdown', defaultSelected: true, title: { zh: '下班倒计时' } },
+  { id: 'system-monitor', row: 'system-monitor', defaultSelected: true, title: { zh: '系统监控' } },
+  { id: 'pet', row: 'dsh-pet', defaultSelected: true, title: { zh: '桌面宠物（大肥鱼）' } },
+  { id: 'global-todo', row: 'global-todo', defaultSelected: true, title: { zh: '全局待办' } },
+  { id: 'dsh-tips', row: 'dsh-tips', defaultSelected: true, title: { zh: '便笺' } },
+  { id: 'sch-skills', row: 'sch-skills', defaultSelected: true, title: { zh: '技能' } },
+  { id: 'im', row: 'xmanrui-dsh-im', defaultSelected: false, title: { zh: 'IM 机器人' } },
+  { id: 'feishu-notify', row: 'feishu-notify', defaultSelected: false, title: { zh: '飞书完成推送' } },
+  { id: 'comfyui', row: 'comfyui-workspace', defaultSelected: false, title: { zh: 'ComfyUI 简易工作台' } },
+]
+
 function fail(message) {
   const error = new Error(message)
   error.userMessage = message
@@ -58,7 +78,15 @@ function loadModules() {
   try {
     parsed = JSON.parse(readFileSync(CATALOG_PATH, 'utf8'))
   } catch (error) {
-    fail(`无法读取 modules.json：${error.message}`)
+    // A pre-install agent often has no checkout: it can download only this
+    // script to a temp directory. Use the embedded module snapshot then; the
+    // test suite keeps it in sync with modules.json. Also lose no time on a
+    // network round trip while the user is waiting for install progress.
+    if (error?.code === 'ENOENT') {
+      parsed = { modules: FALLBACK_MODULES }
+    } else {
+      fail(`无法读取 modules.json：${error.message}`)
+    }
   }
   if (!Array.isArray(parsed?.modules) || parsed.modules.length === 0) fail('modules.json 没有 modules 数组')
   for (const module of parsed.modules) {

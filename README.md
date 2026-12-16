@@ -118,7 +118,8 @@
 1–3 分钟、期间可能无新输出），依赖装好后每启用一个模块就发一条「✅ 某模块已安装并启用」，最后再发
 完成消息；这不是安装完才补发的总结。协议与命令见 [INSTALL.md](INSTALL.md) 第 0、3 节和
 [`scripts/install-progress.mjs`](scripts/install-progress.mjs)。直接在最左边 Plugins 页点 Add plugin
-则由 DSH 自己的安装界面显示进度。
+则由 DSH 自己的安装界面显示进度。Agent 没有本地 checkout 时只需把该脚本下载到临时目录
+（本地没有 `modules.json` 时使用内置模块快照），详见 [INSTALL.md](INSTALL.md) 第 0 节。
 
 ## 从本地目录安装（开发/本机）
 
@@ -191,7 +192,7 @@ node scripts/verify-install.mjs
 
 检查 14 个 Loader 行、14 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
 没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
-（另跑便笺测试 24 项、sch-skills 测试 47 项与安装进度助手测试 5 项）。
+（另跑便笺测试 24 项、sch-skills 测试 47 项与安装进度助手测试 6 项）。
 
 ## 依赖
 
