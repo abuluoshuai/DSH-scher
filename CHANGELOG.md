@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.47 — 2026-12-17
+
+- **GitHub 直接安装可靠性**：
+  - 在干净的 DSH web profile 中仅从 GitHub 安装本仓库并启动验证：批准 `cpu-features`、`ssh2` 构建后依赖安装成功，Scher 13 行正常加载，便笺、表格与现有数据正常。
+  - README 新增「从 GitHub 安装（其他机器）」：仓库地址、构建批准（`cpu-features`/`ssh2`，`ssh2` native 为可选）、安装后默认启用全部 13 行及建议关闭的重模块、重启/验证步骤；INSTALL 补充实际 `pendingBuilds` 与直接安装说明。
+  - 新增 `scripts/verify-install.mjs` 与 GitHub Actions：检查 Loader 行/模块/插件入口/版本一致、运行文件已被 git 跟踪、嵌套 `.gitignore` 未误忽略运行产物；每次 push 自动运行。
+  - 依赖说明更正：GitHub/DSH 安装会自动装依赖，无需预先 clone 或 `pnpm install`；本地开发安装时的构建拦截处理已补充。
+- 本次无插件运行时代码变更，`dsh-tips` 仍为 0.1.3。
+
 ## 0.9.46 — 2026-12-17
 
 - **`dsh-tips` 0.1.3：修复表格“没有线”与热更新旧样式残留**：

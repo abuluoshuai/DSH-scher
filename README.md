@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.46-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.47-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -91,7 +91,29 @@
 
 # 安装
 
-## 从本地目录安装（当前方式）
+## 从 GitHub 安装（其他机器）
+
+1. 打开 **Plugins** 页 → **Add plugin**，填入本仓库地址
+   `https://github.com/abuluoshuai/DSH-Scher`；或者让 Agent 用 `plugin_manager` 的
+   `install_bundle`，`target` 填 `git+https://github.com/abuluoshuai/DSH-Scher.git`。
+2. 安装依赖时，pnpm 会拦截依赖的构建脚本。从 GitHub 安装实测，pending builds 会列出
+   `cpu-features`、`ssh2`（带版本号，例如 `cpu-features@0.0.10`、`ssh2@1.17.0`）：
+   **允许构建**后继续/重试即可。`ssh2` 的原生加密绑定是可选的，crypto 绑定构建失败会回退
+   纯 JS，不影响使用；用 Agent 安装时，待用户确认后把工具返回的 `pendingBuilds` **原样**
+   作为 `approvedBuilds` 重试。
+3. 安装完成后 Plugins 页出现 **Scher**，展开可见 13 个插件行。直接安装会启用全部 13 行；
+   建议关闭不用/未配置的 `xmanrui-dsh-im`、`feishu-notify`、`comfyui-workspace`
+   （或让 Agent 按 [INSTALL.md](INSTALL.md) 逐模块选择，默认即这三项关闭）。
+4. 若页面没有出现新行、或提示旧模块路径（`Cannot find package ...`），完全退出并重新打开
+   DSH。验证：Plugins 页有 Scher；左上角出现「便笺」；`GET /api/dsh-tips/notes` 可用。
+5. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
+   （客户端模块 id 会撞车）；装过独立 `dsh-tips` 的也请先停用它。
+
+> 实测记录（0.9.46）：在干净的 DSH web profile 里只从 GitHub 安装本仓库，批准
+> `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 13 行加载，便笺、表格与现有数据
+> 正常。0.9.47 起新增安装自检脚本与本文档更新，功能未变。
+
+## 从本地目录安装（开发/本机）
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
@@ -99,14 +121,16 @@
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
-## 从 GitHub 自主安装（给 DSH / Agent 的流程）
+## 逐模块选择安装（推荐给 Agent）
 
 > 这段是给「让 DSH 从 GitHub 自主安装本仓库」用的行为约定：**不要一次全装**。按下面的顺序
 > 逐个询问用户，遇到相互依赖与外部前提必须重点提醒。更完整的逐模块问答话术见
 > [INSTALL.md](INSTALL.md)。
 
 1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 13 个模块全挂上再拆。
+   或 GitHub 地址），`enabled: false`。这样不会先把 13 个模块全挂上再拆。从 GitHub 安装若返回
+   `pendingBuilds`（实测为 `cpu-features`、`ssh2`），先请用户确认构建，再带
+   `approvedBuilds` 重试。
 2. **读模块目录**：[modules.json](modules.json)，或运行
    `node scripts/select-modules.mjs list`（`--json` 供 Agent 解析）。把模块清单**逐条**问
    用户「这个需要吗？」——一次只问一个，附一句话说明和体积。`im`、`feishu-notify`、
@@ -152,12 +176,25 @@
 | `node scripts/select-modules.mjs apply --modules a,b,c` | 启用选中的模块、关闭其余；`all` / `none` 也行 |
 | `… apply … --dry-run --json` | 预览／机器可读输出；`--profile-dir` 可指定别的 profile |
 
+## 安装自检
+
+```sh
+node scripts/verify-install.mjs
+```
+
+检查 13 个 Loader 行、13 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
+没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
+（另跑便笺测试 24 项）。
+
 ## 依赖
 
 
-本机 checkout 的 `node_modules/` 已经放好了 Host 半边运行所需的第三方依赖，因此当前目录
-可以直接被 profile 链接使用。`node_modules/` 不进 git；从仓库重新检出后，在本目录执行
-`pnpm install` 重建（会按 `pnpm-workspace.yaml` 把 `plugins/*` 的依赖装成 hoisted 布局）。
+从 GitHub 安装或通过 DSH 插件管理器安装时，依赖会自动安装（实测约 144 个包），不需要预先
+clone 或执行 `pnpm install`。只有把仓库 checkout 到本机做开发时，才需要在本目录执行
+`pnpm install` 重建 `node_modules/`（会按 `pnpm-workspace.yaml` 把 `plugins/*` 的依赖装成
+hoisted 布局）；本地 `pnpm install` 可能因构建脚本被拦截而退出 1，按提示运行
+`pnpm approve-builds` 允许 `cpu-features`/`ssh2` 等可选原生构建即可，构建失败不影响核心功能
+（`ssh2` 回退纯 JS）。
 
 已落盘的第三方依赖（约 330 MB）：
 

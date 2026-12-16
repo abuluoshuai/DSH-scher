@@ -21,6 +21,13 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 ```
 
 - `enabled=false` 只把仓库与第三方依赖装进 profile，**不挂载任何模块**，这样不会先全开再拆。
+- 从 GitHub 安装实测：pnpm 会报 `Ignored build scripts: cpu-features@0.0.10, ssh2@1.17.0`，
+  `pendingBuilds` 通常就是这两项（**带版本号，以工具实际返回为准**）。先问用户是否允许构建，
+  批准后在重试参数里把工具返回的 `pendingBuilds` 原样作为 `approvedBuilds` 传入（不要自己
+  去掉 `@version`）；`ssh2` 的 native crypto 绑定是可选的，构建失败会回退纯 JS，不要因 gyp
+  警告放弃。
+- 如果用户是想在 Plugins 页直接安装、不做逐模块问答，安装后 13 行会全部启用；让用户关闭
+  不需要的 `xmanrui-dsh-im`、`feishu-notify`、`comfyui-workspace` 即可（默认预设即这三项关闭）。
 - 如果 pnpm 拦截了构建脚本（通常是 `sharp`、`cpu-features` 这类原生包），把
   `pendingBuilds` 报给用户，等用户批准后再带 `approvedBuilds` 重试；`ssh2` 没有原生构建也能用，
   `sharp` 缺预编译二进制时才真正影响 IM 的图片处理。
@@ -108,6 +115,8 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 ## 5. 验证并汇报
 
 - `list_plugins` 确认 `dsh-scher` 的 13 行里，用户要的是 `active`、不要的是 `disabled`。
+- 仓库自带 `node scripts/verify-install.mjs`（CI 每次 push 运行），可先确认运行入口/跟踪状态；
+  从 GitHub 安装后若页面不显示新行，让用户完全退出并重启 DSH 后再复核。
 - 汇报格式：装了哪些（含版本）、跳过了哪些、**每个已装模块的外部前提**（SSH 主机、ComfyUI
   服务、IM 凭据、仅 Windows 的闪烁）以及重启/刷新要求。
 - 不要声称用户已经测试过功能；只报告「已安装、已启用、需要用户自己确认的项」。

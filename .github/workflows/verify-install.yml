@@ -1,0 +1,19 @@
+name: verify-install
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Dependency-free static check: every Loader row, module entry and
+      # package export must be present and tracked, so a fresh clone from
+      # GitHub can be installed without missing runtime files.
+      - run: node scripts/verify-install.mjs
+      - run: node --test "plugins/dsh-tips/tests/*.test.mjs"
