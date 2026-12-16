@@ -49,7 +49,7 @@
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.1 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
-| `dsh-terminal-keys` | 0.1.0 | 自研（本仓库） | 终端焦点快捷键保护：键盘焦点在 `.xterm` 内时，暂停 DSH Desktop 的原生快捷键拦截与菜单快捷键，让 `Ctrl+C`（SIGINT）、`Ctrl+R`、`Ctrl+W`、`Ctrl+Z` 等回到 shell；焦点离开终端即恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端 |
+| `dsh-terminal-keys` | 0.1.1 | 自研（本仓库） | 终端焦点快捷键保护：键盘焦点在 `.xterm` 内时，暂停 DSH Desktop 的原生快捷键拦截与菜单快捷键，让 `Ctrl+C`（SIGINT）、`Ctrl+R`、`Ctrl+W`、`Ctrl+Z` 等回到 shell；焦点离开终端即恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端 |
 | `dsh-comfyui-workspace` | 0.7.1 | 自研（本仓库） | ComfyUI 简易工作台：导入工作流、卡片式调参、跑图/跑视频、归档每次参数与种子 |
 
 ### 源码与构建产物
