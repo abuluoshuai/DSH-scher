@@ -1,0 +1,45 @@
+{
+  "name": "dsh-terminal-keys",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keep DSH Desktop application shortcuts out of terminal focus so Ctrl+R/Ctrl+C/Ctrl+W etc. reach the PTY.",
+  "type": "module",
+  "license": "MIT",
+  "author": "abuluoshuai",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "terminal",
+    "shortcuts",
+    "keyboard"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-shortcuts"
+      ]
+    }
+  }
+}

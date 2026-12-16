@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.39 — 2026-12-16
+
+- **新增 `dsh-terminal-keys` 0.1.0（终端焦点快捷键保护）**：
+  - 当键盘焦点位于 `.xterm` 终端内时，调用公开的 `ctx.shortcuts.recording(true)` 暂停 DSH Desktop 的原生快捷键拦截和菜单快捷键；
+  - 让 `Ctrl+C`（SIGINT）、`Ctrl+R`、`Ctrl+W`、`Ctrl+Z` 等按键真正进入终端 PTY，覆盖侧边栏、底部工作台、本机/远程/多平台远程终端；
+  - 焦点离开终端立即恢复；快捷键录制编辑器打开时不会覆盖其录制状态；
+  - Web/Linux Web 无需该机制。
+
 ## 0.9.38 — 2026-12-16
 
 - **dsh-remote 1.6.15**：X11 转发默认开启，无需额外配置：

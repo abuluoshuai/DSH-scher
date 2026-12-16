@@ -52,6 +52,30 @@
       }
     },
     {
+      "id": "terminal-keys",
+      "row": "terminal-keys",
+      "package": "dsh-terminal-keys",
+      "version": "0.1.0",
+      "directory": "plugins/dsh-terminal-keys",
+      "title": {
+        "zh": "终端快捷键优先",
+        "en": "Terminal shortcut priority"
+      },
+      "summary": {
+        "zh": "当键盘焦点在终端内时，暂停 DSH Desktop 的全局快捷键拦截，让 Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z 等按键回到 shell；焦点离开终端后自动恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端。",
+        "en": "While keyboard focus is inside a terminal, suspends DSH Desktop global shortcut interception so Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z reach the shell; restores on blur. Covers sidebar, bottom workbench and local/remote/multi-platform remote terminals."
+      },
+      "sizeMB": 0.01,
+      "defaultSelected": true,
+      "requires": [],
+      "recommends": [],
+      "external": [],
+      "notes": {
+        "zh": "Desktop only：使用 ctx.shortcuts.recording(active) 暂停原生拦截和菜单快捷键；Web/Linux Web 不需要。快捷键录制编辑器打开时不会覆盖其录制状态。",
+        "en": "Desktop only: uses ctx.shortcuts.recording(active) to pause native interception and menu shortcuts; not needed in Web/Linux Web. Leaves the shortcut recorder state alone while its editor is open."
+      }
+    },
+    {
       "id": "better-sidebar",
       "row": "better-sidebar",
       "package": "dsh-better-sidebar",

@@ -1,0 +1,4 @@
+# 本插件的 Loader 行。Host 半边为空；行为由 Client 半边注册。
+- insert:
+    - id: terminal-keys
+      name: './index.js'

@@ -12,7 +12,7 @@
 #
 # 行 id 与各插件单独发布时保持一致，profile 的 cordis.patch.yml 仍可按这些 id
 # 覆盖 config（config 整体替换、不深合并）：
-#   color-style / global-todo / dsh-offwork-countdown / better-sidebar /
+#   color-style / global-todo / dsh-offwork-countdown / terminal-keys / better-sidebar /
 #   ws-recency / dsh-remote / system-monitor / xmanrui-dsh-im / feishu-notify / comfyui-workspace
 #
 # 行顺序沿用整合前 profile 里的 bundle 顺序：better-sidebar 在 dsh-remote 之前，
@@ -64,6 +64,13 @@
     # ── 下班倒计时（dsh-offwork-countdown 0.1.0）───────────────────────────
     - id: dsh-offwork-countdown
       name: './plugins/dsh-offwork-countdown/index.js'
+
+    # ── 终端快捷键优先（dsh-terminal-keys 0.1.0）────────────────────────────
+    # Desktop 原生快捷键默认优先于终端；焦点在 .xterm 内时临时通过
+    # shortcuts.recording() 暂停原生拦截和菜单快捷键，让 Ctrl+R/Ctrl+C/
+    # Ctrl+W 等回到 PTY；焦点离开终端后恢复。Host 半边为空。
+    - id: terminal-keys
+      name: './plugins/dsh-terminal-keys/index.js'
 
     # ── 右侧栏（dsh-better-sidebar 0.32.0）─────────────────────────────────
     # 原 bundle patch 里的聚合防重复挂载保护保留：若日后另有 bundle 以

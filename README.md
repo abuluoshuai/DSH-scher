@@ -15,7 +15,7 @@
 
 # 这是什么
 
-把 11 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 11 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
+把 12 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 12 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
 
 **所有插件代码都是直接落盘的**——`plugins/` 里放的就是整合前正在运行的那一份（含本地定制），
 不通过 git clone / submodule 跟随上游。原因很简单：其中若干包（`dsh-ws-recency`、
@@ -27,7 +27,7 @@
 
 - `plugins/` 下每个插件都是完整、独立的包，原来的 `package.json`、`exports`、
   `dsh.client`、`locale`、`icon` 原样保留；
-- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 11 个 Host 行
+- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 12 个 Host 行
   插进 Loader；
 - Client 半边按「最近的 `package.json`」认定身份，所以每个插件继续用**自己原来的包名**
   注册客户端模块——槽位、locale、图标、`/plugins/<包名>/…` 资源路由都与单独安装时一样；
@@ -49,6 +49,7 @@
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.1 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
+| `dsh-terminal-keys` | 0.1.0 | 自研（本仓库） | 终端焦点快捷键保护：键盘焦点在 `.xterm` 内时，暂停 DSH Desktop 的原生快捷键拦截与菜单快捷键，让 `Ctrl+C`（SIGINT）、`Ctrl+R`、`Ctrl+W`、`Ctrl+Z` 等回到 shell；焦点离开终端即恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端 |
 | `dsh-comfyui-workspace` | 0.7.1 | 自研（本仓库） | ComfyUI 简易工作台：导入工作流、卡片式调参、跑图/跑视频、归档每次参数与种子 |
 
 ### 源码与构建产物
@@ -65,7 +66,7 @@
 | `dsh-ws-recency` | `client.js`、`index.js`、`tests/`、`tools/` | plain JS 源码 |
 | `dsh-offwork-countdown` | `client.js`、`index.js`、`assets/`、`scripts/` | plain JS 源码 |
 
-作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`）仍按原方式维护，不在上述第三方源码清单内。
+作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`）仍按原方式维护，不在上述第三方源码清单内。
 
 > 第三方子插件不要带会忽略运行产物的嵌套 `.gitignore`（例如 `dsh-better-sidebar` 上游 `.gitignore` 会忽略 `lib/`）。GitHub/pnpm 打包会按这些规则排除文件，导致安装后的插件缺少 `lib/index.js`；运行产物必须随仓库提交。
 
@@ -93,7 +94,7 @@
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
-2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 11 个插件行。
+2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 12 个插件行。
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
@@ -104,7 +105,7 @@
 > [INSTALL.md](INSTALL.md)。
 
 1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 11 个模块全挂上再拆。
+   或 GitHub 地址），`enabled: false`。这样不会先把 12 个模块全挂上再拆。
 2. **读模块目录**：[modules.json](modules.json)，或运行
    `node scripts/select-modules.mjs list`（`--json` 供 Agent 解析）。把模块清单**逐条**问
    用户「这个需要吗？」——一次只问一个，附一句话说明和体积。`im`、`feishu-notify`、
@@ -178,7 +179,7 @@ DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
 ├── scripts/              # select-modules.mjs：维护 profile 里的模块选择
-├── cordis.patch.yml      # 十一个 Host 行的唯一配置层（相对路径行）
+├── cordis.patch.yml      # 十二个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）
 ├── icon/                 # 组合包图标（Scher）
@@ -190,6 +191,7 @@ DSH-scher/
     ├── dsh-offwork-countdown/
     ├── dsh-pet/                    # 桌面宠物；素材与源码一并保留，见 ATTRIBUTION.md
     ├── dsh-system-monitor/
+    ├── dsh-terminal-keys/       # 终端焦点快捷键保护（Desktop）
     ├── dsh-global-todo/
     ├── dsh-im/                     # 包名仍是 @xmanrui/dsh-im
     ├── dsh-comfyui-workspace/
@@ -205,7 +207,7 @@ DSH-scher/
 
 # 配置
 
-十一个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
+十二个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
 
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
@@ -244,7 +246,7 @@ DSH-scher/
 - 行名是相对路径而不是裸包名，因此：
   - `better-sidebar` 的「聚合 bundle 重复挂载保护」`!!js` 表达式按包名 `dsh-better-sidebar`
     判断——本整合包内不会自己触发；若以后另装一个以该包名挂载的聚合包，保护仍生效。
-  - 需要按包名解析的少数诊断/兼容性检查不会把这十一行当成独立安装的包。
+  - 需要按包名解析的少数诊断/兼容性检查不会把这十二行当成独立安装的包。
 - 组合包只有一个（Scher），各插件原来的独立组合包开关变成 Scher 这一个开关；
   按模块启停用 `node scripts/select-modules.mjs apply --modules …`（等价于给对应行加
   `disabled: true`）。
