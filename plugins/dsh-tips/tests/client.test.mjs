@@ -58,6 +58,47 @@ test('time formatting is relative for today and dated for older notes', () => {
   assert.equal(preview.formatTime(new Date(2026, 10, 2, 9, 0).getTime(), now), '11月2日')
 })
 
+test('GFM tables render, including the pipe-less table from the bug report', () => {
+  const { preview } = loadClient()
+  // The exact note body the user reported: optional outer pipes and one-hyphen delimiters.
+  const reported = preview.renderMarkdown('# 你看看你\n\n啊咧咧\n\n1|2|3\n-|-|-\na|b|c')
+  assert.match(reported, /<h2>你看看你<\/h2>/)
+  assert.match(reported, /<p>啊咧咧<\/p>/)
+  assert.match(reported, /<div class="tips-table-wrap"><table class="tips-table"><thead><tr><th>1<\/th><th>2<\/th><th>3<\/th><\/tr><\/thead><tbody><tr><td>a<\/td><td>b<\/td><td>c<\/td><\/tr><\/tbody><\/table><\/div>/)
+  assert.doesNotMatch(reported, /<p>1\|2\|3<\/p>/)
+
+  const formatted = preview.renderMarkdown([
+    '| 名称 | 数量 | 备注 |',
+    '|:---|---:|:---:|',
+    '| **苹果** | 3 | `a|b` |',
+    '| [链接](https://example.com/?x=1&y=2) | 10 | ~~旧~~ |',
+    '| <script>alert(1)</script> | 2 | |',
+    '| a \\| b | 1 | ok |',
+  ].join('\n'))
+  assert.match(formatted, /<th style="text-align:left">名称<\/th>/)
+  assert.match(formatted, /<th style="text-align:right">数量<\/th>/)
+  assert.match(formatted, /<th style="text-align:center">备注<\/th>/)
+  assert.match(formatted, /<td style="text-align:left"><strong>苹果<\/strong><\/td>/)
+  assert.match(formatted, /<td style="text-align:center"><code>a\|b<\/code><\/td>/)
+  assert.match(formatted, /<a href="https:\/\/example\.com\/\?x=1&amp;y=2" target="_blank" rel="noopener noreferrer">链接<\/a>/)
+  assert.match(formatted, /<del>旧<\/del>/)
+  assert.match(formatted, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+  assert.match(formatted, /<td style="text-align:left">a \| b<\/td>/)
+  assert.match(formatted, /<td style="text-align:center">&nbsp;<\/td>/)
+  assert.doesNotMatch(formatted, /<script>/)
+})
+
+test('non-tables, rules, extra headings and strikethrough behave without false positives', () => {
+  const { preview } = loadClient()
+  assert.match(preview.renderMarkdown('a | b\njust text'), /<p>a \| b just text<\/p>/)
+  assert.match(preview.renderMarkdown('| 只有表头 |\n普通行'), /<p>\| 只有表头 \| 普通行<\/p>/)
+  assert.match(preview.renderMarkdown('a | b\n---'), /<p>a \| b<\/p>\n<hr>/)
+  assert.match(preview.renderMarkdown('---'), /^<hr>$/)
+  assert.match(preview.renderMarkdown('#### 小标题'), /<h4>小标题<\/h4>/)
+  assert.match(preview.renderMarkdown('~~删除~~'), /<del>删除<\/del>/)
+  assert.match(preview.renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |'), /<table class="tips-table">/)
+})
+
 test('client module exposes a React mount seam and the registration seams', () => {
   const { loaded, preview } = loadClient()
   assert.equal(loaded.id, 'dsh-tips')

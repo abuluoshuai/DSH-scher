@@ -152,11 +152,14 @@
 .dsh-tips-root .tips-md > :last-child { margin-bottom: 0; }
 .dsh-tips-root .tips-md h2 { font-size: 16px; margin: 22px 0 9px; font-weight: 650; color: var(--nc-ink); letter-spacing: -.1px; }
 .dsh-tips-root .tips-md h3 { font-size: 14px; margin: 19px 0 8px; font-weight: 650; color: var(--nc-ink); }
+.dsh-tips-root .tips-md h4, .dsh-tips-root .tips-md h5, .dsh-tips-root .tips-md h6 { font-size: 13px; margin: 16px 0 7px; font-weight: 650; color: var(--nc-ink); letter-spacing: -.05px; }
+.dsh-tips-root .tips-md h5, .dsh-tips-root .tips-md h6 { font-size: 12.5px; color: color-mix(in srgb, var(--nc-ink) 88%, transparent); }
 .dsh-tips-root .tips-md p { margin: 9px 0; }
 .dsh-tips-root .tips-md ul, .dsh-tips-root .tips-md ol { margin: 9px 0; padding-left: 22px; }
 .dsh-tips-root .tips-md li { margin: 5px 0; padding-left: 2px; }
 .dsh-tips-root .tips-md li::marker { color: var(--nc-accent); }
 .dsh-tips-root .tips-md strong { color: var(--nc-ink); font-weight: 650; }
+.dsh-tips-root .tips-md del { opacity: .68; text-decoration-thickness: 1px; }
 .dsh-tips-root .tips-md a { color: var(--nc-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .dsh-tips-root .tips-md code { font-family: var(--tips-mono); font-size: 12px; background: rgba(0,0,0,.26); border: 1px solid rgba(255,255,255,.08); border-radius: 5px; padding: 1px 5px; color: var(--nc-ink); }
 .dsh-tips-root .tips-md pre { margin: 13px 0; background: rgba(8,8,12,.48); border: 1px solid rgba(255,255,255,.09); border-radius: 10px; padding: 11px 13px; overflow: auto; }
@@ -165,6 +168,18 @@
 .dsh-tips-root .tips-md .code-cap::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--nc-accent); opacity: .8; }
 .dsh-tips-root .tips-md blockquote { margin: 13px 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--nc-accent); color: color-mix(in srgb, var(--nc-ink) 72%, transparent); font-style: italic; }
 .dsh-tips-root .tips-md blockquote p { margin: 4px 0; }
+.dsh-tips-root .tips-md hr { border: 0; height: 1px; margin: 18px 0; background: color-mix(in srgb, var(--nc-ink) 16%, transparent); }
+.dsh-tips-root .tips-md .tips-table-wrap { margin: 13px 0; overflow-x: auto; border: 1px solid color-mix(in srgb, var(--nc-ink) 14%, transparent); border-radius: 10px; background: rgba(0,0,0,.14); -webkit-overflow-scrolling: touch; }
+.dsh-tips-root .tips-md table.tips-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 12.5px; line-height: 1.65; color: color-mix(in srgb, var(--nc-ink) 90%, transparent); }
+.dsh-tips-root .tips-md table.tips-table th { padding: 9px 12px; text-align: left; font-weight: 650; color: var(--nc-ink); background: color-mix(in srgb, var(--nc-ink) 8%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--nc-ink) 16%, transparent); white-space: nowrap; vertical-align: bottom; }
+.dsh-tips-root .tips-md table.tips-table td { padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, var(--nc-ink) 10%, transparent); vertical-align: top; overflow-wrap: anywhere; }
+.dsh-tips-root .tips-md table.tips-table tbody tr:last-child td { border-bottom: 0; }
+.dsh-tips-root .tips-md table.tips-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--nc-ink) 3%, transparent); }
+.dsh-tips-root .tips-md table.tips-table p { margin: 0; }
+.dsh-tips-root .tips-md table.tips-table th:empty, .dsh-tips-root .tips-md table.tips-table td:empty { min-width: 28px; }
+.dsh-tips-root.variant-tab .tips-md .tips-table-wrap { margin: 10px 0; }
+.dsh-tips-root.variant-tab .tips-md table.tips-table { font-size: 12px; }
+.dsh-tips-root.variant-tab .tips-md table.tips-table th, .dsh-tips-root.variant-tab .tips-md table.tips-table td { padding: 7px 9px; }
 .dsh-tips-root .tips-md li.task { list-style: none; margin-left: -20px; }
 .dsh-tips-root .tips-md li.task input { accent-color: var(--nc-accent); margin-right: 7px; transform: translateY(1px); }
 
@@ -273,14 +288,95 @@
     text = text
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+      .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
       .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     return text.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codes[Number(index)]}</code>`)
   }
 
+  /** Split one GFM-style table row; outer pipes are optional, `\|` and pipes inside code spans stay literal. */
+  function splitTableRow(line) {
+    let source = String(line ?? '').trim()
+    if (source.startsWith('|')) source = source.slice(1)
+    if (source.endsWith('|') && !source.endsWith('\\|')) source = source.slice(0, -1)
+    const cells = []
+    let current = ''
+    let inCode = false
+    for (let i = 0; i < source.length; i += 1) {
+      const ch = source[i]
+      if (ch === '\\' && source[i + 1] === '|') {
+        current += '|'
+        i += 1
+        continue
+      }
+      if (ch === '`') {
+        inCode = !inCode
+        current += ch
+        continue
+      }
+      if (ch === '|' && !inCode) {
+        cells.push(current.trim())
+        current = ''
+        continue
+      }
+      current += ch
+    }
+    cells.push(current.trim())
+    return cells
+  }
+
+  /** A GFM delimiter row: `:?-+:?` per cell, with at least one pipe on the line. */
+  function isTableDelimiterRow(line) {
+    if (!line.includes('|')) return false
+    const cells = splitTableRow(line)
+    return cells.length > 0 && cells.every(cell => /^:?-+:?$/.test(cell))
+  }
+
+  function isTableBodyRow(line) {
+    if (line.trim() === '' || !line.includes('|')) return false
+    if (/^\s*(?:#{1,6}\s|>|`{3,}|~{3,}|[-*+]\s|\d+\.\s)/.test(line)) return false
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return false
+    return true
+  }
+
   /**
-   * A deliberately small Markdown subset: headings, lists/task lists,
-   * blockquotes, fenced code, inline code, bold/italic and http(s) links.
-   * Raw HTML is never interpreted (everything is escaped first).
+   * Detect a table start. Outer pipes are optional (the shape this app's own
+   * notes use, e.g. `1|2|3` + `-|-|-`); the header and delimiter must have the
+   * same number of cells, and the header must not be another block marker.
+   */
+  function tableStartsAt(lines, index) {
+    if (index + 1 >= lines.length) return false
+    const header = lines[index]
+    const delimiter = lines[index + 1]
+    if (!header.includes('|')) return false
+    if (/^\s*(?:[-*+]\s|\d+\.\s|>|#{1,6}\s|`{3,}|~{3,})/.test(header)) return false
+    if (!isTableDelimiterRow(delimiter)) return false
+    return splitTableRow(header).length === splitTableRow(delimiter).length
+  }
+
+  function renderTable(headerLine, delimiterLine, rowLines) {
+    const headers = splitTableRow(headerLine)
+    const alignments = splitTableRow(delimiterLine).map(cell => {
+      const left = cell.startsWith(':')
+      const right = cell.endsWith(':')
+      return left && right ? 'center' : right ? 'right' : left ? 'left' : ''
+    })
+    const alignAttr = alignment => alignment === '' ? '' : ` style="text-align:${alignment}"`
+    const cellHtml = (tag, text, index) => `<${tag}${alignAttr(alignments[index] ?? '')}>${text === '' ? '&nbsp;' : renderInline(text)}</${tag}>`
+    const head = `<tr>${headers.map((cell, index) => cellHtml('th', cell, index)).join('')}</tr>`
+    const body = rowLines.map(line => {
+      const cells = splitTableRow(line)
+      return `<tr>${headers.map((_, index) => cellHtml('td', cells[index] ?? '', index)).join('')}</tr>`
+    }).join('')
+    return `<div class="tips-table-wrap"><table class="tips-table"><thead>${head}</thead>${body === '' ? '' : `<tbody>${body}</tbody>`}</table></div>`
+  }
+
+  /**
+   * A deliberately small GitHub-flavoured Markdown subset: headings, lists /
+   * task lists, tables (outer pipes optional, alignment supported),
+   * blockquotes, horizontal rules, fenced code, inline code, bold/italic/
+   * strikethrough and http(s) links. Raw HTML is never interpreted (everything
+   * is escaped first), and a table is only recognised when both the header and
+   * delimiter rows have the same cell count.
    */
   function renderMarkdown(source) {
     const lines = String(source ?? '').replace(/\r\n?/g, '\n').split('\n')
@@ -295,23 +391,50 @@
     }
     while (index < lines.length) {
       const line = lines[index]
-      if (line.startsWith('```')) {
+      const fence = line.match(/^(`{3,}|~{3,})\s*(.*)$/)
+      if (fence !== null) {
         flush()
-        const lang = line.slice(3).trim()
+        const mark = fence[1][0]
+        const length = fence[1].length
+        const lang = fence[2].trim()
+        const closer = new RegExp(`^${mark}{${length},}\\s*$`)
         index += 1
         const code = []
-        while (index < lines.length && !lines[index].startsWith('```')) {
+        while (index < lines.length && !closer.test(lines[index])) {
           code.push(lines[index])
           index += 1
         }
-        index += 1
+        if (index < lines.length) index += 1
         out.push(`<pre>${lang ? `<div class="code-cap">${escapeHtml(lang)}</div>` : ''}<code>${escapeHtml(code.join('\n'))}</code></pre>`)
         continue
       }
-      const h3 = line.match(/^###\s+(.*)$/)
-      if (h3) { flush(); out.push(`<h3>${renderInline(h3[1])}</h3>`); index += 1; continue }
-      const h2 = line.match(/^##?\s+(.*)$/)
-      if (h2) { flush(); out.push(`<h2>${renderInline(h2[1])}</h2>`); index += 1; continue }
+      const heading = line.match(/^(#{1,6})\s+(.*)$/)
+      if (heading !== null) {
+        flush()
+        const level = Math.min(6, Math.max(2, heading[1].length))
+        out.push(`<h${level}>${renderInline(heading[2])}</h${level}>`)
+        index += 1
+        continue
+      }
+      if (tableStartsAt(lines, index)) {
+        flush()
+        const header = lines[index]
+        const delimiter = lines[index + 1]
+        index += 2
+        const rows = []
+        while (index < lines.length && isTableBodyRow(lines[index])) {
+          rows.push(lines[index])
+          index += 1
+        }
+        out.push(renderTable(header, delimiter, rows))
+        continue
+      }
+      if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+        flush()
+        out.push('<hr>')
+        index += 1
+        continue
+      }
       if (/^>\s?/.test(line)) {
         flush()
         const quoted = []

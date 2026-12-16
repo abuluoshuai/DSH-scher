@@ -247,17 +247,17 @@
       "id": "dsh-tips",
       "row": "dsh-tips",
       "package": "dsh-tips",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "directory": "plugins/dsh-tips",
       "title": {
         "zh": "便笺",
         "en": "Sticky notes"
       },
       "summary": {
-        "zh": "便笺墙：只显示标题的小卡，点开看 Markdown 详情；支持新建、编辑、删除与六色背景。左上角「便笺」主面板，并在 better-sidebar 右侧栏与底栏的「+」菜单里注册「便笺」标签；三处共用同一份数据。默认开启。",
-        "en": "A sticky-note wall: title-only cards that open into Markdown details, with create/edit/delete and six background colours. Opens from the top-left Notes main panel and registers as a Notes tab in the better-sidebar right sidebar and bottom workbench; all three views share one list. Enabled by default."
+        "zh": "便笺墙：只显示标题的小卡，点开看 Markdown 详情（标题、列表、表格、代码块、引用、链接等）；支持新建、编辑、删除与六色背景。左上角「便笺」主面板，并在 better-sidebar 右侧栏与底栏的「+」菜单里注册「便笺」标签；三处共用同一份数据。默认开启。",
+        "en": "A sticky-note wall: title-only cards that open into Markdown details (headings, lists, tables, code blocks, quotes, links and more), with create/edit/delete and six background colours. Opens from the top-left Notes main panel and registers as a Notes tab in the better-sidebar right sidebar and bottom workbench; all three views share one list. Enabled by default."
       },
-      "sizeMB": 1.83,
+      "sizeMB": 1.84,
       "defaultSelected": true,
       "requires": [],
       "recommends": [
@@ -268,8 +268,8 @@
       },
       "external": [],
       "notes": {
-        "zh": "数据存 $DSH_HOME/dsh-tips/notes.json（原子写入、写入串行化、跨重启保留）；config.home 可改目录。升级/重装 Scher 只替换程序文件，不删除或改写已有便笺；Host 首次写入前备份 notes.json.bak，旧版/缺字段便笺与未知背景色保持可读，来自更新版本的数据拒绝覆盖。便笺是全局的，不按会话隔离。主面板不依赖其它模块；右侧栏与底栏入口依赖 better-sidebar（通过可选注入 betterSidebar 注册标签，未装时自动跳过，主面板照常可用）。默认开启。源码随 Scher 一起保留：lib/*.js 为 Host plain JS，client.js 为单文件客户端（含注册与 UI），tests/ 为 Node 内置测试，docs/DESIGN.md 与 design/ 保留设计规格、界面示意图与可交互原型（约 1.8 MB）。",
-        "en": "Notes live in $DSH_HOME/dsh-tips/notes.json (atomic writes, serialized, preserved across restarts); config.home overrides the directory. Updating or reinstalling Scher only replaces program files and never deletes or rewrites existing notes; the Host keeps a notes.json.bak before its first write, tolerates older/partial notes and unknown background colours, and refuses to overwrite data written by a newer version. Notes are global, not isolated per session. The main panel needs no other module; the right-sidebar and bottom-workbench entries need better-sidebar (registered through the optional betterSidebar service, skipped when absent, while the main panel keeps working). Enabled by default. Source is kept inside Scher: plain-JS Host in lib/*.js, single-file client.js (registration and UI), Node tests in tests/, and the design spec plus mockups in docs/DESIGN.md and design/ (~1.8 MB)."
+        "zh": "数据存 $DSH_HOME/dsh-tips/notes.json（原子写入、写入串行化、跨重启保留）；config.home 可改目录。升级/重装 Scher 只替换程序文件，不删除或改写已有便笺；Host 首次写入前备份 notes.json.bak，旧版/缺字段便笺与未知背景色保持可读，来自更新版本的数据拒绝覆盖。Markdown 渲染支持表格（外侧竖线可省略、列对齐、单元格内格式）；只改变展示，不改写便笺原文。便笺是全局的，不按会话隔离。主面板不依赖其它模块；右侧栏与底栏入口依赖 better-sidebar（通过可选注入 betterSidebar 注册标签，未装时自动跳过，主面板照常可用）。默认开启。源码随 Scher 一起保留：lib/*.js 为 Host plain JS，client.js 为单文件客户端（含注册与 UI），tests/ 为 Node 内置测试，docs/DESIGN.md 与 design/ 保留设计规格、界面示意图与可交互原型（约 1.8 MB）。",
+        "en": "Notes live in $DSH_HOME/dsh-tips/notes.json (atomic writes, serialized, preserved across restarts); config.home overrides the directory. Updating or reinstalling Scher only replaces program files and never deletes or rewrites existing notes; the Host keeps a notes.json.bak before its first write, tolerates older/partial notes and unknown background colours, and refuses to overwrite data written by a newer version. Markdown rendering supports tables (optional outer pipes, column alignment, inline formatting in cells) and never rewrites note source. Notes are global, not isolated per session. The main panel needs no other module; the right-sidebar and bottom-workbench entries need better-sidebar (registered through the optional betterSidebar service, skipped when absent, while the main panel keeps working). Enabled by default. Source is kept inside Scher: plain-JS Host in lib/*.js, single-file client.js (registration and UI), Node tests in tests/, and the design spec plus mockups in docs/DESIGN.md and design/ (~1.8 MB)."
       }
     },
     {
