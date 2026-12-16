@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.51 — 2026-12-17
+
+- **修复 CI 在 Node 22 上 sch-skills 测试失败**（GitHub Actions `verify-install / verify`）：
+  - 根因：`plugins/sch-skills/lib/github.js` 的 `fetchBytes` 对超时定时器调用 `.unref()`。CI 用 Node 22（本地是 Node 24）；Node 22 下注入的 mock `Response` 流读取尚未完成时，事件循环因没有 ref 的 handle 而提前结束，`fetchBytes honors timeout...` 与 `downloadSkillArchive...` 两项被 `cancelledByParent`（45 pass / 2 cancelled），任务退出 1。真实 GitHub 网络请求有 socket 保活，所以普通用户通过 DSH 从 GitHub 安装不受影响；这是测试/Node 版本差异问题，不是安装入口或插件运行错误。
+  - 修复：移除 `timer.unref()`；超时定时器在请求/响应期间保持事件循环，`finally` 里仍会 `clearTimeout`，超时取消逻辑不变。sch-skills 版本 0.2.1。
+  - 在 WSL Ubuntu + Node 22.22.2 复现并验证：dsh-tips 24、sch-skills 47、安装进度助手 6 项全部通过；CI 仍保留 Node 22 以便持续覆盖该运行时。
+
 ## 0.9.50 — 2026-12-17
 
 - **安装进度播报（Agent 代装流程）**：之前 Agent 从 GitHub 安装时可能长时间不发言，用户以为卡住。

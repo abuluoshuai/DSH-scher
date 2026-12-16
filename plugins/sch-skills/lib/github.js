@@ -263,7 +263,6 @@ export async function fetchBytes(url, options = {}) {
     timedOut = true
     controller.abort()
   }, timeoutMs)
-  timer.unref?.()
 
   const cancelBody = async (response) => {
     try {

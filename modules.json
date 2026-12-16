@@ -276,7 +276,7 @@
       "id": "sch-skills",
       "row": "sch-skills",
       "package": "sch-skills",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "directory": "plugins/sch-skills",
       "title": {
         "zh": "技能",

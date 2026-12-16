@@ -1,6 +1,6 @@
 {
   "name": "sch-skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "技能管理 — browse a curated GitHub skill catalog, install/update/remove DSH skills, and add your own via skill.md or a GitHub link.",
   "type": "module",
   "license": "MIT",

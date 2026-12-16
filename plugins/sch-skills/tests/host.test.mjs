@@ -1034,7 +1034,7 @@ test('routes: same-origin/loopback fence, forwarded headers and Connection rejec
 
 test('Host entry exports name/VERSION and mounts routes through ctx.inject(webServer)', async t => {
   assert.equal(pluginName, 'sch-skills')
-  assert.equal(VERSION, '0.2.0')
+  assert.equal(VERSION, '0.2.1')
   const base = await startServer(t, (request, response) => {
     response.writeHead(200, { 'content-type': 'application/json' })
     response.end(JSON.stringify({ version: 1, skills: [] }))
