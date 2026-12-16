@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.43 — 2026-12-16
+
+- **新增 `dsh-tips` 0.1.0（便笺）子插件，安装 Scher 时默认开启**：
+  - 便笺墙：4 列小卡（窄容器自动 2 列），平时只显示标题、颜色、时间，点开看 Markdown 详情（标题/列表/任务清单/引用/代码块/链接；原始 HTML 转义，不执行）；
+  - 新建、编辑（Markdown 工具栏）、删除（二次确认），六种背景色（靛紫/暖黄/薄荷/樱粉/天蓝/石墨）；
+  - 三处入口共用同一份数据：左上角导航「便笺」主面板、better-sidebar 右侧栏与底栏的 `+` 菜单「便笺」标签（不固定占用底栏）；
+  - Host 数据存 `$DSH_HOME/dsh-tips/notes.json`（原子写入、写入串行化），HTTP 接口挂在 `/api/dsh-tips`；
+  - 作为 `plugins/dsh-tips/` 子插件并入，Loader 行 `id: dsh-tips` 排在 `dsh-remote` 之后、`dsh-pet` 之前（位于 `better-sidebar` 之后）；`modules.json` 新增模块，`defaultSelected: true`，推荐与 `better-sidebar` 同装（不装它时主面板仍可用，仅缺右侧栏/底栏标签）；
+  - 源码随包保留（`lib/`、`client.js`、`tests/`、`docs/`、`design/`）；README / INSTALL / modules 的模块数同步为 13，并补齐根 patch 顶部行 id 列表。
+
 ## 0.9.42 — 2026-12-16
 
 - **dsh-color-style 0.8.5**：停留在插件/待办等主面板时完成的会话保持「完成未读」绿色背景；回到该会话后清除。原因：主面板保留 mainView 绑定，宿主把完成自动记为已读；现通过 `layout.panelInfo.activePanelId` 识别主面板并在 running→idle 时用 `sessionStatus.mark(id,true)` 写回未读。

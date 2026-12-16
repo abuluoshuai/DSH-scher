@@ -1,0 +1,61 @@
+{
+  "name": "dsh-tips",
+  "version": "0.1.0",
+  "description": "便笺 — a small sticky-note wall for DeepSeek Harness: title-only cards, Markdown details, edit/delete, six background colours, shown in the main panel, better-sidebar and the bottom workbench.",
+  "type": "module",
+  "license": "MIT",
+  "author": "abuluoshuai",
+  "homepage": "https://github.com/abuluoshuai/DSH-Tips",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abuluoshuai/DSH-Tips.git"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "notes",
+    "sticky-notes",
+    "markdown",
+    "便笺"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "preview.html",
+    "docs",
+    "design",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH-Tips · 便笺 · 本地预览</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e0e11; overflow: hidden; }
+  #app { height: 100vh; width: 100vw; }
+  body.tab { background: #0a0a0c; }
+  body.tab #app { width: 430px; height: 100vh; margin: 0 auto; border-left: 1px solid #23242b; border-right: 1px solid #23242b; }
+  body.tab.wide #app { width: 1100px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="./client.js"></script>
+<script>
+(() => {
+  const preview = window.__DSH_TIPS_PREVIEW__
+  if (!preview) { document.body.textContent = 'client.js 未加载'; return }
+  const params = new URLSearchParams(location.search)
+  const variant = params.get('variant') === 'tab' ? 'tab' : 'main'
+  if (variant === 'tab') {
+    document.body.classList.add('tab')
+    if (params.get('width') === 'wide') document.body.classList.add('wide')
+  }
+  const api = preview.createLocalApi({ seed: params.get('empty') !== '1' })
+  const store = preview.createTipsStore({ api })
+  const app = preview.createApp({ variant, store })
+  document.getElementById('app').appendChild(app.el)
+})()
+</script>
+</body>
+</html>

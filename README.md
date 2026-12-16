@@ -8,26 +8,26 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-  <img src="https://img.shields.io/badge/version-0.1.0-informational.svg" alt="version" />
+  <img src="https://img.shields.io/badge/version-0.9.43-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
 
 # 这是什么
 
-把 12 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 12 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
+把 13 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 13 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
 
 **所有插件代码都是直接落盘的**——`plugins/` 里放的就是整合前正在运行的那一份（含本地定制），
 不通过 git clone / submodule 跟随上游。原因很简单：其中若干包（`dsh-ws-recency`、
 `dsh-remote`、`dsh-comfyui-workspace` 等）已经按个人习惯改过，和上游发布版不再是同一份代码，
 用仓库地址安装只会覆盖掉这些改动。需要换版本时，直接把新代码整包替换 `plugins/<name>/` 即可。
-本仓库自研或二次修改的部分（任务栏闪烁、系统监控、ComfyUI 工作台）也按同样方式放在 `plugins/` 里。
+本仓库自研或二次修改的部分（任务栏闪烁、系统监控、ComfyUI 工作台、便笺）也按同样方式放在 `plugins/` 里。
 
 整合的做法不是把代码揉成一个大文件，而是**把插件放进同一个可安装项目**：
 
 - `plugins/` 下每个插件都是完整、独立的包，原来的 `package.json`、`exports`、
   `dsh.client`、`locale`、`icon` 原样保留；
-- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 12 个 Host 行
+- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 13 个 Host 行
   插进 Loader；
 - Client 半边按「最近的 `package.json`」认定身份，所以每个插件继续用**自己原来的包名**
   注册客户端模块——槽位、locale、图标、`/plugins/<包名>/…` 资源路由都与单独安装时一样；
@@ -46,6 +46,7 @@
 | `dsh-offwork-countdown` | 0.2.6 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
 | `dsh-system-monitor` | 0.2.1 | 自研（本仓库） | dock 里的 CPU／内存／显卡／显存进度条；支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列；当前会话绑定 dsh-remote 远程工作区时，通过 `dshRemote.exec` 在远程 Linux/macOS 主机上采集，展示远程机器的指标 |
 | `dsh-global-todo` | 0.24.4 | [LUgABeEEE/dsh-global-todo](https://github.com/LUgABeEEE/dsh-global-todo) | 跨会话全局待办：Agent 报「完成」只进待确认，人点头才算数；支持步骤计划、文档与地址、多机同步；**本地改动**：注册进 better-sidebar 的 tab，「交给」默认当前会话，添加待办不绑定工作区/会话；待办状态底色跟随 color-style 会话状态配色（进行中为流光带），整行右键弹出同一菜单；**树形子事项**：子事项是带 `parentId` 的完整待办，父状态自动派生，折叠按钮显示递归完成进度环；支持添加子事项、自动拆分子任务、设置为完成；子事项派发强制落在顶层父待办绑定的会话（未绑定时用当前会话并绑定）；截止时间使用自定义日期+有限时/分列表，不循环滚动；子事项可标「∥ 可并行」，执行时按并行组推进；拆分期间快速刷新/自动展开并锁定完成按钮；右键可解绑整棵树会话 |
+| `dsh-tips` | 0.1.0 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；**默认开启** |
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.1 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
@@ -66,7 +67,7 @@
 | `dsh-ws-recency` | `client.js`、`index.js`、`tests/`、`tools/` | plain JS 源码 |
 | `dsh-offwork-countdown` | `client.js`、`index.js`、`assets/`、`scripts/` | plain JS 源码 |
 
-作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`）仍按原方式维护，不在上述第三方源码清单内。
+作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`、`dsh-tips`）仍按原方式维护，不在上述第三方源码清单内。`dsh-tips` 随包保留 `lib/`、`client.js`、`tests/`、`docs/`、`design/`（设计规格、界面示意图与可交互原型），可在 `plugins/dsh-tips/` 内直接 `node --check` 与 `node --test "tests/*.test.mjs"`。
 
 > 第三方子插件不要带会忽略运行产物的嵌套 `.gitignore`（例如 `dsh-better-sidebar` 上游 `.gitignore` 会忽略 `lib/`）。GitHub/pnpm 打包会按这些规则排除文件，导致安装后的插件缺少 `lib/index.js`；运行产物必须随仓库提交。
 
@@ -94,7 +95,7 @@
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
-2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 12 个插件行。
+2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 13 个插件行。
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
@@ -105,7 +106,7 @@
 > [INSTALL.md](INSTALL.md)。
 
 1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 12 个模块全挂上再拆。
+   或 GitHub 地址），`enabled: false`。这样不会先把 13 个模块全挂上再拆。
 2. **读模块目录**：[modules.json](modules.json)，或运行
    `node scripts/select-modules.mjs list`（`--json` 供 Agent 解析）。把模块清单**逐条**问
    用户「这个需要吗？」——一次只问一个，附一句话说明和体积。`im`、`feishu-notify`、
@@ -132,6 +133,7 @@
 | 模块 | 关系 | 说明 |
 | --- | --- | --- |
 | `remote` | 推荐同时装 `better-sidebar` | 远程资源管理器、远程文件与终端会注册进右侧栏；只装 remote 时用 DSH 原生侧栏 |
+| `dsh-tips` | 推荐同时装 `better-sidebar` | 右侧栏与底栏的「便笺」标签依赖 better-sidebar 的标签注册服务；只装 dsh-tips 时左上角主面板仍可用，只是没有侧栏/底栏入口 |
 | `system-monitor` | 推荐同时装 `remote` | 想监控**远程工作区所在主机**的资源，需要 remote 提供远程会话；只装本模块只看本机 |
 | `color-style` | 仅 Windows 的能力 | 配色全平台可用；其中的任务栏闪烁只在 Windows、依赖系统 PowerShell，可在 `taskbarFlash.enabled` 单独关闭 |
 | `im` | 外部前提 | 各平台自己的机器人凭据（token／应用 ID 与密钥／扫码）与网络；体积最大（约 22 MB 代码 + 40 MB 依赖） |
@@ -179,7 +181,7 @@ DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
 ├── scripts/              # select-modules.mjs：维护 profile 里的模块选择
-├── cordis.patch.yml      # 十二个 Host 行的唯一配置层（相对路径行）
+├── cordis.patch.yml      # 十三个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）
 ├── icon/                 # 组合包图标（Scher）
@@ -187,6 +189,7 @@ DSH-scher/
     ├── dsh-ws-recency/
     ├── dsh-color-style/
     ├── dsh-better-sidebar/
+    ├── dsh-tips/                   # 便笺：主面板 + better-sidebar 侧栏/底栏
     ├── dsh-remote/
     ├── dsh-offwork-countdown/
     ├── dsh-pet/                    # 桌面宠物；素材与源码一并保留，见 ATTRIBUTION.md
@@ -203,16 +206,18 @@ DSH-scher/
 「源码与构建产物」表）：`dsh-better-sidebar` 带 `src/`、`tests/`、`scripts/` 与构建配置；
 `@xmanrui/dsh-im` 带 `src/`、`plugin-src/`、`scripts/`、`docs/`；`dsh-pet` 带 `src/`、
 `runtime/`、`scripts/`；`global-todo`/`remote`/`ws-recency`/`offwork-countdown` 的 plain JS
-源码本身就在 `lib/` 或包根目录。只有作者自研的几个插件按原方式维护。
+源码本身就在 `lib/` 或包根目录；`dsh-tips` 保留 `lib/`、`client.js`、`tests/`、`docs/`、
+`design/`。只有作者自研的几个插件按原方式维护。
 
 # 配置
 
-十二个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
+十三个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
 
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
 | `color-style` | 配色方案 + 任务栏闪烁 | `taskbarFlash.enabled`、`.ignoreSubagents`、`.onlyWhenUnfocused`、`.onInteraction`、`.flashCount`、`.cooldownMs`、`.processName`、`.powerShellCommand`、`.log`（用户消息气泡颜色走浏览器 localStorage，不在行 config 里） |
 | `global-todo` | 全局待办 | `storePath`、`dispatchDir`、`activityLimit`、`requireExistingFiles`、`guidance`、`toolGroups`、`browseRoot`、`sync.dir`、`sync.intervalMinutes` |
+| `dsh-tips` | 便笺 | `home`（空 = `$DSH_HOME/dsh-tips/notes.json`） |
 | `dsh-offwork-countdown` | 下班倒计时 | 无（时间与烟花设置在胶囊里改） |
 | `better-sidebar` | 右侧栏 | 无（在「设置 → 侧边卡片」里改） |
 | `ws-recency` | 工作区最近顺序 | 无（置顶状态存在浏览器本地） |
@@ -246,7 +251,7 @@ DSH-scher/
 - 行名是相对路径而不是裸包名，因此：
   - `better-sidebar` 的「聚合 bundle 重复挂载保护」`!!js` 表达式按包名 `dsh-better-sidebar`
     判断——本整合包内不会自己触发；若以后另装一个以该包名挂载的聚合包，保护仍生效。
-  - 需要按包名解析的少数诊断/兼容性检查不会把这十二行当成独立安装的包。
+  - 需要按包名解析的少数诊断/兼容性检查不会把这十三行当成独立安装的包。
 - 组合包只有一个（Scher），各插件原来的独立组合包开关变成 Scher 这一个开关；
   按模块启停用 `node scripts/select-modules.mjs apply --modules …`（等价于给对应行加
   `disabled: true`）。
@@ -256,6 +261,10 @@ DSH-scher/
   上游此后的 0.1.1 窄屏换行修复没有并入，需要时可手动合并（注意保留 client.js 的烟花改动）。
 - `dsh-im` 落盘的是 5.14.2（上游 5.14.1 + Scher 的 engines.dsh 声明）：5.13.0 起适配 DSH 0.3 模型目录并修复飞书 WebSocket 半开重连；
   `src/`、`plugin-src/`、`scripts/`、`docs/` 源码与构建脚本一并保留。
+- `dsh-tips` 的 `plugins/dsh-tips/cordis.patch.yml` 只用于独立安装 DSH-Tips 这个包；在 Scher 内由根
+  `cordis.patch.yml` 的相对路径行挂载（行 id `dsh-tips`、`config.home` 相同），该子包不再单独进入
+  bundle 栈。如果之前在 profile 里装过独立的 `dsh-tips`，启用 Scher 前请先停用它，避免同一个
+  客户端模块与 `/api/dsh-tips` 挂两份。
 - 第三方子插件的源码目录与构建产物并存：`lib/`/`client.js` 等是运行入口，`src/`、`tests/`、
   `scripts/` 与构建配置用于在内网重新构建；改动源码后按「源码与构建产物」表中的命令重建。
 - 本仓库不通过 submodule 跟随上游；所有插件代码都在本仓库内，改了就生效、换了就覆盖。

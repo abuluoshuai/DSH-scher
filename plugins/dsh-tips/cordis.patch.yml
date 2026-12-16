@@ -1,0 +1,8 @@
+# Loader row for the standalone DSH-Tips package. In DSH-Scher the same row is
+# declared by the bundle patch with a relative path; both use the same id/config.
+- insert:
+    - id: dsh-tips
+      name: dsh-tips
+      config:
+        # Empty = $DSH_HOME/dsh-tips/notes.json.
+        home: ''

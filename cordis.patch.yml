@@ -1,6 +1,6 @@
 # dsh-scher 整合包的 Loader 层：整个整合包只有这一份 patch。
 #
-# 七个插件各自仍是 plugins/ 下一个带完整 package.json 的独立包（原本的
+# 十三个插件各自仍是 plugins/ 下一个带完整 package.json 的独立包（原本的
 # name / version / exports / dsh.client / locale / icon 全部保留），这里只负责
 # 把它们的 Host 行插进 Loader 栈。行名写成相对本文件的路径，Loader 会把行锚定在
 # 本文件所在目录，于是：
@@ -13,10 +13,12 @@
 # 行 id 与各插件单独发布时保持一致，profile 的 cordis.patch.yml 仍可按这些 id
 # 覆盖 config（config 整体替换、不深合并）：
 #   color-style / global-todo / dsh-offwork-countdown / terminal-keys / better-sidebar /
-#   ws-recency / dsh-remote / system-monitor / xmanrui-dsh-im / feishu-notify / comfyui-workspace
+#   ws-recency / dsh-remote / dsh-pet / dsh-tips / system-monitor / xmanrui-dsh-im /
+#   feishu-notify / comfyui-workspace
 #
 # 行顺序沿用整合前 profile 里的 bundle 顺序：better-sidebar 在 dsh-remote 之前，
-# 后者启动时按服务发现挂接右侧栏标签页。
+# 后者启动时按服务发现挂接右侧栏标签页；dsh-tips 也排在 better-sidebar 之后，
+# 它注册的右侧栏/底栏标签依赖后者的 betterSidebar 服务。
 - insert:
     # ── 配色方案 + 完成时闪烁任务栏（dsh-color-style 0.6.0）─────────────────
     # Client 半边是十套配色；Host 半边负责「根会话跑完一轮、窗口不在前台时
@@ -86,6 +88,18 @@
     # ── 远程工作区（dsh-remote 1.2.1）──────────────────────────────────────
     - id: dsh-remote
       name: './plugins/dsh-remote/lib/boot.js'
+
+    # ── 便笺（dsh-tips 0.1.0）──────────────────────────────────────────────
+    # 便笺墙：标题列表 + Markdown 详情 + 新建/编辑/删除 + 六色背景；三处入口共用
+    # 同一份数据——左上角「便笺」主面板、better-sidebar 右侧栏与底栏的「+」菜单。
+    # 默认开启（modules.json: dsh-tips.defaultSelected=true）。
+    # 数据在 `$DSH_HOME/dsh-tips/notes.json`；config.home 留空即该默认位置。
+    # 侧栏/底栏标签注册依赖 better-sidebar 的 betterSidebar 服务，所以本行必须
+    # 排在 better-sidebar 之后；未装 better-sidebar 时主面板仍可用。
+    - id: dsh-tips
+      name: './plugins/dsh-tips/lib/index.js'
+      config:
+        home: ''
 
     # ── 桌面宠物（dsh-pet 0.4.13，原作者 PC2005-cloud）────────────────────
     # 默认启用。素材不可商用；二创/整合须保留作者与项目地址：

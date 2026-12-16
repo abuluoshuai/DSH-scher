@@ -2,7 +2,7 @@
 
 > 本文件是**给正在替用户安装本仓库的 Agent 读的**。核心要求只有两条：
 > **逐模块询问用户要不要装**；**相互依赖 / 外部前提必须重点提醒**。
-> 不要一次性把 11 个模块全装上再问。
+> 不要一次性把 13 个模块全装上再问。
 
 ## 0. 先读模块目录
 
@@ -53,6 +53,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 | 模块 | 关系 | 怎么提醒 |
 | --- | --- | --- |
 | `remote` | 与 `better-sidebar` 相互配合 | 「远程资源管理器 / 远程文件 / 终端会注册进右侧栏；不装右侧栏就只用 DSH 原生侧栏。**建议一起装**」 |
+| `dsh-tips` | 与 `better-sidebar` 相互配合 | 「右侧栏与底栏的『便笺』标签会注册进 better-sidebar；不装右侧栏时左上角『便笺』主面板仍可用。**建议一起装**」 |
 | `system-monitor` | 依赖 `remote` 才能看远程主机 | 「只装系统监控只能看本机；要监控远程工作区所在主机，需要同时装远程工作区」 |
 | `color-style` | 包含任务栏闪烁（仅 Windows） | 「配色全平台可用；会话完成时闪烁任务栏是 Windows-only，依赖系统 PowerShell，可在 `config.taskbarFlash.enabled` 单独关闭」 |
 | `feishu-notify` | 依赖 `im` + 飞书机器人 | 「先装 IM 模块并配好飞书机器人；默认发给机器人 owner，没有机器人时跳过推送」 |
@@ -67,7 +68,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 
 ### A. 用 plugin_manager（推荐）
 
-1. `set_bundle target="dsh-scher" enabled=true`（挂载全部 11 行；此时先别让用户以为已经装完）。
+1. `set_bundle target="dsh-scher" enabled=true`（挂载全部 13 行；此时先别让用户以为已经装完）。
 2. 用户选「默认」时，先关闭默认不启用的三行：
 
    ```
@@ -106,14 +107,14 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 
 ## 5. 验证并汇报
 
-- `list_plugins` 确认 `dsh-scher` 的 11 行里，用户要的是 `active`、不要的是 `disabled`。
+- `list_plugins` 确认 `dsh-scher` 的 13 行里，用户要的是 `active`、不要的是 `disabled`。
 - 汇报格式：装了哪些（含版本）、跳过了哪些、**每个已装模块的外部前提**（SSH 主机、ComfyUI
   服务、IM 凭据、仅 Windows 的闪烁）以及重启/刷新要求。
 - 不要声称用户已经测试过功能；只报告「已安装、已启用、需要用户自己确认的项」。
 - **启用时报 `Cannot find package '@deepseek-ai/dsh-settings'` 之类的 import 错误**（常见于同一台
   机器上刚从本地 `link:` 安装切换到 GitHub 安装）：包其实已经装好，只是正在运行的进程还缓存着
   旧安装的模块路径（`better-sidebar`、`dsh-remote` 最容易中招）。让用户**完全退出并重新打开
-  DSH 应用**，重启后这 11 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
+  DSH 应用**，重启后这 13 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
 
 ## 附：模块与行 id 对照
 
@@ -122,6 +123,7 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 | `color-style` | `color-style` | `dsh-color-style` |
 | `ws-recency` | `ws-recency` | `dsh-ws-recency` |
 | `better-sidebar` | `better-sidebar` | `dsh-better-sidebar` |
+| `dsh-tips` | `dsh-tips` | `dsh-tips` |
 | `remote` | `dsh-remote` | `dsh-remote` |
 | `countdown` | `dsh-offwork-countdown` | `dsh-offwork-countdown` |
 | `pet` | `dsh-pet` | `dsh-pet` |

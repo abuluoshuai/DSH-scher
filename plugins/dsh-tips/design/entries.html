@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH-Tips · 侧边栏与底栏注册示意</title>
+<style>
+  :root {
+    --bg: #0e0e11; --sidebar: #111114; --surface: #17181c; --surface-2: #1e1f24;
+    --line: #292a31; --text: #f1f2f5; --muted: #9597a2; --dim: #6e707b;
+    --accent: #8b7cf6; --accent-strong: #a78bfa; --accent-soft: rgba(139,124,246,.14);
+    --font: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+    --mono: "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.55; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  svg.ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  [hidden] { display: none !important; }
+  [data-color="indigo"]  { --nc-bg: #24213d; --nc-border: #3e3968; --nc-accent: #a78bfa; --nc-soft: rgba(167,139,250,.13); --nc-ink: #f2efff; }
+  [data-color="amber"]   { --nc-bg: #342d1c; --nc-border: #5d4e29; --nc-accent: #f4c95d; --nc-soft: rgba(244,201,93,.12); --nc-ink: #fff8e9; }
+  [data-color="mint"]    { --nc-bg: #1c322e; --nc-border: #31574e; --nc-accent: #6ee7cf; --nc-soft: rgba(110,231,207,.11); --nc-ink: #effdf9; }
+  [data-color="pink"]    { --nc-bg: #35242d; --nc-border: #623b4d; --nc-accent: #f6a6cf; --nc-soft: rgba(246,166,207,.12); --nc-ink: #fff3fa; }
+  [data-color="sky"]     { --nc-bg: #1c2c3a; --nc-border: #2f566f; --nc-accent: #7dd3fc; --nc-soft: rgba(125,211,252,.11); --nc-ink: #f0faff; }
+  [data-color="graphite"]{ --nc-bg: #222329; --nc-border: #383a44; --nc-accent: #aeb3c2; --nc-soft: rgba(174,179,194,.10); --nc-ink: #f3f4f7; }
+
+  .app { height: 100vh; width: 100vw; display: flex; overflow: hidden; }
+  .sidebar { width: 252px; flex: none; background: var(--sidebar); border-right: 1px solid #1c1d22; display: flex; flex-direction: column; padding: 0 12px 10px; }
+  .brand { height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 8px; flex: none; }
+  .brand-mark { width: 26px; height: 26px; flex: none; }
+  .brand-word { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand-tag { font-size: 8px; font-weight: 700; letter-spacing: 1.2px; border: 1px solid #555864; border-radius: 3px; padding: 1px 4px; color: #c7c9d2; }
+  .brand-collapse { margin-left: auto; color: var(--dim); width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; }
+  .new-session { width: 100%; height: 36px; border-radius: 9px; border: 1px solid var(--line); background: #1b1c21; color: #e9eaf0; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px; flex: none; }
+  .nav { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; flex: none; }
+  .nav-item { width: 100%; height: 34px; border: 0; background: transparent; border-radius: 8px; display: flex; align-items: center; gap: 10px; padding: 0 10px; color: #c9cad2; font-size: 13px; text-align: left; position: relative; }
+  .nav-item:hover { background: #1b1c21; color: var(--text); }
+  .nav-item .nav-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .workspace-head { display: flex; align-items: center; gap: 8px; margin: 16px 4px 7px; color: var(--muted); font-size: 11px; }
+  .ws-list { display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+  .ws-item { height: 30px; display: flex; align-items: center; gap: 9px; padding: 0 8px; border-radius: 7px; color: #b6b8c2; font-size: 12.5px; }
+  .ws-item.current { background: #1d1e24; color: #f1f2f5; }
+  .ws-item svg.ic { width: 15px; height: 15px; color: var(--dim); }
+  .ws-session { height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 30px; color: #9fa1ac; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-session .age { margin-left: auto; color: var(--dim); font-size: 11px; flex: none; }
+  .sidebar-foot { margin-top: auto; border-top: 1px solid #1c1d22; padding: 12px 4px 0; display: flex; align-items: center; gap: 9px; flex: none; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #f5d0c5, #9f6a78 45%, #35303f 85%); border: 1px solid #3a3b44; flex: none; }
+  .user-name { font-size: 12px; color: #d3d4da; }
+  .user-sub { font-size: 10.5px; color: var(--dim); }
+
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); position: relative; }
+  .convo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 40px; }
+  .convo-inner { width: min(760px, 100%); display: flex; flex-direction: column; align-items: center; }
+  .convo-brand { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 650; letter-spacing: -0.5px; margin-bottom: 22px; }
+  .convo-brand .m { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(145deg,#8f81ff,#5b49d8); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px; box-shadow: 0 8px 24px rgba(109,93,252,.25); }
+  .convo-brand .preview { font-size: 9.5px; color: #bdb4ff; border: 1px solid rgba(139,124,246,.35); background: rgba(139,124,246,.12); border-radius: 5px; padding: 2px 6px; letter-spacing: .3px; transform: translateY(-7px); }
+  .convo-chips { display: flex; align-items: center; gap: 8px; margin-bottom: 11px; align-self: flex-start; color: #b6b8c2; font-size: 11.5px; }
+  .convo-chips .c { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 7px; }
+  .convo-chips .c:hover { background: #191a1f; }
+  .composer { width: 100%; background: #1d1e22; border: 1px solid #30313a; border-radius: 15px; padding: 13px 14px 10px; box-shadow: 0 14px 40px rgba(0,0,0,.22); }
+  .composer .ph { color: #70727e; font-size: 12.5px; padding: 2px 3px 26px; }
+  .composer .row { display: flex; align-items: center; gap: 8px; }
+  .composer .round { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #3a3b45; background: #24252b; display: grid; place-items: center; color: #c9cad2; }
+  .composer .send { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; background: #6d5dfc; display: grid; place-items: center; color: #fff; }
+  .composer .pill { height: 26px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 7px; background: #26272e; color: #c9cad2; font-size: 11px; }
+  .composer .model { margin-left: auto; color: #c4c6d0; font-size: 11.5px; display: flex; align-items: center; gap: 6px; }
+  .composer .model b { font-weight: 600; }
+  .composer .model .tag { color: #9d94df; background: rgba(139,124,246,.14); border-radius: 4px; padding: 1px 5px; font-size: 10px; }
+
+  /* better-sidebar right column */
+  .rightbar { width: 430px; flex: none; background: #0f1013; border-left: 1px solid #23242b; display: flex; flex-direction: column; min-height: 0; }
+  .rb-tabs { height: 42px; flex: none; border-bottom: 1px solid #202127; display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+  .rb-tab { height: 29px; border: 0; background: transparent; border-radius: 7px; padding: 0 9px; color: #9c9eaa; font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; }
+  .rb-tab:hover { background: #1a1b20; color: #e8e9ee; }
+  .rb-tab.active { background: var(--accent-soft); color: #f0eeff; }
+  .rb-tab.active svg.ic { color: var(--accent-strong); }
+  .rb-tab svg.ic { width: 14px; height: 14px; }
+  .rb-plus { margin-left: auto; width: 28px; height: 28px; border: 0; background: transparent; border-radius: 7px; display: grid; place-items: center; color: #a7a9b5; }
+  .rb-plus:hover { background: #1f2026; color: #fff; }
+  .rb-close { margin-left: 3px; }
+  .rb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 11px; }
+  .rb-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: -0.1px; }
+  .rb-title .count { font-size: 10.5px; color: #c9c2ff; background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; }
+  .rb-head .new, .bw-head .new { height: 28px; border-radius: 8px; border: 1px solid var(--accent-border); background: var(--accent-soft); color: #ece9ff; padding: 0 9px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; }
+  .rb-head .new svg.ic, .bw-head .new svg.ic { width: 13px; height: 13px; }
+  .rb-body { flex: 1; min-height: 0; overflow: auto; padding: 0 14px 16px; scrollbar-width: none; }
+  .rb-body::-webkit-scrollbar { display: none; }
+  .rb-sub { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 10.5px; margin: 0 2px 11px; }
+  .rb-sub .dot { width: 5px; height: 5px; border-radius: 50%; background: #5c5e69; }
+  .rb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; }
+  .rb-card { min-height: 84px; border-radius: 10px; border: 1px solid var(--nc-border); background: var(--nc-bg); color: var(--nc-ink); padding: 9px 10px 8px; text-align: left; display: flex; flex-direction: column; overflow: hidden; transition: transform .14s ease, border-color .14s ease; }
+  .rb-card:hover { transform: translateY(-1px); border-color: var(--nc-accent); }
+  .rb-c-top { display: flex; align-items: center; gap: 5px; font-size: 9px; color: color-mix(in srgb, var(--nc-ink) 60%, transparent); margin-bottom: 5px; }
+  .rb-c-top .note-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--nc-accent); }
+  .rb-c-top .dt { margin-left: auto; }
+  .rb-card h3 { margin: 0; font-size: 12px; line-height: 1.42; font-weight: 600; }
+  .rb-c-foot { margin-top: auto; padding-top: 6px; font-size: 9px; color: color-mix(in srgb, var(--nc-ink) 45%, transparent); }
+  .rb-hint { margin-top: 13px; padding: 9px 10px; border: 1px dashed #2c2d36; border-radius: 9px; color: var(--dim); font-size: 10.5px; line-height: 1.6; display: flex; gap: 7px; align-items: flex-start; }
+  .rb-hint svg.ic { width: 13px; height: 13px; margin-top: 1px; color: #8d84c9; }
+  .rb-hint b { color: #c3c5cf; font-weight: 500; }
+
+  /* bottom workbench */
+  .bottom-bar { height: 44px; flex: none; border-top: 1px solid #1e1f25; background: #101013; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 12px; }
+  .bb-tabs { display: flex; align-items: center; gap: 4px; height: 100%; }
+  .bb-tab { height: 30px; border: 0; background: transparent; border-radius: 7px; padding: 0 11px; display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; position: relative; }
+  .bb-tab:hover { background: #1b1c22; color: var(--text); }
+  .bb-tab.active { color: #f0eeff; background: var(--accent-soft); }
+  .bb-tab.active::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -7px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .bb-tab svg.ic { width: 14px; height: 14px; }
+  .bb-tab.active svg.ic { color: var(--accent-strong); }
+  .bb-badge { font-size: 10.5px; color: #c9c2ff; background: rgba(139,124,246,.16); border-radius: 999px; padding: 0 6px; line-height: 17px; }
+  .bb-plus { width: 28px; padding: 0; justify-content: center; color: #b7b9c4; }
+  .bb-plus:hover { background: #22232b; color: #f1f2f5; }
+  .bb-right { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 11px; }
+  .bb-right .dot { width: 5px; height: 5px; border-radius: 50%; background: #5a5c66; }
+  .bottom-workbench { flex: none; height: 252px; background: #101013; border-top: 1px solid #262730; display: flex; flex-direction: column; overflow: hidden; }
+  .bw-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 18px 8px; flex: none; }
+  .bw-title { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650; color: #e9eaf0; }
+  .bw-title svg.ic { width: 14px; height: 14px; color: var(--accent-strong); }
+  .bw-title .bw-count { color: var(--muted); font-weight: 500; font-size: 11px; }
+  .bw-grid { flex: 1; overflow: hidden; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 0 18px 14px; align-content: start; }
+  .bw-card { min-height: 82px; border-radius: 10px; border: 1px solid var(--nc-border); background: var(--nc-bg); text-align: left; padding: 9px 10px 8px; display: flex; flex-direction: column; }
+  .bw-card .bw-c-top { display: flex; align-items: center; gap: 5px; font-size: 9.5px; color: color-mix(in srgb, var(--nc-ink) 60%, transparent); margin-bottom: 5px; }
+  .bw-card .bw-c-top .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--nc-accent); }
+  .bw-card h4 { margin: 0; font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--nc-ink); }
+  .bw-card .bw-c-foot { margin-top: auto; padding-top: 6px; font-size: 9.5px; color: color-mix(in srgb, var(--nc-ink) 48%, transparent); }
+  .plus-menu { position: absolute; left: 12px; bottom: 52px; width: 236px; background: #1c1d23; border: 1px solid #363741; border-radius: 11px; box-shadow: 0 18px 50px rgba(0,0,0,.5); padding: 6px; z-index: 12; }
+  .plus-menu .pm-title { font-size: 10px; color: var(--dim); letter-spacing: .5px; padding: 5px 8px 6px; }
+  .pm-item { width: 100%; height: 34px; border: 0; border-radius: 7px; background: transparent; color: #d6d8e0; display: flex; align-items: center; gap: 9px; padding: 0 8px; text-align: left; font-size: 12px; }
+  .pm-item:hover { background: #2a2b34; color: #fff; }
+  .pm-item svg.ic { width: 15px; height: 15px; color: #9c9eab; }
+  .pm-item.active { background: rgba(139,124,246,.14); color: #f0eeff; }
+  .pm-item .pm-new { margin-left: auto; font-size: 9.5px; color: #bdb4ff; background: rgba(139,124,246,.16); border-radius: 999px; padding: 1px 6px; }
+  .mode-label { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 40; display: none; }
+  body.shot-mode .mode-label { display: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-brand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#6d5dfc"/><path d="M6.1 13.1c1.8-3.6 4.8-4.7 7.7-3.4 1.5.7 2.1 1.9 2.2 3.3 1.4-.4 2.2-1.3 2.8-2.8.4 2.9-1.1 5.4-4 6.3-3.4 1.1-6.9-.5-8.7-3.4Z" fill="#f7f5ff" opacity=".94"/><circle cx="9.2" cy="11.2" r="1" fill="#6d5dfc"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-plugin" viewBox="0 0 24 24"><path d="M9 4h6v3a2 2 0 1 0 4 0h1v6h-3a2 2 0 1 0 0 4h3v3h-6v-3a2 2 0 1 0-4 0v3H4v-6h3a2 2 0 1 0 0-4H4V7h5V4Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5.5M14 11v5.5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.6 2.6L16 9"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.5h8.5L19 8v12.5H6V3.5Z"/><path d="M14 3.5V8h4.5M9 12h7M9 15.5h5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><circle cx="7" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="7" r="1.4" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="17" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10Z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M4 6.5h7l2 2h7v9.5H4V6.5Z"/><path d="M8 3.5h7l2 2"/></symbol>
+    <symbol id="i-changes" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-4 3-7 4"/></symbol>
+    <symbol id="i-tasks" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h8M11 12h8M11 18h8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/></symbol>
+    <symbol id="i-composer-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="brand-mark"><use href="#i-brand"/></svg>
+      <span class="brand-word">deepseek</span>
+      <span class="brand-tag">HARNESS</span>
+      <button class="brand-collapse" title="收起侧边栏"><svg class="ic"><use href="#i-grid"/></svg></button>
+    </div>
+    <button class="new-session"><svg class="ic"><use href="#i-plus"/></svg>新会话 <span style="color:var(--dim);font-weight:400;font-size:11px;margin-left:6px">Ctrl + Alt + N</span></button>
+    <nav class="nav">
+      <button class="nav-item"><svg class="ic"><use href="#i-plugin"/></svg>插件</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-clock"/></svg>自动化任务</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-search"/></svg>搜索会话内容</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-trash"/></svg>回收站</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-play"/></svg>演示文稿</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-todo"/></svg>待办</button>
+      <button class="nav-item"><svg class="ic"><use href="#i-note"/></svg>便笺<span class="nav-count">12</span></button>
+      <button class="nav-item"><svg class="ic"><use href="#i-grid"/></svg>更多</button>
+    </nav>
+    <div class="workspace-head"><span>工作区</span></div>
+    <div class="ws-list">
+      <div class="ws-item current"><svg class="ic"><use href="#i-folder"/></svg>插件开发</div>
+      <div class="ws-session">DSH-Tips 便笺设计与实现<span class="age">刚刚</span></div>
+      <div class="ws-item"><svg class="ic"><use href="#i-folder"/></svg>魂斗罗-3</div>
+      <div class="ws-item"><svg class="ic"><use href="#i-folder"/></svg>A股</div>
+      <div class="ws-item"><svg class="ic"><use href="#i-folder"/></svg>Website</div>
+      <div class="ws-item"><svg class="ic"><use href="#i-folder"/></svg>默认工作区</div>
+    </div>
+    <div class="sidebar-foot"><div class="avatar"></div><div><div class="user-name">sch</div><div class="user-sub">本地工作区</div></div></div>
+  </aside>
+
+  <main class="main">
+    <div class="convo">
+      <div class="convo-inner">
+        <div class="convo-brand"><span class="m">✦</span>探索未至之境<span class="preview">预览版</span></div>
+        <div class="convo-chips"><span class="c"><svg class="ic" style="width:13px;height:13px"><use href="#i-folder"/></svg>插件开发</span><span class="c">标准模式</span></div>
+        <div class="composer">
+          <div class="ph">描述你想要构建的内容，/ 调用指令，@ 文件或对话</div>
+          <div class="row">
+            <span class="pill"><svg class="ic" style="width:13px;height:13px"><use href="#i-composer-plus"/></svg>工作区内修改</span>
+            <span class="model"><span class="tag">1214</span><b>DeepSeek-V4.1-Flash</b> Max</span>
+            <span class="send"><svg class="ic" style="width:14px;height:14px"><use href="#i-arrow-up"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <section class="bottom-workbench" id="bottom-workbench" hidden>
+      <div class="bw-head"><div class="bw-title"><svg class="ic"><use href="#i-note"/></svg>便笺 <span class="bw-count">12 条</span></div><button class="new">＋ 新建便笺</button></div>
+      <div class="bw-grid" id="bw-grid"></div>
+    </section>
+    <div class="plus-menu" id="plus-menu" hidden>
+      <div class="pm-title">新建标签页</div>
+      <button class="pm-item"><svg class="ic"><use href="#i-terminal"/></svg>终端</button>
+      <button class="pm-item active" data-pick="tips"><svg class="ic"><use href="#i-note"/></svg>便笺<span class="pm-new">新增</span></button>
+    </div>
+    <div class="bottom-bar" id="bottom-bar"></div>
+  </main>
+
+  <aside class="rightbar" id="rightbar" hidden>
+    <div class="rb-tabs">
+      <button class="rb-tab"><svg class="ic"><use href="#i-files"/></svg>文件</button>
+      <button class="rb-tab"><svg class="ic"><use href="#i-changes"/></svg>变更</button>
+      <button class="rb-tab"><svg class="ic"><use href="#i-tasks"/></svg>任务</button>
+      <button class="rb-tab active"><svg class="ic"><use href="#i-note"/></svg>便笺</button>
+      <button class="rb-plus" title="新建标签页"><svg class="ic"><use href="#i-plus"/></svg></button>
+      <button class="rb-plus rb-close" title="关闭侧栏"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="rb-head">
+      <div class="rb-title"><svg class="ic" style="color:var(--accent-strong)"><use href="#i-note"/></svg>便笺 <span class="count">12</span></div>
+      <button class="new"><svg class="ic"><use href="#i-plus"/></svg>新建</button>
+    </div>
+    <div class="rb-body">
+      <div class="rb-sub"><span class="dot"></span><span>点击卡片，在侧边栏内查看 Markdown 详情</span></div>
+      <div class="rb-grid" id="rb-grid"></div>
+      <div class="rb-hint"><svg class="ic"><use href="#i-info"/></svg><span>侧边栏与主面板共用同一份便笺；点击卡片可在侧边栏内查看 Markdown 详情。</span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || 'sidebar';
+  const state = params.get('state') || 'tips';
+  const COLORS = {
+    indigo: ['靛紫', '#a78bfa'], amber: ['暖黄', '#f4c95d'], mint: ['薄荷', '#6ee7cf'],
+    pink: ['樱粉', '#f6a6cf'], sky: ['天蓝', '#7dd3fc'], graphite: ['石墨', '#aeb3c2'],
+  };
+  const NOTES = [
+    ['DSH-Tips 交互草稿', 'indigo', '今天 23:12'],
+    ['周五发布检查清单', 'amber', '今天 18:20'],
+    ['读书笔记 · 《置身事内》', 'mint', '昨天'],
+    ['周末想做的事', 'pink', '12月14日'],
+    ['SSH 端口转发备忘', 'sky', '12月12日'],
+    ['随想：把复杂留给自己', 'graphite', '12月10日'],
+    ['灵感：把入口做成一句话', 'amber', '12月9日'],
+    ['待读：Markdown 写法速查', 'mint', '12月8日'],
+    ['年底前想完成的小事', 'sky', '12月6日'],
+    ['语音速记：试试 SenseVoice', 'pink', '12月5日'],
+    ['11 月家庭账单', 'amber', '12月4日'],
+    ['12 月书单', 'mint', '12月3日'],
+  ];
+  const sidebar = document.getElementById('rightbar');
+  const main = document.querySelector('.main');
+  const bottomBar = document.getElementById('bottom-bar');
+  const bottomWb = document.getElementById('bottom-workbench');
+  const plusMenu = document.getElementById('plus-menu');
+  const rbGrid = document.getElementById('rb-grid');
+  const bwGrid = document.getElementById('bw-grid');
+
+  function card(n, kind) {
+    const [title, color, date] = n; const c = COLORS[color];
+    return kind === 'rb'
+      ? `<button class="rb-card" data-color="${color}"><span class="rb-c-top"><span class="note-dot"></span>${c[0]}<span class="dt">${date}</span></span><h3>${title}</h3><span class="rb-c-foot">Markdown 便笺</span></button>`
+      : `<button class="bw-card" data-color="${color}"><span class="bw-c-top"><span class="dot"></span>${c[0]}</span><h4>${title}</h4><span class="bw-c-foot">Markdown 便笺</span></button>`;
+  }
+  rbGrid.innerHTML = NOTES.map(n => card(n, 'rb')).join('');
+  bwGrid.innerHTML = NOTES.slice(0, 8).map(n => card(n, 'bw')).join('');
+
+  function renderBar() {
+    if (mode === 'sidebar') {
+      bottomBar.hidden = true;
+      bottomWb.hidden = true;
+      plusMenu.hidden = true;
+      sidebar.hidden = false;
+      return;
+    }
+    sidebar.hidden = true;
+    bottomBar.hidden = false;
+    const menuOpen = state === 'menu';
+    const tipsOpen = state === 'tips';
+    const tabs = [];
+    tabs.push(`<button class="bb-tab${tipsOpen ? '' : ' active'}" data-act="terminal"><svg class="ic"><use href="#i-terminal"/></svg>终端</button>`);
+    if (tipsOpen) tabs.push(`<button class="bb-tab active" data-act="tips"><svg class="ic"><use href="#i-note"/></svg>便笺 <span class="bb-badge">12</span></button>`);
+    tabs.push(`<button class="bb-tab bb-plus${menuOpen ? ' active' : ''}" data-act="plus" title="新建标签页"><svg class="ic"><use href="#i-plus"/></svg></button>`);
+    bottomBar.innerHTML = `<div class="bb-tabs">${tabs.join('')}</div><div class="bb-right"><span class="dot"></span><span>DSH-Tips</span></div>`;
+    plusMenu.hidden = !menuOpen;
+    bottomWb.hidden = !tipsOpen;
+  }
+  renderBar();
+  document.getElementById('plus-menu').addEventListener('click', (event) => {
+    if (event.target.closest('[data-pick="tips"]')) {
+      state = 'tips';
+      history.replaceState(null, '', '?mode=bottom&state=tips');
+      renderBar();
+    }
+  });
+  bottomBar.addEventListener('click', (event) => {
+    const t = event.target.closest('[data-act]');
+    if (!t) return;
+    if (t.dataset.act === 'plus') {
+      state = state === 'menu' ? 'tips' : 'menu';
+      history.replaceState(null, '', '?mode=bottom&state=' + state);
+      renderBar();
+    } else if (t.dataset.act === 'tips') {
+      state = 'tips';
+      history.replaceState(null, '', '?mode=bottom&state=tips');
+      renderBar();
+    } else if (t.dataset.act === 'terminal') {
+      state = 'tips';
+      history.replaceState(null, '', '?mode=bottom&state=tips');
+      renderBar();
+    }
+  });
+})();
+</script>
+</body>
+</html>
