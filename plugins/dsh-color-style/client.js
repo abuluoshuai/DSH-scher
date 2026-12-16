@@ -889,7 +889,7 @@ window.__ModuleLoader__.load({
         'scope.chrome.title': '其余界面区域',
         'scope.chrome.desc': '对话区以外界面的文字与图标也跟随方案（背景默认已跟随；默认关闭）。',
         'status.title': '会话状态背景',
-        'status.desc': '通用的会话行状态色（与配色方案无关）：工作中黄色扫光、完成未读绿色、等待选择橙色闪烁、异常红色；打开会话即视为已读，右键菜单可重新标记未读。',
+        'status.desc': '通用的会话行状态色（与配色方案无关）：工作中黄色扫光、完成未读绿色、等待选择橙色闪烁、异常红色；打开会话即视为已读，右键菜单可重新标记未读。停留在插件、待办等主面板时完成的会话会保留为完成未读，回到该会话后再清除。',
         'status.working': '正在工作',
         'status.completed': '完成未读',
         'status.attention': '等待选择',
@@ -926,7 +926,7 @@ window.__ModuleLoader__.load({
         'scope.chrome.title': 'Rest of the interface',
         'scope.chrome.desc': 'Ink outside the conversation follows the palette too (surfaces already follow; off by default).',
         'status.title': 'Session status colours',
-        'status.desc': 'Status backgrounds for session rows (independent of the palette): yellow sweep while working, green when finished unread, flashing orange when the session needs a choice, red on errors. Opening a session marks it read; the right-click menu can mark it unread again.',
+        'status.desc': 'Status backgrounds for session rows (independent of the palette): yellow sweep while working, green when finished unread, flashing orange when the session needs a choice, red on errors. Opening a session marks it read; the right-click menu can mark it unread again. A turn that finishes while a Plugins/Todo main panel is open stays finished-unread and clears when you return to that session.',
         'status.working': 'Working',
         'status.completed': 'Finished unread',
         'status.attention': 'Needs a choice',
@@ -947,7 +947,7 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     return {
-      inject: ['slots', 'theme', 'locale', 'contextMenus', 'uiSession', 'uiSession.sessionStatus'],
+      inject: ['slots', 'theme', 'locale', 'contextMenus', 'uiSession', 'uiSession.sessionStatus', 'layout'],
       apply(ctx) {
         const theme = ctx.theme;
         const locale = ctx.locale;
@@ -1154,6 +1154,16 @@ window.__ModuleLoader__.load({
         const userMessageColors = readUserMessageColors();
         const manualUnread = readUnreadSet();
         const errorSessions = new Set();
+        // Sessions whose turn finished while a global main panel (Plugins, Todo,
+        // …) hid the Conversation. DSH's reading acknowledgement only looks at
+        // the retained main-view binding, so it treats the still-open session
+        // as viewed and silently marks the completion read. Remember them here,
+        // mark them unread in the Host reading table, and clear them when the
+        // reader comes back to that session.
+        const awayCompleted = new Set();
+        let statusService = null;
+        let panelWasActive = null;
+        let awayClearTimer = 0;
         // Turn-error nodes the user has already seen. A transcript keeps its
         // historical error row when the tab is remounted, so without this the
         // body observer would re-mark a session red immediately after the
@@ -1387,8 +1397,74 @@ window.__ModuleLoader__.load({
           }
         }
 
+        /** Main-view Session id from the controller even while a global panel hides the row selection. */
+        function mainViewSessionId() {
+          const active = activeSessionId();
+          if (active !== '') return active;
+          try {
+            const current = ctx.uiSession?.adapter?.current?.getSnapshot?.();
+            const key = current?.key;
+            if (typeof key === 'string') return key;
+          } catch (error) {
+            /* adapter shape changed; the selected row is the fallback */
+          }
+          return '';
+        }
+
+        /** Whether a global central panel (Plugins, Todo, …) currently hides the Conversation. */
+        function panelIsActive() {
+          try {
+            const layout = ctx.get('layout') ?? ctx.layout;
+            const info = layout?.panelInfo?.getSnapshot?.();
+            if (info !== undefined) return info.activePanelId !== null;
+          } catch (error) {
+            /* fall through to the DOM marker */
+          }
+          try {
+            return document.querySelector('[data-global-panel]') !== null;
+          } catch (error) {
+            return false;
+          }
+        }
+
+        /** Send a Host "read" for a completion this plugin marked unread while away. */
+        function clearAwayOnHost(id) {
+          if (!awayCompleted.has(id)) return;
+          awayCompleted.delete(id);
+          if (statusService === null) return;
+          try {
+            void statusService.mark(id, false).catch(() => {});
+          } catch (error) {
+            /* reading state unavailable; the next open will refresh it */
+          }
+        }
+
+        /** Clear the returned-to session once the panel has closed and its row is active again. */
+        function clearAwayForActiveSession() {
+          window.clearTimeout(awayClearTimer);
+          let tries = 6;
+          const attempt = () => {
+            const id = mainViewSessionId();
+            if (id !== '') {
+              clearAwayOnHost(id);
+              return;
+            }
+            tries -= 1;
+            if (tries > 0) awayClearTimer = window.setTimeout(attempt, 50);
+          };
+          attempt();
+        }
+
+        /** Detect leaving a main panel so a completion shown while away is acknowledged again. */
+        function observePanelState() {
+          const active = panelIsActive();
+          if (panelWasActive === true && !active) clearAwayForActiveSession();
+          panelWasActive = active;
+        }
+
         /** Paint every rendered session row with its state attribute. */
         function applyStatuses() {
+          observePanelState();
           let rows;
           try {
             rows = document.querySelectorAll('[data-row-key^="session:"]');
@@ -1439,6 +1515,7 @@ window.__ModuleLoader__.load({
           const had = manualUnread.delete(id);
           if (errorSessions.has(id)) acknowledgeErrorNodes(id);
           const hadError = errorSessions.delete(id);
+          clearAwayOnHost(id);
           if (had) writeUnreadSet();
           if (had || hadError) {
             scheduleStatuses();
@@ -1466,13 +1543,36 @@ window.__ModuleLoader__.load({
             }
           }
           if (sessionStatus === null || sessionStatus === undefined) return () => {};
+          statusService = sessionStatus;
           const publish = () => {
-            statusSnapshot = sessionStatus.getSnapshot();
+            const next = sessionStatus.getSnapshot();
+            observePanelState();
+            // DSH's automatic read acknowledgement considers the retained
+            // main-view binding "viewed" even when a global panel replaced the
+            // Conversation. A run that finishes in that state must remain
+            // completed-unread; mark it in the Host reading table. The Host
+            // preserves `manualUnread` when its own acknowledgement arrives.
+            if (panelIsActive()) {
+              for (const [id, status] of next) {
+                const before = statusSnapshot.get(id);
+                if (before !== undefined && before.running === true && status.running === false) {
+                  awayCompleted.add(id);
+                  try {
+                    void sessionStatus.mark(id, true).catch(() => {});
+                  } catch (error) {
+                    /* reading state unavailable; the status layer still paints */
+                  }
+                }
+              }
+            }
+            statusSnapshot = next;
             scheduleStatuses();
           };
           publish();
           const off = sessionStatus.subscribe(publish);
           return () => {
+            statusService = null;
+            window.clearTimeout(awayClearTimer);
             try {
               off();
             } catch (error) {
@@ -1480,6 +1580,32 @@ window.__ModuleLoader__.load({
             }
           };
         }, 'color-style: session status subscription');
+
+        /* A global core panel (Plugins, Todo, Browser, …) keeps the session's
+           main-view binding retained. Follow that selection so returning to the
+           Conversation clears the away-completion reminder for the shown session. */
+        ctx.effect(() => {
+          let off = () => {};
+          try {
+            const layout = ctx.get('layout') ?? ctx.layout;
+            if (layout?.panelInfo?.subscribe) {
+              off = layout.panelInfo.subscribe(() => {
+                observePanelState();
+                scheduleStatuses();
+              });
+            }
+          } catch (error) {
+            off = () => {};
+          }
+          observePanelState();
+          return () => {
+            try {
+              off();
+            } catch (error) {
+              /* already released */
+            }
+          };
+        }, 'color-style: main panel visibility');
 
         /* rows are re-rendered by the host; repaint after each render batch */
         ctx.effect(() => {

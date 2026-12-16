@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.42 — 2026-12-16
+
+- **dsh-color-style 0.8.5**：停留在插件/待办等主面板时完成的会话保持「完成未读」绿色背景；回到该会话后清除。原因：主面板保留 mainView 绑定，宿主把完成自动记为已读；现通过 `layout.panelInfo.activePanelId` 识别主面板并在 running→idle 时用 `sessionStatus.mark(id,true)` 写回未读。
+
+
 ## 0.9.41 — 2026-12-16
 
 - **dsh-terminal-keys 0.1.2**：不声明不存在的 `@deepseek-ai/dsh-client-shortcuts` client 包依赖；插件仅通过 `inject: ["shortcuts"]` 等待核心快捷键服务，避免 client 模块加载失败。

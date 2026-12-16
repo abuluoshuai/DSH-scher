@@ -7,7 +7,7 @@
       "id": "color-style",
       "row": "color-style",
       "package": "dsh-color-style",
-      "version": "0.8.4",
+      "version": "0.8.5",
       "directory": "plugins/dsh-color-style",
       "title": {
         "zh": "配色方案 + 完成时闪烁任务栏",
@@ -23,8 +23,8 @@
       "recommends": [],
       "external": [],
       "notes": {
-        "zh": "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。 当前会话行加 1px 品牌色边框，和任务状态底色同时存在。 支持 DSH 0.3 (0.8.3)。 注入 uiSession.sessionStatus 以恢复 DSH 0.3 的会话状态色/波浪扫光（0.8.4）。",
-        "en": "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it. The current session row gets a 1px brand-color border that coexists with task-status backgrounds. Supports DSH 0.3 (0.8.3). Injects uiSession.sessionStatus to restore DSH 0.3 session state colors/shimmer (0.8.4)."
+        "zh": "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。 当前会话行加 1px 品牌色边框，和任务状态底色同时存在。 支持 DSH 0.3 (0.8.3)。 注入 uiSession.sessionStatus 以恢复 DSH 0.3 的会话状态色/波浪扫光（0.8.4）。 停留在插件/待办等主面板时完成的会话保持完成未读，回到会话后清除（0.8.5）。",
+        "en": "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it. The current session row gets a 1px brand-color border that coexists with task-status backgrounds. Supports DSH 0.3 (0.8.3). Injects uiSession.sessionStatus to restore DSH 0.3 session state colors/shimmer (0.8.4). A turn that finishes while a Plugins/Todo main panel is open remains finished-unread and clears when returning to that session (0.8.5)."
       }
     },
     {
