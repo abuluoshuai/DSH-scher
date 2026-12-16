@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "id": "sch-skills-guide",
+      "name": "sch-skills 使用指南",
+      "description": "使用 DSH-Scher「技能」页面：浏览/安装/更新/删除技能，添加 GitHub 链接或 skill.md，并理解技能目录、优先级与生效范围。",
+      "github": "https://github.com/abuluoshuai/sch-skills/tree/main/examples/sch-skills-guide",
+      "tags": ["guide"]
+    }
+  ]
+}

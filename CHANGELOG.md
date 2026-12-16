@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.48 — 2026-12-17
+
+- **新增第 14 个子插件 `sch-skills` 0.1.0（技能管理，默认开启）**：
+  - 左上角「技能」主面板，卡片显示已安装 / 可安装技能的 name、简介与 GitHub 链接；支持安装 / 更新 / 删除。
+  - 内置目录来自独立仓库 [abuluoshuai/sch-skills](https://github.com/abuluoshuai/sch-skills) 的 `catalog.json`（raw 拉取 + 缓存 + 离线回退；预置一个 `sch-skills-guide` 使用指南示例，可继续添加喜欢的链接）。
+  - 支持添加自己的 GitHub 链接（公开仓库 tar.gz 安全解压、整目录安装）或直接粘贴 / 选择 `skill.md`。
+  - 技能装到 `$DSH_HOME/skills`，由 DSH 自带 `skill`/`ui-skill` 与会话预设里的 `skill-filesystem`/`tool-skill` 发现和调用；`standard`/创造/PTC 生效，`chat`/`minimal` 不加载 skill。
+  - 新增依赖 `tar`；状态、缓存、备份在 `$DSH_HOME/sch-skills/`；覆盖/更新/删除前备份，检测本地修改并拒绝静默覆盖，保留名（`computer-use`、`dsh-doc`、`dsh-upgrade-plugin`）与项目同名技能优先级会提示。
+  - 新增 `plugins/sch-skills/tests/`、CI 测试与 Host API `/api/sch-skills/*`；独立仓库 https://github.com/abuluoshuai/sch-skills 同版发布。
+- **DSH 0.3.0-rc.3 兼容性审计**：
+  - 当前 profile 中既有 13 行均可加载（12 行 active；ComfyUI 为 profile 显式关闭，审计时临时启用成功加载后已恢复关闭；非版本/API 拒绝）；全部 `engines.dsh` 接受 `0.3.0-rc.3`。
+  - 升级指南 v0.3.0-rc.2 的变更只涉及 CUA 与聊天默认工具，未触及 Scher 使用的接口；`dsh-remote` 的远程 skill provider 在 rc.3 下仍按 rank 90/190/380/480 工作。
+  - 唯一优先级变化：DSH 内置 `computer-use` skill（rank 250）压过用户/自定义目录同名技能（300/400），项目 `.dsh/skills`（100）仍优先；sch-skills 已在安装与页面提示中处理。
+
 ## 0.9.47 — 2026-12-17
 
 - **GitHub 直接安装可靠性**：

@@ -2,7 +2,7 @@
 
 > 本文件是**给正在替用户安装本仓库的 Agent 读的**。核心要求只有两条：
 > **逐模块询问用户要不要装**；**相互依赖 / 外部前提必须重点提醒**。
-> 不要一次性把 13 个模块全装上再问。
+> 不要一次性把 14 个模块全装上再问。
 
 ## 0. 先读模块目录
 
@@ -26,7 +26,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
   批准后在重试参数里把工具返回的 `pendingBuilds` 原样作为 `approvedBuilds` 传入（不要自己
   去掉 `@version`）；`ssh2` 的 native crypto 绑定是可选的，构建失败会回退纯 JS，不要因 gyp
   警告放弃。
-- 如果用户是想在 Plugins 页直接安装、不做逐模块问答，安装后 13 行会全部启用；让用户关闭
+- 如果用户是想在 Plugins 页直接安装、不做逐模块问答，安装后 14 行会全部启用；让用户关闭
   不需要的 `xmanrui-dsh-im`、`feishu-notify`、`comfyui-workspace` 即可（默认预设即这三项关闭）。
 - 如果 pnpm 拦截了构建脚本（通常是 `sharp`、`cpu-features` 这类原生包），把
   `pendingBuilds` 报给用户，等用户批准后再带 `approvedBuilds` 重试；`ssh2` 没有原生构建也能用，
@@ -61,6 +61,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 | --- | --- | --- |
 | `remote` | 与 `better-sidebar` 相互配合 | 「远程资源管理器 / 远程文件 / 终端会注册进右侧栏；不装右侧栏就只用 DSH 原生侧栏。**建议一起装**」 |
 | `dsh-tips` | 与 `better-sidebar` 相互配合 | 「右侧栏与底栏的『便笺』标签会注册进 better-sidebar；不装右侧栏时左上角『便笺』主面板仍可用。**建议一起装**」 |
+| `sch-skills` | 使用 DSH 自带的 skill 插件 | 「技能安装到 `$DSH_HOME/skills`；standard/创造/PTC 会话生效，chat/minimal 不加载 skill；同名项目技能、内置 `computer-use`/`dsh-doc` 等会优先，页面会警告。默认开启，无需额外启用 skill 行」 |
 | `system-monitor` | 依赖 `remote` 才能看远程主机 | 「只装系统监控只能看本机；要监控远程工作区所在主机，需要同时装远程工作区」 |
 | `color-style` | 包含任务栏闪烁（仅 Windows） | 「配色全平台可用；会话完成时闪烁任务栏是 Windows-only，依赖系统 PowerShell，可在 `config.taskbarFlash.enabled` 单独关闭」 |
 | `feishu-notify` | 依赖 `im` + 飞书机器人 | 「先装 IM 模块并配好飞书机器人；默认发给机器人 owner，没有机器人时跳过推送」 |
@@ -75,7 +76,7 @@ install_bundle target="git+https://github.com/abuluoshuai/DSH-scher.git" enabled
 
 ### A. 用 plugin_manager（推荐）
 
-1. `set_bundle target="dsh-scher" enabled=true`（挂载全部 13 行；此时先别让用户以为已经装完）。
+1. `set_bundle target="dsh-scher" enabled=true`（挂载全部 14 行；此时先别让用户以为已经装完）。
 2. 用户选「默认」时，先关闭默认不启用的三行：
 
    ```
@@ -114,7 +115,7 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 
 ## 5. 验证并汇报
 
-- `list_plugins` 确认 `dsh-scher` 的 13 行里，用户要的是 `active`、不要的是 `disabled`。
+- `list_plugins` 确认 `dsh-scher` 的 14 行里，用户要的是 `active`、不要的是 `disabled`。
 - 仓库自带 `node scripts/verify-install.mjs`（CI 每次 push 运行），可先确认运行入口/跟踪状态；
   从 GitHub 安装后若页面不显示新行，让用户完全退出并重启 DSH 后再复核。
 - 汇报格式：装了哪些（含版本）、跳过了哪些、**每个已装模块的外部前提**（SSH 主机、ComfyUI
@@ -123,7 +124,7 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 - **启用时报 `Cannot find package '@deepseek-ai/dsh-settings'` 之类的 import 错误**（常见于同一台
   机器上刚从本地 `link:` 安装切换到 GitHub 安装）：包其实已经装好，只是正在运行的进程还缓存着
   旧安装的模块路径（`better-sidebar`、`dsh-remote` 最容易中招）。让用户**完全退出并重新打开
-  DSH 应用**，重启后这 13 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
+  DSH 应用**，重启后这 14 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
 
 ## 附：模块与行 id 对照
 
@@ -133,6 +134,7 @@ profile 覆盖（启用或禁用）原样保留；默认值只在首次安装/�
 | `ws-recency` | `ws-recency` | `dsh-ws-recency` |
 | `better-sidebar` | `better-sidebar` | `dsh-better-sidebar` |
 | `dsh-tips` | `dsh-tips` | `dsh-tips` |
+| `sch-skills` | `sch-skills` | `sch-skills` |
 | `remote` | `dsh-remote` | `dsh-remote` |
 | `countdown` | `dsh-offwork-countdown` | `dsh-offwork-countdown` |
 | `pet` | `dsh-pet` | `dsh-pet` |

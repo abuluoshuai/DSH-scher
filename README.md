@@ -8,26 +8,26 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.47-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.48-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
 
 # 这是什么
 
-把 13 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 13 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
+把 14 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 14 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
 
 **所有插件代码都是直接落盘的**——`plugins/` 里放的就是整合前正在运行的那一份（含本地定制），
 不通过 git clone / submodule 跟随上游。原因很简单：其中若干包（`dsh-ws-recency`、
 `dsh-remote`、`dsh-comfyui-workspace` 等）已经按个人习惯改过，和上游发布版不再是同一份代码，
 用仓库地址安装只会覆盖掉这些改动。需要换版本时，直接把新代码整包替换 `plugins/<name>/` 即可。
-本仓库自研或二次修改的部分（任务栏闪烁、系统监控、ComfyUI 工作台、便笺）也按同样方式放在 `plugins/` 里。
+本仓库自研或二次修改的部分（任务栏闪烁、系统监控、ComfyUI 工作台、便笺、技能管理）也按同样方式放在 `plugins/` 里。
 
 整合的做法不是把代码揉成一个大文件，而是**把插件放进同一个可安装项目**：
 
 - `plugins/` 下每个插件都是完整、独立的包，原来的 `package.json`、`exports`、
   `dsh.client`、`locale`、`icon` 原样保留；
-- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 13 个 Host 行
+- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 14 个 Host 行
   插进 Loader；
 - Client 半边按「最近的 `package.json`」认定身份，所以每个插件继续用**自己原来的包名**
   注册客户端模块——槽位、locale、图标、`/plugins/<包名>/…` 资源路由都与单独安装时一样；
@@ -47,6 +47,7 @@
 | `dsh-system-monitor` | 0.2.1 | 自研（本仓库） | dock 里的 CPU／内存／显卡／显存进度条；支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列；当前会话绑定 dsh-remote 远程工作区时，通过 `dshRemote.exec` 在远程 Linux/macOS 主机上采集，展示远程机器的指标 |
 | `dsh-global-todo` | 0.24.4 | [LUgABeEEE/dsh-global-todo](https://github.com/LUgABeEEE/dsh-global-todo) | 跨会话全局待办：Agent 报「完成」只进待确认，人点头才算数；支持步骤计划、文档与地址、多机同步；**本地改动**：注册进 better-sidebar 的 tab，「交给」默认当前会话，添加待办不绑定工作区/会话；待办状态底色跟随 color-style 会话状态配色（进行中为流光带），整行右键弹出同一菜单；**树形子事项**：子事项是带 `parentId` 的完整待办，父状态自动派生，折叠按钮显示递归完成进度环；支持添加子事项、自动拆分子任务、设置为完成；子事项派发强制落在顶层父待办绑定的会话（未绑定时用当前会话并绑定）；截止时间使用自定义日期+有限时/分列表，不循环滚动；子事项可标「∥ 可并行」，执行时按并行组推进；拆分期间快速刷新/自动展开并锁定完成按钮；右键可解绑整棵树会话 |
 | `dsh-tips` | 0.1.3 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；Markdown 表格（含 `1|2|3` + `-|-|-` 无外侧竖线写法，带网格线，HMR 后样式自动刷新）；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；升级/重装不丢已有便笺（首次写入备份 `notes.json.bak`，旧数据与未知背景色兼容）；**默认开启** |
+| `sch-skills` | 0.1.0 | 自研（[abuluoshuai/sch-skills](https://github.com/abuluoshuai/sch-skills)） | 技能管理：卡片查看已安装 / 可安装技能（名称、简介、GitHub 链接），安装 / 更新 / 删除；内置目录来自仓库 `catalog.json`，支持添加自己的 GitHub 链接或直接粘贴 `skill.md`；装到 `$DSH_HOME/skills`，由 DSH 自带 skill 插件加载调用；覆盖/更新/删除前备份；**默认开启** |
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
 | `dsh-feishu-notify` | 0.2.1 | 自研（本仓库） | 本机任意根会话完成一轮时，用 dsh-im 的飞书机器人推送会话名 + 用户输入 + 最终 markdown；**飞书卡片 2.0 markdown** 渲染标题/列表/表格，单组件最多 4 张表自动分块，旧客户端退回 lark_md |
@@ -67,7 +68,7 @@
 | `dsh-ws-recency` | `client.js`、`index.js`、`tests/`、`tools/` | plain JS 源码 |
 | `dsh-offwork-countdown` | `client.js`、`index.js`、`assets/`、`scripts/` | plain JS 源码 |
 
-作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`、`dsh-tips`）仍按原方式维护，不在上述第三方源码清单内。`dsh-tips` 随包保留 `lib/`、`client.js`、`tests/`、`docs/`、`design/`（设计规格、界面示意图与可交互原型），可在 `plugins/dsh-tips/` 内直接 `node --check` 与 `node --test "tests/*.test.mjs"`。
+作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`、`dsh-tips`、`sch-skills`）仍按原方式维护，不在上述第三方源码清单内。`dsh-tips` 随包保留 `lib/`、`client.js`、`tests/`、`docs/`、`design/`（设计规格、界面示意图与可交互原型），可在 `plugins/dsh-tips/` 内直接 `node --check` 与 `node --test "tests/*.test.mjs"`。
 
 > 第三方子插件不要带会忽略运行产物的嵌套 `.gitignore`（例如 `dsh-better-sidebar` 上游 `.gitignore` 会忽略 `lib/`）。GitHub/pnpm 打包会按这些规则排除文件，导致安装后的插件缺少 `lib/index.js`；运行产物必须随仓库提交。
 
@@ -101,7 +102,7 @@
    **允许构建**后继续/重试即可。`ssh2` 的原生加密绑定是可选的，crypto 绑定构建失败会回退
    纯 JS，不影响使用；用 Agent 安装时，待用户确认后把工具返回的 `pendingBuilds` **原样**
    作为 `approvedBuilds` 重试。
-3. 安装完成后 Plugins 页出现 **Scher**，展开可见 13 个插件行。直接安装会启用全部 13 行；
+3. 安装完成后 Plugins 页出现 **Scher**，展开可见 14 个插件行。直接安装会启用全部 14 行；
    建议关闭不用/未配置的 `xmanrui-dsh-im`、`feishu-notify`、`comfyui-workspace`
    （或让 Agent 按 [INSTALL.md](INSTALL.md) 逐模块选择，默认即这三项关闭）。
 4. 若页面没有出现新行、或提示旧模块路径（`Cannot find package ...`），完全退出并重新打开
@@ -110,14 +111,14 @@
    （客户端模块 id 会撞车）；装过独立 `dsh-tips` 的也请先停用它。
 
 > 实测记录（0.9.46）：在干净的 DSH web profile 里只从 GitHub 安装本仓库，批准
-> `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 13 行加载，便笺、表格与现有数据
+> `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 14 行加载，便笺、表格与现有数据
 > 正常。0.9.47 起新增安装自检脚本与本文档更新，功能未变。
 
 ## 从本地目录安装（开发/本机）
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
-2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 13 个插件行。
+2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 14 个插件行。
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
@@ -128,7 +129,7 @@
 > [INSTALL.md](INSTALL.md)。
 
 1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 13 个模块全挂上再拆。从 GitHub 安装若返回
+   或 GitHub 地址），`enabled: false`。这样不会先把 14 个模块全挂上再拆。从 GitHub 安装若返回
    `pendingBuilds`（实测为 `cpu-features`、`ssh2`），先请用户确认构建，再带
    `approvedBuilds` 重试。
 2. **读模块目录**：[modules.json](modules.json)，或运行
@@ -182,9 +183,9 @@
 node scripts/verify-install.mjs
 ```
 
-检查 13 个 Loader 行、13 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
+检查 14 个 Loader 行、14 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
 没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
-（另跑便笺测试 24 项）。
+（另跑便笺测试 24 项与 sch-skills 测试）。
 
 ## 依赖
 
@@ -201,6 +202,7 @@ hoisted 布局）；本地 `pnpm install` 可能因构建脚本被拦截而退�
 - `dsh-remote`：`ssh2` 及其原生依赖、`iconv-lite`、`yaml`；
 - `dsh-pet`：`@andresaya/edge-tts`、`@anthropic-ai/sdk`、`@electron/get`、`openai`、`zod`（素材约 66 MB，随插件目录分发）；
 - `dsh-better-sidebar`：`ws`、`yaml`；
+- `sch-skills`：`tar`、`yaml`（公开 GitHub 仓库归档安全解压 + SKILL.md frontmatter 解析）；
 - `@xmanrui/dsh-im`：`sharp` + `@img/sharp-win32-x64`（图片处理，可选依赖）、
   `dingtalk-stream`/`axios`/`ws`、`imapflow`、`mailparser`、`nodemailer`、`qrcode`、
   `undici`、`@matrix-org/olm`、腾讯 QQ 与企微 SDK 等；
@@ -218,7 +220,7 @@ DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
 ├── scripts/              # select-modules.mjs：维护 profile 里的模块选择
-├── cordis.patch.yml      # 十三个 Host 行的唯一配置层（相对路径行）
+├── cordis.patch.yml      # 十四个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）
 ├── icon/                 # 组合包图标（Scher）
@@ -227,6 +229,7 @@ DSH-scher/
     ├── dsh-color-style/
     ├── dsh-better-sidebar/
     ├── dsh-tips/                   # 便笺：主面板 + better-sidebar 侧栏/底栏
+    ├── sch-skills/                 # 技能管理：技能卡片 + catalog.json + GitHub / skill.md
     ├── dsh-remote/
     ├── dsh-offwork-countdown/
     ├── dsh-pet/                    # 桌面宠物；素材与源码一并保留，见 ATTRIBUTION.md
@@ -244,17 +247,18 @@ DSH-scher/
 `@xmanrui/dsh-im` 带 `src/`、`plugin-src/`、`scripts/`、`docs/`；`dsh-pet` 带 `src/`、
 `runtime/`、`scripts/`；`global-todo`/`remote`/`ws-recency`/`offwork-countdown` 的 plain JS
 源码本身就在 `lib/` 或包根目录；`dsh-tips` 保留 `lib/`、`client.js`、`tests/`、`docs/`、
-`design/`。只有作者自研的几个插件按原方式维护。
+`design/`；`sch-skills` 保留 `lib/`、`client.js`、`tests/`、`docs/`、`catalog.json`。只有作者自研的几个插件按原方式维护。
 
 # 配置
 
-十三个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
+十四个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
 
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
 | `color-style` | 配色方案 + 任务栏闪烁 | `taskbarFlash.enabled`、`.ignoreSubagents`、`.onlyWhenUnfocused`、`.onInteraction`、`.flashCount`、`.cooldownMs`、`.processName`、`.powerShellCommand`、`.log`（用户消息气泡颜色走浏览器 localStorage，不在行 config 里） |
 | `global-todo` | 全局待办 | `storePath`、`dispatchDir`、`activityLimit`、`requireExistingFiles`、`guidance`、`toolGroups`、`browseRoot`、`sync.dir`、`sync.intervalMinutes` |
 | `dsh-tips` | 便笺 | `home`（空 = `$DSH_HOME/dsh-tips/notes.json`） |
+| `sch-skills` | 技能管理 | `catalogUrl`（空 = 本插件仓库 `main` 分支 `catalog.json`）、`home`、`skillsDir`、`stateDir`（调试/测试用） |
 | `dsh-offwork-countdown` | 下班倒计时 | 无（时间与烟花设置在胶囊里改） |
 | `better-sidebar` | 右侧栏 | 无（在「设置 → 侧边卡片」里改） |
 | `ws-recency` | 工作区最近顺序 | 无（置顶状态存在浏览器本地） |
@@ -288,7 +292,7 @@ DSH-scher/
 - 行名是相对路径而不是裸包名，因此：
   - `better-sidebar` 的「聚合 bundle 重复挂载保护」`!!js` 表达式按包名 `dsh-better-sidebar`
     判断——本整合包内不会自己触发；若以后另装一个以该包名挂载的聚合包，保护仍生效。
-  - 需要按包名解析的少数诊断/兼容性检查不会把这十三行当成独立安装的包。
+  - 需要按包名解析的少数诊断/兼容性检查不会把这十四行当成独立安装的包。
 - 组合包只有一个（Scher），各插件原来的独立组合包开关变成 Scher 这一个开关；
   按模块启停用 `node scripts/select-modules.mjs apply --modules …`（等价于给对应行加
   `disabled: true`）。
@@ -305,6 +309,19 @@ DSH-scher/
 - `dsh-tips` 的便笺数据在 `$DSH_HOME/dsh-tips/notes.json`，独立于 Scher 安装目录；升级/重装 Scher
   只替换程序文件，不删除/不改写已有便笺。每次 Host 启动后的首次写入会保留 `notes.json.bak`；
   旧版/缺字段便笺与未知背景色仍可读取，来自更新版本的数据会被旧版拒绝覆盖。
+- `sch-skills` 的技能安装到 `$DSH_HOME/skills`（DSH 用户技能根，优先级 rank 400）；管理状态、缓存与
+  备份在 `$DSH_HOME/sch-skills/`。同名项目技能 `.dsh/skills`（rank 100）、DSH 运行时内置
+  `computer-use`（250）以及 `dsh-doc`/`dsh-upgrade-plugin`（300）会优先；页面会提示，不静默覆盖
+  未托管技能。它使用 DSH 自带的 `skill`/`ui-skill` 与会话预设里的 `skill-filesystem`/`tool-skill`，
+  无需也不能在 Scher 里额外启用这些行；`chat`/`minimal` 预设不加载 skill。内置目录在
+  [sch-skills](https://github.com/abuluoshuai/sch-skills) 仓库的 `catalog.json`（内置一个使用指南示例，可继续添加）；可在
+  本页添加自己的 GitHub 链接或 `skill.md`。
+- 兼容性记录（DSH 0.3.0-rc.3，2026-12-17）：Scher 既有 13 行全部可加载（ComfyUI 当前由 profile
+  配置关闭；审计时临时启用 ComfyUI 成功加载，随后已恢复关闭；不是版本/API 拒绝）；所有 `engines.dsh` 均接受 `0.3.0-rc.3`；升级指南 v0.3.0-rc.2 的
+  变更只涉及 CUA 与聊天默认工具，未触及 Scher 使用的接口。唯一与优先级相关的变化是 DSH 内置
+  `computer-use` skill 会压过用户/自定义目录同名技能（rank 250 < 400；项目 `.dsh/skills` 100 仍
+  优先），由 `sch-skills` 的警告与优先级说明处理。`dsh-remote` 的远程项目/用户 skill provider
+  仍按 rank 90/190/380/480 工作，高于本地镜像，未受该变化影响。
 - 第三方子插件的源码目录与构建产物并存：`lib/`/`client.js` 等是运行入口，`src/`、`tests/`、
   `scripts/` 与构建配置用于在内网重新构建；改动源码后按「源码与构建产物」表中的命令重建。
 - 本仓库不通过 submodule 跟随上游；所有插件代码都在本仓库内，改了就生效、换了就覆盖。

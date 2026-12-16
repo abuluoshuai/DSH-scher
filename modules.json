@@ -273,6 +273,30 @@
       }
     },
     {
+      "id": "sch-skills",
+      "row": "sch-skills",
+      "package": "sch-skills",
+      "version": "0.1.0",
+      "directory": "plugins/sch-skills",
+      "title": {
+        "zh": "技能",
+        "en": "Skills"
+      },
+      "summary": {
+        "zh": "技能管理：卡片式查看已安装与可安装技能（名称/简介/GitHub 链接），按需安装、更新、删除；内置目录读取 sch-skills 仓库的 catalog.json，也支持添加自己的 GitHub 链接或直接粘贴 skill.md。技能装到 $DSH_HOME/skills，由 DSH 自带 skill 插件加载调用；默认开启。",
+        "en": "Skill manager: card view of installed and available skills (name, description, GitHub link) with install, update and delete; the built-in catalog comes from the sch-skills repo's catalog.json, and you can add your own GitHub link or paste a skill.md. Installs into $DSH_HOME/skills for DSH's native skill plugins to load; enabled by default."
+      },
+      "sizeMB": 0.32,
+      "defaultSelected": true,
+      "requires": [],
+      "recommends": [],
+      "external": [],
+      "notes": {
+        "zh": "技能安装到 $DSH_HOME/skills/<name>/SKILL.md（用户技能根，优先级 rank 400）；状态、缓存与备份在 $DSH_HOME/sch-skills/。DSH 自带的 skill、ui-skill 及会话预设里的 skill-filesystem/tool-skill 负责发现与调用，无需额外启用；standard/创造/PTC 生效，chat/minimal 不加载 skill。同名项目 .dsh/skills、内置 computer-use/dsh-doc/dsh-upgrade-plugin 会优先，插件会提示且不静默覆盖未托管技能。内置目录来自 https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json（config.catalogUrl 可覆盖）；预置一个 sch-skills-guide 使用指南，可继续在 catalog.json 添加，或在本页添加 GitHub 链接/skill.md。GitHub 安装为公开仓库 tar.gz 安全解压，仅写用户技能目录；覆盖/更新/删除前备份。",
+        "en": "Skills install to $DSH_HOME/skills/<name>/SKILL.md (user skill root, rank 400); state, cache and backups live in $DSH_HOME/sch-skills/. DSH's native skill, ui-skill and the session presets' skill-filesystem/tool-skill discover and invoke them; no extra rows to enable. Works in standard/creator/PTC sessions, not chat/minimal. Same-name project .dsh/skills and built-in computer-use/dsh-doc/dsh-upgrade-plugin win; the plugin warns and never silently overwrites unmanaged skills. Built-in catalog: https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json (config.catalogUrl overrides); it ships with a sch-skills-guide example and can grow in catalog.json; add GitHub links or skill.md from the page. Public GitHub installs use a safely extracted tar.gz and only write under the user skill root; backups are kept before overwrite/update/delete."
+      }
+    },
+    {
       "id": "im",
       "row": "xmanrui-dsh-im",
       "package": "@xmanrui/dsh-im",

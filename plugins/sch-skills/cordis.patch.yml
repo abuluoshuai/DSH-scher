@@ -1,0 +1,8 @@
+# Loader row for the standalone sch-skills package. In DSH-Scher the same row is
+# declared by the bundle patch with a relative path; both use the same id/config.
+- insert:
+    - id: sch-skills
+      name: sch-skills
+      config:
+        # Empty = https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json
+        catalogUrl: ''

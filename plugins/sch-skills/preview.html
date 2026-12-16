@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sch-skills · 本地预览</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0e11; }
+  body { display: flex; flex-direction: column; overflow: hidden; font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif; }
+  #preview-bar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; border-bottom: 1px solid #1c1f25; background: #0a0b0e; color: #8d94a0; font-size: 11px; line-height: 1.6; }
+  #preview-bar strong { color: #c9cfd8; font-weight: 600; }
+  #preview-bar .dot { color: #5fd4b4; }
+  #preview-bar .sep { color: #3a404a; }
+  #preview-bar a { color: #9db8ff; text-decoration: none; }
+  #preview-bar a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  #preview-bar .spacer { flex: 1; }
+  #app { flex: 1; min-height: 0; }
+  body.bare #preview-bar { display: none; }
+</style>
+</head>
+<body>
+<div id="preview-bar">
+  <span class="dot">●</span><strong>sch-skills 本地预览</strong><span>数据为内存 mock，仅用于本地测试（不连接真实 DSH Host 或 GitHub）</span>
+  <span class="sep">|</span>
+  <a href="?">默认数据</a>
+  <a href="?empty=1">空目录</a>
+  <a href="?noskill=1">skillService=false</a>
+  <a href="?catalogerror=1">catalog 错误</a>
+  <a href="?overviewerror=1">加载失败</a>
+  <span class="spacer"></span>
+  <a href="?bare=1">隐藏此栏</a>
+</div>
+<div id="app"></div>
+<script src="./client.js"></script>
+<script>
+(() => {
+  const preview = window.__SCH_SKILLS_PREVIEW__
+  const host = document.getElementById('app')
+  if (!preview) {
+    host.textContent = 'client.js 未加载，无法启动本地预览。'
+    return
+  }
+  const params = new URLSearchParams(location.search)
+  if (params.get('bare') === '1') document.body.classList.add('bare')
+
+  // This page never talks to the real Host API. It mounts the same client app
+  // against the in-memory mock API so every interaction (add link, install,
+  // overwrite confirmation, local-modified force update, delete) can be tried
+  // locally. The real DSH host path is exercised separately by Playwright.
+  const api = preview.createMockApi({
+    empty: params.get('empty') === '1',
+    skillService: params.get('noskill') === '1' ? false : undefined,
+    catalogError: params.get('catalogerror') === '1' ? 'fetch failed: getaddrinfo ENOTFOUND raw.githubusercontent.com' : undefined,
+    overviewError: params.get('overviewerror') === '1' ? '无法连接 sch-skills 服务：示例错误（仅本地预览）' : undefined,
+    localModified: params.get('localmodified') !== '0',
+  })
+
+  const app = preview.createApp({ api })
+  host.appendChild(app.el)
+  window.__SCH_SKILLS_PREVIEW_APP__ = app
+})()
+</script>
+</body>
+</html>
