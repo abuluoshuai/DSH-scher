@@ -66,7 +66,15 @@ window.__ModuleLoader__.load({
       const sync = () => {
         if (disposed) return
         if (inTerminal()) {
-          setRecording(true)
+          // Re-assert on every sync: the shortcut editor (or any other consumer
+          // of the recording bridge) may have cleared the native recording flag
+          // while the terminal still owns focus. It is an idempotent IPC.
+          active = true
+          try {
+            void Promise.resolve(shortcuts.recording(true)).catch(() => {})
+          } catch {
+            /* bridge gone */
+          }
           return
         }
         // Let the editor keep its own recording state; it restores it on unmount.
