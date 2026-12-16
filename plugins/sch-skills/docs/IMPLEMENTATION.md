@@ -49,6 +49,8 @@ docs/IMPLEMENTATION.md
       "name": "显示名",
       "description": "一句话简介",
       "github": "https://github.com/owner/repo/tree/main/path/to/skill",
+      "homepage": "https://github.com/owner/repo",
+      "large": false,
       "tags": ["optional"]
     }
   ]
@@ -57,11 +59,18 @@ docs/IMPLEMENTATION.md
 
 - `github` supports repo root, `/tree/<ref>/<path>`, `/blob/<ref>/<path>/SKILL.md`, and raw GitHub links.
 - If a repo has exactly one `SKILL.md`, a repo link is enough; multiple skills require a subpath.
+- `homepage` (optional) is the original project URL shown next to the install source.
+- `large` (optional, trusted built-in entries only) enables extended archive limits:
+  20,000 files / 8 MB per file / 96 MB total / 96 MB download / 160 MB tar stream.
+  Defaults remain 200 files / 2 MB per file / 8 MB total / 32 MB download / 64 MB tar stream.
+  `POST /install` accepts `{ large: true }` and install/update preserve the flag in state.
 - Plugin fetches `https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json`
   (config `catalogUrl` overrides), caches it under `$DSH_HOME/sch-skills/catalog-cache.json`, and
   falls back to the cached/empty catalog with a non-fatal `catalog.error` when offline.
-- The repository ships one `sch-skills-guide` example (`examples/sch-skills-guide`); further curated
-  links are added to `catalog.json`. README documents the format.
+- Built-in entries: `sch-skills-guide` (`examples/`), `ela-widget-tools` and `liquidglass`
+  (wrapper skills in `skills/` because upstream repos are Qt/C++ libraries, with `homepage` pointing
+  at the original repos), and `ppt-master` (direct upstream `skills/ppt-master`, `large: true`).
+  Further curated links are added to `catalog.json`. README documents the format.
 
 ## Managed state (`$DSH_HOME/sch-skills/`)
 

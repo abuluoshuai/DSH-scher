@@ -257,6 +257,46 @@ test('GitHub tree install copies resources, updates with backups and records sta
   assert.equal(after.installed['demo-skill'].installedAt, entry.installedAt)
 })
 
+test('large catalog entries keep homepage/large metadata, extend file-count limits and update in large mode', async t => {
+  const url = 'https://github.com/acme/repo/tree/main/skills/big'
+  const files = {
+    'repo-main/skills/big/SKILL.md': skillMarkdown('big-skill', 'large fixture', '# Big'),
+  }
+  for (let index = 0; index < 205; index += 1) {
+    files[`repo-main/skills/big/data/f-${String(index).padStart(3, '0')}.txt`] = `file ${index}`
+  }
+  const archive = await archiveBuffer(files)
+  const catalog = {
+    version: 1,
+    skills: [{
+      id: 'big-skill',
+      name: 'Big Skill',
+      description: 'large fixture',
+      github: url,
+      homepage: 'https://github.com/acme/repo',
+      tags: ['large'],
+      large: true,
+    }],
+  }
+  const { home, manager } = await makeManager(t, { fixture: fixtureFetch({ archive, catalog }) })
+  const overview = await manager.overview()
+  assert.equal(overview.catalog.builtin[0].homepage, 'https://github.com/acme/repo')
+  assert.equal(overview.catalog.builtin[0].large, true)
+
+  await assert.rejects(
+    manager.install({ kind: 'github', github: url }),
+    error => error instanceof SchSkillsError && error.code === 'archive-too-large' && error.details.kind === 'file-count',
+  )
+  const installed = await manager.install({ kind: 'github', github: url, large: true })
+  assert.equal(installed.name, 'big-skill')
+  assert.equal(await exists(path.join(home, 'skills', 'big-skill', 'data', 'f-204.txt')), true)
+  const state = JSON.parse(await readFile(path.join(home, 'sch-skills', 'state.json'), 'utf8'))
+  assert.equal(state.installed['big-skill'].large, true)
+  const updated = await manager.update({ name: 'big-skill' })
+  assert.equal(updated.changed, false)
+  assert.equal(state.installed['big-skill'].large, true)
+})
+
 test('a repo-root link downloads HEAD and pins the single nested skill', async t => {
   const archive = await archiveBuffer({
     'repo-main/skills/only/SKILL.md': skillMarkdown('only-skill', 'only one', '# Only'),
@@ -994,7 +1034,7 @@ test('routes: same-origin/loopback fence, forwarded headers and Connection rejec
 
 test('Host entry exports name/VERSION and mounts routes through ctx.inject(webServer)', async t => {
   assert.equal(pluginName, 'sch-skills')
-  assert.equal(VERSION, '0.1.0')
+  assert.equal(VERSION, '0.2.0')
   const base = await startServer(t, (request, response) => {
     response.writeHead(200, { 'content-type': 'application/json' })
     response.end(JSON.stringify({ version: 1, skills: [] }))

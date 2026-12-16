@@ -1,6 +1,6 @@
 {
   "name": "sch-skills",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "技能管理 — browse a curated GitHub skill catalog, install/update/remove DSH skills, and add your own via skill.md or a GitHub link.",
   "type": "module",
   "license": "MIT",
@@ -23,6 +23,7 @@
     "cordis.patch.yml",
     "catalog.json",
     "examples",
+    "skills",
     "docs",
     "README.md",
     "CHANGELOG.md",

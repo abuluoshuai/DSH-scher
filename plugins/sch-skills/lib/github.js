@@ -11,7 +11,9 @@
  *    drive-letter and backslash segments;
  *  - paths may not repeat, and a file may not also be a parent directory;
  *  - only regular files below the selected skill directory are extracted,
- *    with at most 200 files, 2 MB each, 8 MB total;
+ *    with at most 200 files, 2 MB each, 8 MB total in the default mode;
+ *    trusted built-in entries may opt into the larger "large" limits
+ *    (20,000 files, 8 MB each, 96 MB total, 96 MB download, 160 MB tar stream);
  *  - the compressed download and the decompressed tar stream are bounded too.
  *
  * The two-pass reader first validates the archive and selects one skill,
@@ -42,8 +44,38 @@ export const MAX_ARCHIVE_DOWNLOAD_BYTES = 32 * 1024 * 1024
 /** Maximum decompressed tar stream (64 MB). */
 export const MAX_DECOMPRESSED_TAR_BYTES = 64 * 1024 * 1024
 
+/** Extended limits for explicit trusted built-in skills (e.g. large template libraries). */
+export const LARGE_MAX_FILES = 20_000
+/** Extended per-file limit (8 MB). */
+export const LARGE_MAX_FILE_BYTES = 8 * 1024 * 1024
+/** Extended total skill size limit (96 MB). */
+export const LARGE_MAX_TOTAL_BYTES = 96 * 1024 * 1024
+/** Extended compressed archive download limit (96 MB). */
+export const LARGE_MAX_ARCHIVE_DOWNLOAD_BYTES = 96 * 1024 * 1024
+/** Extended decompressed tar stream limit (160 MB). */
+export const LARGE_MAX_DECOMPRESSED_TAR_BYTES = 160 * 1024 * 1024
+
+/** Resolve the archive limits for one install/update. */
+function limitsFor(options = {}) {
+  return options.large === true
+    ? {
+        files: LARGE_MAX_FILES,
+        fileBytes: LARGE_MAX_FILE_BYTES,
+        totalBytes: LARGE_MAX_TOTAL_BYTES,
+        downloadBytes: LARGE_MAX_ARCHIVE_DOWNLOAD_BYTES,
+        tarBytes: LARGE_MAX_DECOMPRESSED_TAR_BYTES,
+      }
+    : {
+        files: MAX_FILES,
+        fileBytes: MAX_FILE_BYTES,
+        totalBytes: MAX_TOTAL_BYTES,
+        downloadBytes: MAX_ARCHIVE_DOWNLOAD_BYTES,
+        tarBytes: MAX_DECOMPRESSED_TAR_BYTES,
+      }
+}
+
 const FILE_TYPES = new Set(['File', 'OldFile', 'ContiguousFile'])
-const USER_AGENT = 'sch-skills/0.1.0'
+const USER_AGENT = 'sch-skills/0.2.0'
 
 function invalidGithub(message) {
   return new SchSkillsError('invalid-github', message, 400)
@@ -342,15 +374,16 @@ export async function fetchBytes(url, options = {}) {
 /**
  * Download the codeload archive for a parsed GitHub selection.
  * @param {ReturnType<typeof parseGitHubUrl>} spec
- * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number, maxBytes?: number }} [options]
+ * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number, maxBytes?: number, large?: boolean }} [options]
  * @returns {Promise<{ url: string, buffer: Buffer }>}
  */
 export async function downloadSkillArchive(spec, options = {}) {
+  const limits = limitsFor(options)
   const url = githubArchiveUrl(spec)
   const buffer = await fetchBytes(url, {
     fetchImpl: options.fetchImpl,
     timeoutMs: options.timeoutMs ?? 60_000,
-    maxBytes: options.maxBytes ?? MAX_ARCHIVE_DOWNLOAD_BYTES,
+    maxBytes: options.maxBytes ?? limits.downloadBytes,
   })
   return { url, buffer }
 }
@@ -423,7 +456,8 @@ async function hasGzipMagic(file) {
  * us keep inflating it. `onEntry` receives the live entry plus a `fail`
  * callback for asynchronous (data/end) validation errors.
  */
-async function walkTar(file, onEntry) {
+async function walkTar(file, onEntry, options = {}) {
+  const limits = limitsFor(options)
   const state = { failure: undefined, stream: undefined, currentEntry: undefined }
   const fail = (error) => {
     if (state.failure !== undefined) return
@@ -474,10 +508,10 @@ async function walkTar(file, onEntry) {
     const limiter = new Transform({
       transform(chunk, _encoding, callback) {
         decompressed += chunk.length
-        if (decompressed > MAX_DECOMPRESSED_TAR_BYTES) {
+        if (decompressed > limits.tarBytes) {
           callback(archiveTooLarge(
-            `压缩包解压后超过 ${MAX_DECOMPRESSED_TAR_BYTES} 字节上限`,
-            { limit: MAX_DECOMPRESSED_TAR_BYTES },
+            `压缩包解压后超过 ${limits.tarBytes} 字节上限`,
+            { limit: limits.tarBytes },
           ))
           return
         }
@@ -503,7 +537,7 @@ async function walkTar(file, onEntry) {
  * Pass 1: validate every member and return metadata only.
  * @param {string} file
  */
-async function scanArchiveEntries(file) {
+async function scanArchiveEntries(file, options = {}) {
   const entries = []
   const seen = new Map()
   await walkTar(file, (entry, fail) => {
@@ -540,7 +574,7 @@ async function scanArchiveEntries(file) {
       entries.push({ path, type: 'File', size: entry.size })
     }
     entry.resume()
-  })
+  }, options)
   // A regular file cannot also be an ancestor directory of another entry.
   const filePaths = new Set(entries.map(entry => entry.path.toLowerCase()))
   for (const entry of entries) {
@@ -635,8 +669,9 @@ function chooseArchiveLayout(entries, spec) {
  * @returns {Promise<{ name: string, description: string, title?: string,
  *   whenToUse?: string, skillPath: string, files: Map<string, Buffer>, digest: string }>}
  */
-export async function readSkillArchive(file, spec) {
-  const entries = await scanArchiveEntries(file)
+export async function readSkillArchive(file, spec, options = {}) {
+  const limits = limitsFor(options)
+  const entries = await scanArchiveEntries(file, options)
   if (entries.length === 0) {
     throw new SchSkillsError('skill-not-found', 'GitHub 仓库归档为空，未找到 SKILL.md', 404)
   }
@@ -670,22 +705,22 @@ export async function readSkillArchive(file, spec) {
     const relative = selectedDir === '' ? entry.path : entry.path.slice(selectedDir.length + 1)
     kept.set(relative, entry.size)
     total += entry.size
-    if (entry.size > MAX_FILE_BYTES) {
+    if (entry.size > limits.fileBytes) {
       throw archiveTooLarge(
-        `技能文件 ${relative} 为 ${entry.size} 字节，超过单文件 ${MAX_FILE_BYTES} 字节上限`,
-        { kind: 'file-size', file: relative, size: entry.size, limit: MAX_FILE_BYTES },
+        `技能文件 ${relative} 为 ${entry.size} 字节，超过单文件 ${limits.fileBytes} 字节上限`,
+        { kind: 'file-size', file: relative, size: entry.size, limit: limits.fileBytes },
       )
     }
-    if (kept.size > MAX_FILES) {
+    if (kept.size > limits.files) {
       throw archiveTooLarge(
-        `技能文件数超过 ${MAX_FILES} 个上限`,
-        { kind: 'file-count', count: kept.size, limit: MAX_FILES },
+        `技能文件数超过 ${limits.files} 个上限`,
+        { kind: 'file-count', count: kept.size, limit: limits.files },
       )
     }
-    if (total > MAX_TOTAL_BYTES) {
+    if (total > limits.totalBytes) {
       throw archiveTooLarge(
-        `技能文件总计 ${total} 字节，超过 ${MAX_TOTAL_BYTES} 字节上限`,
-        { kind: 'total-size', size: total, limit: MAX_TOTAL_BYTES },
+        `技能文件总计 ${total} 字节，超过 ${limits.totalBytes} 字节上限`,
+        { kind: 'total-size', size: total, limit: limits.totalBytes },
       )
     }
   }
@@ -732,7 +767,7 @@ export async function readSkillArchive(file, spec) {
       }
       files.set(relative, Buffer.concat(chunks, received))
     })
-  })
+  }, options)
   if (files.size !== kept.size) {
     throw new SchSkillsError('invalid-archive', '归档读取不完整，未能取得所选技能的全部文件', 400)
   }

@@ -9,8 +9,10 @@
 ## 功能
 
 - **技能页面**（左上角「技能」）：卡片展示技能名称、简介、GitHub 链接；分「已安装 / 可安装」。
-- **内置目录**：从本仓库 `main` 分支的 `catalog.json` 拉取（raw GitHub，带本地缓存与离线回退）。
+- **内置目录**：从本仓库 `main` 分支的 `catalog.json` 拉取（raw GitHub，带本地缓存与离线回退）。当前自带：`sch-skills-guide`、`ela-widget-tools`、`liquidglass`、`ppt-master`。
+- 每次打开「技能」页面会尝试重新拉取目录（失败时使用缓存并提示），也可点「刷新」强制更新。
 - **添加 GitHub 链接**：粘贴 GitHub 仓库 / `tree/<ref>/<path>` / `blob/.../SKILL.md` 链接，解析 SKILL.md 元数据后加入「我的」目录，再一键安装；带资源文件的 skill 会整目录安装。
+- **大型技能**：内置目录条目可声明 `large: true`（如 `ppt-master`，约 39 MB / 1.3 万文件）；安装/更新自动使用扩展上限。普通链接与自定义条目仍使用严格默认限制。
 - **直接添加 skill.md**：粘贴或选择本地 `SKILL.md` 文件，校验 frontmatter 后安装。
 - **安装 / 更新 / 删除**：
   - 安装到 `$DSH_HOME/skills/<name>/`（DSH 用户技能目录，全工作区可用）；
@@ -30,6 +32,8 @@
       "name": "显示名称",
       "description": "一句话简介",
       "github": "https://github.com/owner/repo/tree/main/path/to/skill",
+      "homepage": "https://github.com/owner/repo",
+      "large": false,
       "tags": ["optional"]
     }
   ]
@@ -38,7 +42,13 @@
 
 - `github` 支持：仓库根（仓库仅一个 SKILL.md 时）、`/tree/<ref>/<subdir>`、`/blob/<ref>/<subdir>/SKILL.md`、raw GitHub 文件链接。
 - 仓库含多个 skill 时必须带子目录，或指向具体的 `SKILL.md`。
-- 内置目录读取 `https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json`；`config.catalogUrl` 可覆盖。仓库当前预置一个使用指南示例（`examples/sch-skills-guide`），把自己喜欢的 skill 链接继续写进 `catalog.json`，所有用户即可看到。
+- `homepage`（可选）：原项目 GitHub 链接；卡片会在安装来源链接之外显示「原项目 GitHub」。
+- `large`（可选，仅可信内置条目）：使用扩展上限（20,000 文件、单文件 8 MB、总计 96 MB、下载 96 MB、解压流 160 MB）；默认仍为 200 文件、单 2 MB、总计 8 MB、下载 32 MB、解压流 64 MB。
+- 内置目录读取 `https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json`；`config.catalogUrl` 可覆盖。仓库当前预置使用指南示例（`examples/sch-skills-guide`）与三个新技能；把自己喜欢的 skill 链接继续写进 `catalog.json`，所有用户即可看到。
+- 当前三个新自带技能：
+  - `ela-widget-tools`：上游 [Liniyous/ElaWidgetTools](https://github.com/Liniyous/ElaWidgetTools) 是 Qt Widgets Fluent 组件库，没有 SKILL.md；本仓库 `skills/ela-widget-tools/SKILL.md` 提供选型、CMake 集成与排错指引。
+  - `liquidglass`：上游 [dilmurod3037729-max/liquidglass](https://github.com/dilmurod3037729-max/liquidglass) 是 Web/Qt/Windows 液态玻璃图形库，没有 SKILL.md；本仓库 `skills/liquidglass/SKILL.md` 提供平台选择与集成指引。
+  - `ppt-master`：直接安装上游 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) 的 `skills/ppt-master`（v7.2.0，大型，`large: true`）。
 - 用户自己添加的 GitHub 链接保存在本机 `$DSH_HOME/sch-skills/state.json` 的 `customCatalog`，不会写回仓库。
 
 ## 安装
@@ -95,6 +105,7 @@ lib/github.js     GitHub URL 解析 + 安全 tar 下载
 lib/routes.js     /api/sch-skills 路由
 client.js         Client 单文件（主面板「技能」+ 注册）
 catalog.json      内置技能目录
+skills/           本仓库自带的技能（ela-widget-tools / liquidglass 使用指引）
 examples/         随目录发布的示例 skill（sch-skills-guide）
 tests/            Node 内置测试
 docs/IMPLEMENTATION.md  实现契约

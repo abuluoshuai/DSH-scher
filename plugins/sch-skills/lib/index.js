@@ -15,7 +15,7 @@ import { registerRoutes } from './routes.js'
 export const name = 'sch-skills'
 
 /** Must equal `package.json`'s version. */
-export const VERSION = '0.1.0'
+export const VERSION = '0.2.0'
 
 function configString(config, key) {
   return config !== null && typeof config === 'object' && typeof config[key] === 'string' ? config[key] : ''

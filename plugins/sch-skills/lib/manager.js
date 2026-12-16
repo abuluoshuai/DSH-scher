@@ -147,6 +147,7 @@ function normalizeStateDocument(parsed, file) {
         ...(typeof raw.github === 'string' && raw.github !== '' ? { github: raw.github } : {}),
         ...(typeof raw.ref === 'string' && raw.ref !== '' ? { ref: raw.ref } : {}),
         ...(typeof raw.path === 'string' ? { path: raw.path } : {}),
+        ...(raw.large === true ? { large: true } : {}),
         digest,
         ...(typeof raw.installedAt === 'string' || (typeof raw.installedAt === 'number' && Number.isFinite(raw.installedAt))
           ? { installedAt: raw.installedAt }
@@ -204,12 +205,15 @@ function normalizeCatalog(raw) {
     const name = typeof item.name === 'string' && item.name.trim() !== '' ? item.name.trim() : id
     const description = typeof item.description === 'string' ? item.description : ''
     const tags = Array.isArray(item.tags) ? item.tags.filter(tag => typeof tag === 'string') : undefined
+    const homepage = typeof item.homepage === 'string' ? item.homepage.trim() : ''
     skills.push({
       id,
       name,
       description,
       github: item.github.trim(),
       ...(tags !== undefined && tags.length > 0 ? { tags } : {}),
+      ...(homepage !== '' && /^https?:\/\//i.test(homepage) ? { homepage } : {}),
+      ...(item.large === true ? { large: true } : {}),
     })
     seen.add(id)
   }
@@ -518,6 +522,8 @@ export function createSchSkills(options = {}) {
       description: raw.description,
       github: raw.github,
       ...(raw.tags !== undefined ? { tags: raw.tags } : {}),
+      ...(raw.homepage !== undefined ? { homepage: raw.homepage } : {}),
+      ...(raw.large === true ? { large: true } : {}),
       installed: installedNames.has(raw.id),
       ...(warnings.length > 0 ? { warnings } : {}),
     }
@@ -528,21 +534,21 @@ export function createSchSkills(options = {}) {
   }
 
   /** Download + validate one GitHub selection without touching state. */
-  async function inspectGitHubSpec(spec) {
+  async function inspectGitHubSpec(spec, options = {}) {
     await fs.mkdir(tmpDir, { recursive: true })
     const archiveFile = path.join(tmpDir, `archive-${process.pid}-${randomUUID()}.tar.gz`)
     try {
-      const { buffer } = await downloadSkillArchive(spec, { fetchImpl, timeoutMs: archiveTimeoutMs })
+      const { buffer } = await downloadSkillArchive(spec, { fetchImpl, timeoutMs: archiveTimeoutMs, large: options.large === true })
       await fs.writeFile(archiveFile, buffer)
-      return await readSkillArchive(archiveFile, spec)
+      return await readSkillArchive(archiveFile, spec, { large: options.large === true })
     } finally {
       await fs.rm(archiveFile, { force: true }).catch(() => {})
     }
   }
 
-  async function inspectGithubLink(github) {
+  async function inspectGithubLink(github, options = {}) {
     const spec = parseGitHubUrl(github)
-    const meta = await inspectGitHubSpec(spec)
+    const meta = await inspectGitHubSpec(spec, { large: options.large === true })
     return { spec, meta }
   }
 
@@ -853,6 +859,7 @@ export function createSchSkills(options = {}) {
         throw new SchSkillsError('invalid-kind', 'kind 只能是 "github" 或 "skillmd"', 400)
       }
       const overwrite = input.overwrite === true
+      const large = input.large === true
       let meta
       let spec
       let github
@@ -861,7 +868,7 @@ export function createSchSkills(options = {}) {
           throw new SchSkillsError('invalid-github', 'GitHub 安装需要 github 链接', 400)
         }
         github = input.github.trim()
-        const inspected = await inspectGithubLink(github)
+        const inspected = await inspectGithubLink(github, { large })
         spec = inspected.spec
         meta = inspected.meta
       } else {
@@ -916,6 +923,7 @@ export function createSchSkills(options = {}) {
         source: kind,
         ...(kind === 'github' ? { github, ref: spec.ref ?? 'HEAD' } : {}),
         ...(kind === 'github' && meta.skillPath !== '' ? { path: meta.skillPath } : {}),
+        ...(kind === 'github' && large ? { large: true } : {}),
         digest: meta.digest,
         installedAt: previous?.installedAt ?? stamp,
         updatedAt: stamp,
@@ -971,7 +979,8 @@ export function createSchSkills(options = {}) {
         // not make an update suddenly ambiguous.
         exact: true,
       }
-      const meta = await inspectGitHubSpec(effectiveSpec)
+      const large = record.large === true
+      const meta = await inspectGitHubSpec(effectiveSpec, { large })
       if (meta.name !== name) {
         throw new SchSkillsError(
           'name-changed',
@@ -1004,6 +1013,7 @@ export function createSchSkills(options = {}) {
         github: record.github,
         ref: effectiveSpec.ref,
         ...(meta.skillPath !== '' ? { path: meta.skillPath } : {}),
+        ...(large ? { large: true } : {}),
         digest: meta.digest,
         installedAt: record.installedAt ?? stamp,
         updatedAt: stamp,

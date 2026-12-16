@@ -438,9 +438,11 @@
       name: nameText !== '' ? nameText : id,
       description: asText(raw.description).trim(),
       github: asText(raw.github).trim(),
+      homepage: asText(raw.homepage).trim(),
       tags: normalizeTags(raw.tags),
       origin,
       installed: raw.installed === true,
+      large: raw.large === true,
       warnings: normalizeWarnings(raw.warnings),
     }
   }
@@ -1158,7 +1160,7 @@
           <div class="ss-card-heading">
             <div class="ss-card-title-row">
               <h3 class="ss-card-name">${escapeHtml(entry.name)}</h3>
-              <span class="ss-badges">${originBadge(entry.origin)}${alreadyInstalled ? '<span class="ss-badge ss-badge-local">已安装</span>' : ''}</span>
+              <span class="ss-badges">${originBadge(entry.origin)}${entry.large === true ? '<span class="ss-badge" title="下载内容较多，安装/更新可能较慢">大型技能</span>' : ''}${alreadyInstalled ? '<span class="ss-badge ss-badge-local">已安装</span>' : ''}</span>
             </div>
             ${entry.id !== entry.name ? `<span class="ss-card-id">${escapeHtml(entry.id)}</span>` : ''}
             <p class="ss-desc">${entry.description !== '' ? escapeHtml(entry.description) : '<span class="ss-dim">暂无简介</span>'}</p>
@@ -1167,6 +1169,7 @@
         ${cardWarnHtml(warnings)}
         <div class="ss-meta">
           ${hasGithub ? linkHtml(entry.github, '查看 GitHub 来源') : '<span class="ss-meta-quiet">缺少 GitHub 链接，无法安装</span>'}
+          ${entry.homepage !== '' ? linkHtml(entry.homepage, '原项目 GitHub') : ''}
           ${tags !== '' ? `<span class="ss-tags">${tags}</span>` : ''}
         </div>
         <div class="ss-card-actions">
@@ -1639,7 +1642,7 @@
       modal.error = ''
       render()
       try {
-        const entry = unwrapEntry(await api.install({ kind: 'github', github, overwrite: true }))
+        const entry = unwrapEntry(await api.install({ kind: 'github', github, overwrite: true, ...(modal.large === true ? { large: true } : {}) }))
         state.busy = null
         state.modal = null
         state.returnFocus = null
@@ -1680,7 +1683,7 @@
       state.busy = `install:${entry.key}`
       render()
       try {
-        const installed = unwrapEntry(await api.install({ kind: 'github', github: entry.github }))
+        const installed = unwrapEntry(await api.install({ kind: 'github', github: entry.github, ...(entry.large === true ? { large: true } : {}) }))
         state.busy = null
         state.notice = { kind: 'success', text: `已安装「${asText(installed?.name).trim() || entry.id}」。` }
         await loadData()
@@ -1693,6 +1696,7 @@
             source: 'catalog',
             entryKey: entry.key,
             github: entry.github,
+            ...(entry.large === true ? { large: true } : {}),
             label: entry.name,
             name: meta.name,
             managed: meta.managed,
@@ -1958,7 +1962,9 @@
     root.addEventListener('keydown', onKeyDown)
 
     render()
-    void loadData()
+    // Fetch a fresh built-in catalog when the page opens; if GitHub is offline
+    // the Host falls back to the cached catalog with a non-fatal warning.
+    void loadData({ refresh: true })
 
     return {
       el: root,

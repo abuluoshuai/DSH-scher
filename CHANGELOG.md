@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.49 — 2026-12-17
+
+- **sch-skills 0.2.0：内置目录新增 3 个自带技能**
+  - `ela-widget-tools`：上游 [Liniyous/ElaWidgetTools](https://github.com/Liniyous/ElaWidgetTools) 是 Qt Widgets 的 Fluent 组件库（没有 SKILL.md）；本仓库 `skills/ela-widget-tools/SKILL.md` 提供控件选型、CMake 集成、构建与排错指引，卡片保留原项目 GitHub 链接。
+  - `liquidglass`：上游 [dilmurod3037729-max/liquidglass](https://github.com/dilmurod3037729-max/liquidglass) 是 Web/Qt/Windows 液态玻璃图形库（没有 SKILL.md）；本仓库 `skills/liquidglass/SKILL.md` 提供平台选择、Web/PySide6/原生集成指引与原项目链接。
+  - `ppt-master`：直接安装上游 [hugohe3/ppt-master](https://github.com/hugohe3/ppt-master) 的 `skills/ppt-master`（v7.2.0，约 1.3 万文件 / 39 MB；含模板库与脚本）。
+- **sch-skills 扩展**：目录条目支持 `homepage`（原项目链接，卡片显示「原项目 GitHub」）与 `large`（可信内置大型技能）；`large` 安装/更新/覆盖确认使用扩展上限（20,000 文件、单文件 8 MB、总计 96 MB、下载 96 MB、解压流 160 MB），默认限制不变（200 文件 / 8 MB 等）。实测三项均可从目录安装，`ppt-master` 大型安装约 20 秒、更新约 48 秒；sch-skills 测试 47 项通过。
+- 打开「技能」页面时自动刷新一次内置目录，离线回退本地缓存；避免旧缓存让新条目看不到。
+- 独立仓库 [sch-skills](https://github.com/abuluoshuai/sch-skills) 同步发布 0.2.0（commit `e498c5e`）；`DSH-Scher` 内置副本同步，模块版本 0.2.0。
+
 ## 0.9.48 — 2026-12-17
 
 - **新增第 14 个子插件 `sch-skills` 0.1.0（技能管理，默认开启）**：

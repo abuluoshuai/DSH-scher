@@ -7,6 +7,31 @@
       "description": "使用 DSH-Scher「技能」页面：浏览/安装/更新/删除技能，添加 GitHub 链接或 skill.md，并理解技能目录、优先级与生效范围。",
       "github": "https://github.com/abuluoshuai/sch-skills/tree/main/examples/sch-skills-guide",
       "tags": ["guide"]
+    },
+    {
+      "id": "ela-widget-tools",
+      "name": "ElaWidgetTools",
+      "description": "Qt Widgets 的 Fluent 风格组件库：窗口/导航、输入控件、数据视图、主题与动画。内置技能提供控件选型、CMake 集成与使用指引（原项目 Liniyous/ElaWidgetTools，MIT）。",
+      "github": "https://github.com/abuluoshuai/sch-skills/tree/main/skills/ela-widget-tools",
+      "homepage": "https://github.com/Liniyous/ElaWidgetTools",
+      "tags": ["qt", "cpp", "ui", "fluent"]
+    },
+    {
+      "id": "liquidglass",
+      "name": "liquidglass",
+      "description": "实时液态玻璃效果：折射、色散、菲涅尔、磨砂与形状融合，覆盖 Web（WebGL2）、C++/Qt、Windows 原生与 PySide6（原项目 dilmurod3037729-max/liquidglass，MIT）。",
+      "github": "https://github.com/abuluoshuai/sch-skills/tree/main/skills/liquidglass",
+      "homepage": "https://github.com/dilmurod3037729-max/liquidglass",
+      "tags": ["webgl", "qt", "ui", "effect"]
+    },
+    {
+      "id": "ppt-master",
+      "name": "PPT Master",
+      "description": "AI 演示文稿工作流：生成可编辑 PPTX、图片转 PPTX、美化/重建页面、模板工作区与原生 PPTX 编辑，支持旁白、动画与演讲视频；含模板库（原项目 hugohe3/ppt-master v7.2.0，MIT）。",
+      "github": "https://github.com/hugohe3/ppt-master/tree/main/skills/ppt-master",
+      "homepage": "https://github.com/hugohe3/ppt-master",
+      "tags": ["pptx", "presentation", "design"],
+      "large": true
     }
   ]
 }
