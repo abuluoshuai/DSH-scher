@@ -169,12 +169,13 @@
 .dsh-tips-root .tips-md blockquote { margin: 13px 0; padding: 4px 0 4px 14px; border-left: 2px solid var(--nc-accent); color: color-mix(in srgb, var(--nc-ink) 72%, transparent); font-style: italic; }
 .dsh-tips-root .tips-md blockquote p { margin: 4px 0; }
 .dsh-tips-root .tips-md hr { border: 0; height: 1px; margin: 18px 0; background: color-mix(in srgb, var(--nc-ink) 16%, transparent); }
-.dsh-tips-root .tips-md .tips-table-wrap { margin: 13px 0; overflow-x: auto; border: 1px solid color-mix(in srgb, var(--nc-ink) 14%, transparent); border-radius: 10px; background: rgba(0,0,0,.14); -webkit-overflow-scrolling: touch; }
+.dsh-tips-root .tips-md .tips-table-wrap { margin: 13px 0; overflow-x: auto; border: 1px solid rgba(255,255,255,.26); border-radius: 10px; background: rgba(0,0,0,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.04); -webkit-overflow-scrolling: touch; }
 .dsh-tips-root .tips-md table.tips-table { width: 100%; border-collapse: collapse; border-spacing: 0; font-size: 12.5px; line-height: 1.65; color: color-mix(in srgb, var(--nc-ink) 90%, transparent); }
-.dsh-tips-root .tips-md table.tips-table th { padding: 9px 12px; text-align: left; font-weight: 650; color: var(--nc-ink); background: color-mix(in srgb, var(--nc-ink) 8%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--nc-ink) 16%, transparent); white-space: nowrap; vertical-align: bottom; }
-.dsh-tips-root .tips-md table.tips-table td { padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, var(--nc-ink) 10%, transparent); vertical-align: top; overflow-wrap: anywhere; }
+.dsh-tips-root .tips-md table.tips-table th { padding: 9px 12px; text-align: left; font-weight: 700; color: var(--nc-ink); background: rgba(255,255,255,.10); border-bottom: 1px solid rgba(255,255,255,.30); border-right: 1px solid rgba(255,255,255,.14); white-space: nowrap; vertical-align: bottom; }
+.dsh-tips-root .tips-md table.tips-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.14); border-right: 1px solid rgba(255,255,255,.11); vertical-align: top; overflow-wrap: anywhere; }
+.dsh-tips-root .tips-md table.tips-table th:last-child, .dsh-tips-root .tips-md table.tips-table td:last-child { border-right: 0; }
 .dsh-tips-root .tips-md table.tips-table tbody tr:last-child td { border-bottom: 0; }
-.dsh-tips-root .tips-md table.tips-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--nc-ink) 3%, transparent); }
+.dsh-tips-root .tips-md table.tips-table tbody tr:nth-child(even) td { background: rgba(255,255,255,.035); }
 .dsh-tips-root .tips-md table.tips-table p { margin: 0; }
 .dsh-tips-root .tips-md table.tips-table th:empty, .dsh-tips-root .tips-md table.tips-table td:empty { min-width: 28px; }
 .dsh-tips-root.variant-tab .tips-md .tips-table-wrap { margin: 10px 0; }
@@ -265,13 +266,25 @@
 `
 
   function ensureStyle() {
-    if (typeof document === 'undefined') return
-    if (document.getElementById('dsh-tips-style') !== null) return
+    if (typeof document === 'undefined' || document.head === null || document.head === undefined) return
+    // HMR / a plugin reload can leave the previous build's <style> in place.
+    // Always refresh its text so new CSS (e.g. table borders) is not lost while
+    // the old rules keep matching the new DOM.
+    const existing = document.getElementById('dsh-tips-style')
+    if (existing !== null) {
+      if (existing.textContent !== CSS) existing.textContent = CSS
+      return
+    }
     const style = document.createElement('style')
     style.id = 'dsh-tips-style'
     style.textContent = CSS
     document.head.appendChild(style)
   }
+
+  // Refresh/install the stylesheet at module evaluation, not only when an app
+  // mounts: a hot-reloaded client module must replace a stale style tag even if
+  // the already-mounted view is not remounted.
+  ensureStyle()
 
   // ── Markdown ─────────────────────────────────────────────────────────────
   function escapeHtml(value) {

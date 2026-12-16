@@ -50,7 +50,7 @@
   - 纯 JS 状态层：`createTipsStore({ api })`，共享 notes/status/error；HTTP API + 预览用 Memory API。
   - 纯 JS UI：`createApp({ variant: 'main' | 'tab', store })`，命令式 DOM；无 React 渲染依赖，便于预览与单测。
   - React 薄包装：`require('react')` 后负责挂载/卸载 UI、提供侧栏图标，并向 DSH 注册入口。
-  - Markdown：内置轻量 GFM 子集渲染器，先整体 HTML 转义，再生成安全标签；链接仅允许 `http(s)`；不渲染原始 HTML。支持标题 h1–h6、列表/任务清单、**表格（外侧竖线可选、列对齐、单元格内行内格式、行内代码中的竖线、转义竖线）**、引用、代码块（``` / ~~~）、分割线、粗体/斜体/删除线、行内代码与 http(s) 链接；表格仅在表头行与分隔行单元格数一致时识别。
+  - Markdown：内置轻量 GFM 子集渲染器，先整体 HTML 转义，再生成安全标签；链接仅允许 `http(s)`；不渲染原始 HTML。支持标题 h1–h6、列表/任务清单、**表格（外侧竖线可选、列对齐、单元格内行内格式、行内代码中的竖线、转义竖线；外框/表头底色/列间竖线/行线）**、引用、代码块（``` / ~~~）、分割线、粗体/斜体/删除线、行内代码与 http(s) 链接；表格仅在表头行与分隔行单元格数一致时识别。`ensureStyle()` 在模块加载时原地刷新 `<style id="dsh-tips-style">`，避免 HMR 后旧样式表残留。
   - 视图：列表 → 详情 → 编辑；删除二次确认；空态；加载/错误/重试；六色切换；`Esc` 返回；`Ctrl/Cmd+Enter` 保存。
 - 注册（`apply(ctx)`，插件 `inject: ['slots']`）：
   - `sidebar.panellist`：`id: dsh-tips`，`order: 87`，label `便笺`；图标组件接收 `{ size, active }`；点击由 DSH 打开主面板。
@@ -61,7 +61,7 @@
 
 ## 5. Scher 接入
 
-- 子插件目录：`plugins/dsh-tips/`，包名 `dsh-tips`，版本 `0.1.2`；`cordis.patch.yml` 中新增行 `id: dsh-tips`；位于 better-sidebar 行之后。
+- 子插件目录：`plugins/dsh-tips/`，包名 `dsh-tips`，版本 `0.1.3`；`cordis.patch.yml` 中新增行 `id: dsh-tips`；位于 better-sidebar 行之后。
 - `modules.json`：新增 `dsh-tips` 模块，`defaultSelected: true`，安装 Scher 时默认开启。
 - 随 Scher 分发源码与构建产物；README / CHANGELOG / 模块数（13 个）同步；Scher 版本 `0.9.43`。
 - 本仓库同时保留可独立安装的 `package.json` / `cordis.patch.yml`。
@@ -85,4 +85,4 @@
 - [x] 设计对照：4 列小卡、详情 Markdown、编辑/换色、删除确认；窄容器 2 列。
 - [x] 推送 DSH-Tips 与 DSH-Scher 两个仓库。
 - [x] 升级数据保护：更新版本不丢已有便笺；首次写入备份；旧数据/未知色兼容；新版本数据拒绝覆盖。
-- [x] Markdown 表格：无外侧竖线表格（`1|2|3` + `-|-|-` + `a|b|c`）、对齐、单元格行内格式、安全转义；23 项测试通过。
+- [x] Markdown 表格：无外侧竖线表格（`1|2|3` + `-|-|-` + `a|b|c`）、对齐、单元格行内格式、安全转义、清晰网格线与 HMR 样式刷新；24 项测试通过。

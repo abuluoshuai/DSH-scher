@@ -16,7 +16,7 @@ import { registerRoutes } from './routes.js'
 export const name = 'dsh-tips'
 
 /** Must equal `package.json`'s version. */
-export const VERSION = '0.1.2'
+export const VERSION = '0.1.3'
 
 /**
  * Mount the Host half.

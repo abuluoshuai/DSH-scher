@@ -99,6 +99,22 @@ test('non-tables, rules, extra headings and strikethrough behave without false p
   assert.match(preview.renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |'), /<table class="tips-table">/)
 })
 
+test('a stale injected stylesheet is refreshed in place on module load (HMR safety)', () => {
+  const existing = { id: 'dsh-tips-style', textContent: '/* old rules without table borders */' }
+  const appended = []
+  const fakeDocument = {
+    head: { appendChild(element) { appended.push(element) } },
+    getElementById(id) { return id === 'dsh-tips-style' ? existing : null },
+    createElement() { return { id: '', textContent: '' } },
+  }
+  loadClient({ document: fakeDocument })
+  assert.equal(appended.length, 0)
+  assert.match(existing.textContent, /table\.tips-table td/)
+  assert.match(existing.textContent, /border-right: 1px solid rgba\(255,255,255,\.11\)/)
+  assert.match(existing.textContent, /border-bottom: 1px solid rgba\(255,255,255,\.30\)/)
+  assert.match(existing.textContent, /\.tips-table-wrap/)
+})
+
 test('client module exposes a React mount seam and the registration seams', () => {
   const { loaded, preview } = loadClient()
   assert.equal(loaded.id, 'dsh-tips')
