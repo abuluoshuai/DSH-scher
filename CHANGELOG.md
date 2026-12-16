@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.41 — 2026-12-16
+
+- **dsh-terminal-keys 0.1.2**：不声明不存在的 `@deepseek-ai/dsh-client-shortcuts` client 包依赖；插件仅通过 `inject: ["shortcuts"]` 等待核心快捷键服务，避免 client 模块加载失败。
+
 ## 0.9.40 — 2026-12-16
 
 - **dsh-terminal-keys 0.1.1**：每次同步都重新确认终端焦点期间的 `recording(true)`，避免快捷键录制编辑器结束并清掉 recording 后、焦点仍回到终端时应用快捷键重新抢占按键；版本清理。

@@ -65,7 +65,7 @@
     - id: dsh-offwork-countdown
       name: './plugins/dsh-offwork-countdown/index.js'
 
-    # ── 终端快捷键优先（dsh-terminal-keys 0.1.1）────────────────────────────
+    # ── 终端快捷键优先（dsh-terminal-keys 0.1.2）────────────────────────────
     # Desktop 原生快捷键默认优先于终端；焦点在 .xterm 内时临时通过
     # shortcuts.recording() 暂停原生拦截和菜单快捷键，让 Ctrl+R/Ctrl+C/
     # Ctrl+W 等回到 PTY；焦点离开终端后恢复。Host 半边为空。

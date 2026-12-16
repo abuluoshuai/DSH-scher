@@ -1,6 +1,6 @@
 {
   "name": "dsh-terminal-keys",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Keep DSH Desktop application shortcuts out of terminal focus so Ctrl+R/Ctrl+C/Ctrl+W etc. reach the PTY.",
   "type": "module",
@@ -36,10 +36,7 @@
     },
     "client": {
       "platform": "web",
-      "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-client-shortcuts"
-      ]
+      "immediately": true
     }
   }
 }

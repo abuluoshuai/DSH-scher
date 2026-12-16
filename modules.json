@@ -55,7 +55,7 @@
       "id": "terminal-keys",
       "row": "terminal-keys",
       "package": "dsh-terminal-keys",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "directory": "plugins/dsh-terminal-keys",
       "title": {
         "zh": "终端快捷键优先",
