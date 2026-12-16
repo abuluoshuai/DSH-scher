@@ -18,3 +18,4 @@ jobs:
       - run: node scripts/verify-install.mjs
       - run: node --test "plugins/dsh-tips/tests/*.test.mjs"
       - run: node --test "plugins/sch-skills/tests/*.test.mjs"
+      - run: node --test "scripts/install-progress.test.mjs"

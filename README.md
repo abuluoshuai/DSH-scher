@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.49-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.50-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -114,6 +114,12 @@
 > `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 14 行加载，便笺、表格与现有数据
 > 正常。0.9.47 起新增安装自检脚本与本文档更新，功能未变。
 
+**让 Agent 从 GitHub 代装时的进度播报**：Agent 会先发一条带进度条的「开始安装」消息（说明拉依赖约需
+1–3 分钟、期间可能无新输出），依赖装好后每启用一个模块就发一条「✅ 某模块已安装并启用」，最后再发
+完成消息；这不是安装完才补发的总结。协议与命令见 [INSTALL.md](INSTALL.md) 第 0、3 节和
+[`scripts/install-progress.mjs`](scripts/install-progress.mjs)。直接在最左边 Plugins 页点 Add plugin
+则由 DSH 自己的安装界面显示进度。
+
 ## 从本地目录安装（开发/本机）
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
@@ -126,32 +132,32 @@
 
 > 这段是给「让 DSH 从 GitHub 自主安装本仓库」用的行为约定：**不要一次全装**。按下面的顺序
 > 逐个询问用户，遇到相互依赖与外部前提必须重点提醒。更完整的逐模块问答话术见
-> [INSTALL.md](INSTALL.md)。
+> [INSTALL.md](INSTALL.md)。**安装期间必须播报进度**：用 `scripts/install-progress.mjs` 在开始、
+> 依赖完成、每个模块启用后和完成时各发一条带进度条的消息，不能静默到最后才说话。
 
-1. **先只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 14 个模块全挂上再拆。从 GitHub 安装若返回
-   `pendingBuilds`（实测为 `cpu-features`、`ssh2`），先请用户确认构建，再带
-   `approvedBuilds` 重试。
-2. **读模块目录**：[modules.json](modules.json)，或运行
+1. **先读模块目录并与用户确认选择**：[modules.json](modules.json)，或运行
    `node scripts/select-modules.mjs list`（`--json` 供 Agent 解析）。把模块清单**逐条**问
    用户「这个需要吗？」——一次只问一个，附一句话说明和体积。`im`、`feishu-notify`、
    `comfyui` 默认关闭，只有用户明确要才启用。
-3. **重点提醒相互依赖与外部前提**（见下表）——这类提醒不能省，否则用户按默认装完才发现
+2. **重点提醒相互依赖与外部前提**（见下表）——这类提醒不能省，否则用户按默认装完才发现
    缺东西。
-4. **把选择写进 profile**：
+3. **开始进度**：`node scripts/install-progress.mjs begin --modules <选中 ids | defaults | none>`，
+   把输出发到对话（含初始进度条、长耗时提示、将安装/未选择清单）。
+4. **只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
+   或 GitHub 地址），`enabled: false`。这样不会先把 14 个模块全挂上再拆。从 GitHub 安装若返回
+   `pendingBuilds`（实测为 `cpu-features`、`ssh2`），先请用户确认构建，再带
+   `approvedBuilds` 重试。依赖装好后执行 `node scripts/install-progress.mjs prepared` 并把输出
+   发到对话。
+5. **逐个启用并播报**：`set_bundle target="dsh-scher" enabled=true`，先关闭全部 14 行，再按
+   `modules.json` 顺序对选中的模块逐个 `set_plugin ... enabled=true`；**每成功一个**，执行
+   `node scripts/install-progress.mjs next --module <id>` 并立刻把输出发到对话。完整步骤与
+   row 对照见 [INSTALL.md](INSTALL.md) 第 3 节。
+6. **收尾**：全部启用后发 `install-progress.mjs finish` 的输出；汇报装了哪些、跳过了哪些、
+   每个装上的模块有什么外部前提需要用户自己准备。
 
-   ```sh
-   # 用户选「默认」时（im / feishu-notify / comfyui 不启用）
-   node scripts/select-modules.mjs apply --modules defaults
-   # 或按实际选择启用
-   node scripts/select-modules.mjs apply --modules color-style,ws-recency,better-sidebar,remote
-   ```
-
-   未选中的行会被写成 `disabled: true`（只动 profile 里由脚本维护的那段块）；`--dry-run`
-   先预览，`--json` 给 Agent 读。**更新已有安装时不要重跑这一步**，profile 里已有的选择
-   会原样保留；默认值只在首次安装时生效。
-5. **启用组合包**：在 Plugins 里启用 **Scher**，按提示重启 DSH（或停用再启用触发 HMR 重组合）。
-6. **汇报**：装了哪些模块、跳过了哪些、每个装上的模块有什么外部前提需要用户自己准备。
+> 只想在装好之后改选择，可用 `node scripts/select-modules.mjs apply --modules …`（会一次写入
+> profile 中由脚本维护的块）。批量切换没有逐模块播报，不用于 Agent 对话安装的默认流程。
+> **更新已有安装时不要重跑模块选择器**，profile 里已有的选择会原样保留。
 
 ### 模块依赖与外部前提
 
@@ -185,7 +191,7 @@ node scripts/verify-install.mjs
 
 检查 14 个 Loader 行、14 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
 没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
-（另跑便笺测试 24 项与 sch-skills 测试）。
+（另跑便笺测试 24 项、sch-skills 测试 47 项与安装进度助手测试 5 项）。
 
 ## 依赖
 
@@ -219,7 +225,7 @@ Client 半边全部是预构建产物（各插件的 `client.js` / `lib/client*.
 DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
-├── scripts/              # select-modules.mjs：维护 profile 里的模块选择
+├── scripts/              # select-modules.mjs：维护模块选择；install-progress.mjs：安装进度播报
 ├── cordis.patch.yml      # 十四个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）

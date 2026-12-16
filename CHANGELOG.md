@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.50 — 2026-12-17
+
+- **安装进度播报（Agent 代装流程）**：之前 Agent 从 GitHub 安装时可能长时间不发言，用户以为卡住。
+  - 新增 `scripts/install-progress.mjs`（零依赖 CLI）+ 5 项测试：`begin` → `prepared` → 每启用一个模块一次 `next` → `finish`，每次输出带 Unicode 进度条（`进度 [███░░░░░░░] 3/12`）的短消息，可直接发到对话。
+  - `begin` 会在安装前说明拉取 GitHub/依赖约需 1–3 分钟且可能无新输出，不属于卡死；`prepared` 在依赖装好后立即发出；之后每成功启用一个模块就发一条「✅ 某模块已安装并启用」，最后发完成消息；不再静默到最后。
+  - `INSTALL.md` 重写为进度优先的 Agent 流程：先问完模块选择，`begin` 后 `install_bundle enabled=false`、`prepared`，`set_bundle true` 后关闭全部 14 行，再按 `modules.json` 顺序逐个 `set_plugin enabled=true` 并逐条 `next` 播报；新增 `AGENTS.md` 强调此约定，README 同步。
+  - 更新已有安装时不重跑选择器，用 `begin --modules <当前启用>` 播报；直接在最左边 Plugins 页 Add plugin 时由 DSH 自己的界面显示进度（对话播报只适用于 Agent 代装）。
+- 顺带补上 INSTALL.md 模块/行对照表里漏掉的 `terminal-keys` 行；测试合计：便笺 24 + sch-skills 47 + 安装进度 5。
+
 ## 0.9.49 — 2026-12-17
 
 - **sch-skills 0.2.0：内置目录新增 3 个自带技能**
