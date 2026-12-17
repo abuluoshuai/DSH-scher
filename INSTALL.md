@@ -77,7 +77,7 @@ node /tmp/dsh-scher-install-progress.mjs begin --modules defaults
 | 模块 | 关系 | 怎么提醒 |
 | --- | --- | --- |
 | `remote` | 与 `better-sidebar` 相互配合 | 「远程资源管理器 / 远程文件 / 终端会注册进右侧栏；不装右侧栏就只用 DSH 原生侧栏。**建议一起装**」 |
-| `dsh-tips` | 与 `better-sidebar` 相互配合 | 「右侧栏与底栏的『便笺』标签会注册进 better-sidebar；不装右侧栏时左上角『便笺』主面板仍可用。**建议一起装**」 |
+| `dsh-tips` | 与 `better-sidebar` 相互配合；桌面便笺为可选能力 | 「右侧栏与底栏的『便笺』标签会注册进 better-sidebar；不装右侧栏时左上角『便笺』主面板仍可用。**建议一起装**。0.2.0 的『钉到桌面』磨砂玻璃窗按需复用 `$DSH_HOME/electron`（与 pet 共用缓存；首次可能下载约 100MB 级 Electron）；无图形桌面/远程环境不可用，但普通便笺仍可用」 |
 | `sch-skills` | 使用 DSH 自带的 skill 插件 | 「技能安装到 `$DSH_HOME/skills`；standard/创造/PTC 会话生效，chat/minimal 不加载 skill；同名项目技能、内置 `computer-use`/`dsh-doc` 等会优先，页面会警告。默认开启，无需额外启用 skill 行」 |
 | `system-monitor` | 依赖 `remote` 才能看远程主机 | 「只装系统监控只能看本机；要监控远程工作区所在主机，需要同时装远程工作区」 |
 | `color-style` | 包含任务栏闪烁（仅 Windows） | 「配色全平台可用；会话完成时闪烁任务栏是 Windows-only，依赖系统 PowerShell，可在 `config.taskbarFlash.enabled` 单独关闭」 |

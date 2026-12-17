@@ -11,12 +11,13 @@
 
 import { createTipsStore } from './store.js'
 import { registerRoutes } from './routes.js'
+import { createDesktopManager } from './desktop.js'
 
 /** Plugin id; equals the package name and the Loader row id. */
 export const name = 'dsh-tips'
 
 /** Must equal `package.json`'s version. */
-export const VERSION = '0.1.3'
+export const VERSION = '0.2.0'
 
 /**
  * Mount the Host half.
@@ -32,18 +33,37 @@ export function apply(ctx, rawConfig) {
   const store = createTipsStore({ home })
 
   ctx.inject(['webServer'], (webCtx) => {
+    let manager
     try {
-      const dispose = registerRoutes(webCtx, store, { version: VERSION }, logger)
-      logger?.info?.(`dsh-tips v${VERSION}: 接口已挂在 ${'/api/dsh-tips'}，数据文件 ${store.file}`)
+      manager = createDesktopManager({ store, home, logger })
+      const dispose = registerRoutes(webCtx, store, { version: VERSION }, logger, { desktop: manager })
+      // Restoring desktop sticky notes happens asynchronously and must never
+      // block DSH startup. Failure is logged/kept in GET /desktop's error field.
+      void manager.restore().catch(error => {
+        logger?.warn?.(`dsh-tips: 恢复桌面便笺失败（不影响 DSH）：${error?.message ?? error}`)
+      })
+      logger?.info?.(
+        `dsh-tips v${VERSION}: 接口已挂在 ${'/api/dsh-tips'}，数据文件 ${store.file}，桌面状态 ${manager.file}`,
+      )
       return () => {
         try {
           dispose?.()
         } catch {
           /* unloading must not throw */
         }
+        try {
+          return manager.dispose()
+        } catch {
+          return undefined
+        }
       }
     } catch (error) {
       logger?.error?.(`dsh-tips: 接口注册失败：${error?.stack ?? error}`)
+      try {
+        void manager?.dispose()
+      } catch {
+        /* ignore */
+      }
       return () => {}
     }
   })

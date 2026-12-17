@@ -136,7 +136,8 @@ function parseDocument(text, file) {
   return notes
 }
 
-async function atomicWriteJson(file, document) {
+/** Write one JSON document atomically (temp file + rename). Shared with the desktop state. */
+export async function atomicWriteJson(file, document) {
   const dir = path.dirname(file)
   await fs.mkdir(dir, { recursive: true })
   const data = `${JSON.stringify(document, null, 2)}\n`
@@ -161,7 +162,7 @@ async function atomicWriteJson(file, document) {
  * Create a note store bound to one JSON file.
  *
  * @param {{ home?: string, filePath?: string, clock?: () => number, id?: () => string }} [options]
- * @returns {{ file: string, list: () => Promise<object[]>, create: (input: object) => Promise<object>, update: (id: string, patch: object) => Promise<object | null>, remove: (id: string) => Promise<boolean> }}
+ * @returns {{ file: string, list: () => Promise<object[]>, create: (input: object) => Promise<object>, update: (id: string, patch: object, options?: { expectedUpdatedAt?: number }) => Promise<object | null>, remove: (id: string) => Promise<boolean> }}
  */
 export function createTipsStore(options = {}) {
   const file = typeof options.filePath === 'string' && options.filePath !== ''
@@ -249,7 +250,7 @@ export function createTipsStore(options = {}) {
     })
   }
 
-  function update(id, patch) {
+  function update(id, patch, options = {}) {
     return enqueue(async () => {
       if (typeof id !== 'string' || id === '') throw new TipsError('invalid-id', '缺少便笺 id')
       const body = readInput(patch)
@@ -260,6 +261,14 @@ export function createTipsStore(options = {}) {
       const index = notes.findIndex(note => note.id === id)
       if (index === -1) return null
       const current = notes[index]
+      // Optional compare-and-set used by the desktop window editor: refuse to
+      // overwrite a note that changed since the edit started. Existing callers
+      // pass no options and keep the unconditional behaviour.
+      if (options !== null && typeof options === 'object' && options.expectedUpdatedAt !== undefined) {
+        if (current.updatedAt !== options.expectedUpdatedAt) {
+          throw new TipsError('conflict', '便笺已在其它位置更新，请先载入最新内容', 409)
+        }
+      }
       const nextNote = {
         ...current,
         ...(title === undefined ? {} : { title }),

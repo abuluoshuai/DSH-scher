@@ -1,397 +1,461 @@
 {
-  "schemaVersion": 1,
-  "bundle": "dsh-scher",
-  "note": "每个模块对应 Scher bundle patch 里的一行 Loader 行；选择性安装 = 用 profile 的 cordis.patch.yml 给未选中的行加 disabled: true。scripts/select-modules.mjs 会读取本清单、提示相互依赖，并维护 profile 里的选中块。",
-  "modules": [
-    {
-      "id": "color-style",
-      "row": "color-style",
-      "package": "dsh-color-style",
-      "version": "0.8.5",
-      "directory": "plugins/dsh-color-style",
-      "title": {
-        "zh": "配色方案 + 完成时闪烁任务栏",
-        "en": "Colour schemes + taskbar flash"
-      },
-      "summary": {
-        "zh": "十套 Markdown 阅读配色，控制整窗背景、正文排版与侧栏主区；消息输入区域可以单独自定义文字颜色与背景色；Host 半边在会话完成一轮、或需要你审批/回答提问而窗口不在前台时闪烁 Windows 任务栏图标。",
-        "en": "Ten reading palettes for the whole window and rendered Markdown, custom text/background colours for the message input; the Host half flashes the Windows taskbar when a Session finishes a turn or needs the user (approval / structured question) while the window is out of focus."
-      },
-      "sizeMB": 0.2,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。 当前会话行加 1px 品牌色边框，和任务状态底色同时存在。 支持 DSH 0.3 (0.8.3)。 注入 uiSession.sessionStatus 以恢复 DSH 0.3 的会话状态色/波浪扫光（0.8.4）。 停留在插件/待办等主面板时完成的会话保持完成未读，回到会话后清除（0.8.5）。",
-        "en": "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it. The current session row gets a 1px brand-color border that coexists with task-status backgrounds. Supports DSH 0.3 (0.8.3). Injects uiSession.sessionStatus to restore DSH 0.3 session state colors/shimmer (0.8.4). A turn that finishes while a Plugins/Todo main panel is open remains finished-unread and clears when returning to that session (0.8.5)."
-      }
-    },
-    {
-      "id": "ws-recency",
-      "row": "ws-recency",
-      "package": "dsh-ws-recency",
-      "version": "0.27.3",
-      "directory": "plugins/dsh-ws-recency",
-      "title": {
-        "zh": "工作区最近顺序侧栏",
-        "en": "Workspace recency sidebar"
-      },
-      "summary": {
-        "zh": "侧栏工作区按最近活跃排序、拖动/图钉置顶、历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；**本地定制**：「历史」页直接读取会话日志列出全部真人提问，进入时停在最近提问，点击气泡跳回原消息。",
-        "en": "Sidebar workspace recency ordering, pinning, folding, archive/trash, token stats, move/handoff, and content search; locally adds a History view that reads the durable session log for every human prompt, lands on the most recent one, and jumps back to its turn."
-      },
-      "sizeMB": 0.34,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.3)。 源码随 Scher 一起保留。",
-        "en": "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.2). Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "terminal-keys",
-      "row": "terminal-keys",
-      "package": "dsh-terminal-keys",
-      "version": "0.1.2",
-      "directory": "plugins/dsh-terminal-keys",
-      "title": {
-        "zh": "终端快捷键优先",
-        "en": "Terminal shortcut priority"
-      },
-      "summary": {
-        "zh": "当键盘焦点在终端内时，暂停 DSH Desktop 的全局快捷键拦截，让 Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z 等按键回到 shell；焦点离开终端后自动恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端。",
-        "en": "While keyboard focus is inside a terminal, suspends DSH Desktop global shortcut interception so Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z reach the shell; restores on blur. Covers sidebar, bottom workbench and local/remote/multi-platform remote terminals."
-      },
-      "sizeMB": 0.01,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "Desktop only：使用 ctx.shortcuts.recording(active) 暂停原生拦截和菜单快捷键；Web/Linux Web 不需要。快捷键录制编辑器打开时不会覆盖其录制状态。",
-        "en": "Desktop only: uses ctx.shortcuts.recording(active) to pause native interception and menu shortcuts; not needed in Web/Linux Web. Leaves the shortcut recorder state alone while its editor is open."
-      }
-    },
-    {
-      "id": "better-sidebar",
-      "row": "better-sidebar",
-      "package": "dsh-better-sidebar",
-      "version": "0.35.1",
-      "directory": "plugins/dsh-better-sidebar",
-      "title": {
-        "zh": "右侧栏",
-        "en": "Better sidebar"
-      },
-      "summary": {
-        "zh": "右侧栏：文件树、编辑器、Git 变更、任务、侧边对话，按会话隔离；并向其它插件提供注册侧栏标签页的服务。",
-        "en": "Right sidebar with file tree, editor, Git changes, tasks and side chat, isolated per conversation; also exposes the tab-registration service other plugins use."
-      },
-      "sizeMB": 12.27,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。 合并上游 0.35.1 支持 DSH 0.3，并保留底部终端 Shell 选择（远程 SSH）与双列分屏定制。 源码随 Scher 一起保留。",
-        "en": "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s. Merged upstream 0.35.1 for DSH 0.3 while keeping custom bottom-terminal shell picker (remote SSH) and split-right columns. Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "remote",
-      "row": "dsh-remote",
-      "package": "dsh-remote",
-      "version": "1.6.15",
-      "directory": "plugins/dsh-remote",
-      "title": {
-        "zh": "远程工作区",
-        "en": "Remote workspaces"
-      },
-      "summary": {
-        "zh": "SSH 远程工作区：远程终端、文件浏览与搜索、Git diff、X11 转发、macOS 主机支持，并提供远端改码/构建/测试的 Agent 工具。",
-        "en": "SSH remote workspaces: remote terminals, file browsing and search, Git diffs, X11 forwarding, macOS hosts, and workspace-bound Agent tools."
-      },
-      "sizeMB": 1.66,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [
-        "better-sidebar"
-      ],
-      "recommendsWhy": {
-        "better-sidebar": "远程资源管理器、远程文件与终端会注册进右侧栏；没有右侧栏时只能用 DSH 原生侧栏。"
-      },
-      "external": [
-        {
-          "name": "ssh-hosts",
-          "zh": "至少一台可通过 SSH 连上的远程主机（密码或密钥，X11 转发还需要远端装好 X 客户端并设置 DISPLAY）。",
-          "en": "At least one SSH-reachable host (password or key; X11 forwarding also needs an X client and DISPLAY on the remote side)."
-        }
-      ],
-      "notes": {
-        "zh": "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。 远程文件夹大小统计：/du 只返回根目录 4KB 时回退到 SFTP 递归遍历，客户端也不再拿目录 inode 大小兜底。 IDE 模式按钮默认隐藏（布局默认本就关闭），需要时在 dsh-remote 设置里打开。 源码随 Scher 一起保留。 恢复本地 X11 转发（仅 remote ssh 终端：机器设置勾选 X11 转发，-X/-Y，DISPLAY / WSLg 自动发现）。 X11 转发默认开启（-X），可在机器设置取消；默认 DISPLAY 为进程 env 或 127.0.0.1:0.0。",
-        "en": "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin's SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output. Remote folder sizes fall back to an SFTP recursive walk when /du returns only the 4 KiB root row; the client no longer falls back to a directory inode size. The IDE mode button is hidden by default (the layout already defaults to off); enable it in dsh-remote settings when needed. Source is kept inside Scher. Restored local X11 forwarding (remote ssh terminal only: machine X11 forwarding setting, -X/-Y, DISPLAY / WSLg discovery). X11 forwarding is on by default (-X) and can be unchecked per machine; DISPLAY falls back to env or 127.0.0.1:0.0."
-      }
-    },
-    {
-      "id": "countdown",
-      "row": "dsh-offwork-countdown",
-      "package": "dsh-offwork-countdown",
-      "version": "0.2.6",
-      "directory": "plugins/dsh-offwork-countdown",
-      "title": {
-        "zh": "下班倒计时",
-        "en": "Off-work countdown"
-      },
-      "summary": {
-        "zh": "输入框下方的下班倒计时胶囊，到点后转成加班计时；到点由 Host 先闪烁任务栏，回到前台再播放可定制烟花（9 种样式 + 范围/密度/时长，设置里可预览）。",
-        "en": "A countdown pill under the composer that turns into an overtime timer after the end time; the Host flashes the taskbar at the end time and the configurable fireworks (9 styles plus scope/density/duration) play once the window is in the foreground."
-      },
-      "sizeMB": 0.05,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "无依赖，可单独安装。设置保存在 $DSH_HOME/offwork-countdown/settings.json（升级/重启不重置）；到点由 Host 侧定时闪任务栏，页面在后台被节流也不会漏；上下班时间用自绘两列选择器（不循环、点分钟即收起）。 源码随 Scher 一起保留。",
-        "en": "No dependencies; safe to install alone. Settings live in $DSH_HOME/offwork-countdown/settings.json (survive updates/restarts); the Host schedules the taskbar flash, so background tab throttling cannot skip it; time fields use a custom two-column picker (no wrap, closes on minute pick). Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "system-monitor",
-      "row": "system-monitor",
-      "package": "dsh-system-monitor",
-      "version": "0.2.1",
-      "directory": "plugins/dsh-system-monitor",
-      "title": {
-        "zh": "系统监控",
-        "en": "System monitor"
-      },
-      "summary": {
-        "zh": "dock 里的 CPU／内存／显卡／显存进度条；本机与 dsh-remote 远程工作区主机都可采集，支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列。",
-        "en": "CPU, memory, GPU and VRAM bars in the dock, for the local Host or a dsh-remote SSH workspace; supports Windows/Linux/macOS and NVIDIA/AMD/Apple M Series GPUs."
-      },
-      "sizeMB": 0.06,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [
-        "remote"
-      ],
-      "recommendsWhy": {
-        "remote": "要监控远程工作区所在主机，需要 dsh-remote 提供的远程会话；只装本模块只看本机。"
-      },
-      "external": [],
-      "notes": {
-        "zh": "无依赖。Windows 非 NVIDIA 显卡走 WMI GPU Engine 性能计数器；Linux AMD 走 amdgpu sysfs；Apple M 系列走 ioreg IOAccelerator/AGXAccelerator。装了「远程工作区」时，snapshot 会带 sessionId，通过 dshRemote.exec 在远程 Linux/macOS 主机执行同一套只读采集脚本；没有远程绑定或远程不可达时回退本机。",
-        "en": "No dependencies. Windows non-NVIDIA GPUs use the WMI GPU Engine counters; Linux AMD uses amdgpu sysfs; Apple M Series uses ioreg IOAccelerator/AGXAccelerator. With Remote workspaces installed, the snapshot carries the session id and runs the same read-only probe on the remote Linux/macOS host through dshRemote.exec, falling back to the local Host when there is no remote binding or the host is unreachable."
-      }
-    },
-    {
-      "id": "pet",
-      "row": "dsh-pet",
-      "package": "dsh-pet",
-      "version": "0.4.14",
-      "directory": "plugins/dsh-pet",
-      "title": {
-        "zh": "桌面宠物（大肥鱼）",
-        "en": "Desktop pet (dsh-pet)"
-      },
-      "summary": {
-        "zh": "住在 DSH 里的桌面宠物：一百余段透明动画，待机/玩耍/工作/对话/睡觉，可多开、拖拽甩抛、屏幕漫游；跟随会话事件切换工作状态，支持余额、待办、天气、系统通知与语音。浏览器 overlay、桌面透明置顶窗、独立模式三种形态。",
-        "en": "A desktop pet inside DSH: 100+ transparent animations for idle, play, work, chat and sleep; multiple pets, drag/throw physics, screen roaming, session work-status reactions, balance, todos, weather, system notifications and voice. Runs as a browser overlay, a transparent desktop window, or standalone."
-      },
-      "sizeMB": 76.7,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [
-        "better-sidebar"
-      ],
-      "external": [
-        {
-          "name": "desktop-runtime",
-          "zh": "桌面透明置顶窗模式需要 Electron（首次使用会按平台自动下载；浏览器 overlay 不需要）。",
-          "en": "The transparent desktop window needs Electron (downloaded automatically per platform on first use; the browser overlay does not)."
-        }
-      ],
-      "notes": {
-        "zh": "原作者 PC2005-cloud：https://github.com/PC2005-cloud/dsh-pet。代码 MIT；动画/图片素材为 CC BY-NC-SA 4.0，禁止商用；二创、改版、换皮或整合在 GitHub / 官网等公开渠道必须附上作者项目地址。宠物形象「大肥鱼」非 DeepSeek 官方形象，原型出自 B 站 @上善无形，DeepSeek 版设计出自 @ZipZipPipe。 集成方式：移除上游的 dsh.bundle.patch 元数据，作为 Scher 内的普通插件行挂载，不再是独立 bundle；在 Scher 模块列表里开关。 默认显示位置改为「仅桌面」（display=desktop），并默认 confineToScreen=true：抛掷与自主漫游只在宠物当前所在的那块屏幕内活动，不跨显示器。 新增「监工」菜单：停止显示会话工作进度，改为从全局待办读取最近截止日的未完成项，按优先级逐条气泡提醒；每 10 分钟一轮，每条停留 5 秒、间隔 2 秒，文字颜色随优先级（紧急红/高橙/普通蓝/低灰）。 「监工」网页 overlay 与桌面透明窗都支持；桌面 helper 通过宿主新增的 /dsh-pet-7340/supervisor/todos 读取待办，不依赖跨域全局待办 HTTP。 监工范围修正：包含全部未完成（含「未开始」open），优先提醒所有过期项和最近到期日；全部待办都没有截止时间时退化为按优先级提醒全部未完成项；开启后立即输出第一轮，空清单显示「监工中：暂无可提醒待办」。 监工最终规则：只提醒有截止时间的未完成项；所有过期项按到期日从早到晚，且无论是否有过期项都提醒最近到期日当天的全部未完成项；无截止时间的条目不参与，无可提醒项时显示「全都干完啦，真开心！」。 空清单文案改为「全都干完啦！开始炫大白饭！」。 过期待办气泡文案加前缀「已过期：」。 兼容 DSH 0.3：dsh-pet 的 peerDependencies 扩到 0.3.x，Cordis 4.2/React 19 接受。 余额刷新在 DSH 启动早期遇到账号服务未就绪时自动延迟 4 秒重试一次。 0.4.14 补充 engines.dsh，声明支持 DSH 0.3.0-rc.2。 源码随 Scher 一起保留。",
-        "en": "Original author PC2005-cloud: https://github.com/PC2005-cloud/dsh-pet. Code MIT; animation/image assets CC BY-NC-SA 4.0, non-commercial only. Forks, reskins and integrations must link the original project on public channels. The character is not an official DeepSeek mascot; see ATTRIBUTION.md. Integration: the upstream dsh.bundle.patch metadata is removed; it mounts as a normal Scher plugin row, not a separate bundle, and is toggled from the Scher module list. Default display is now desktop-only (display=desktop) and confineToScreen=true: throwing and autonomous roaming stay inside the pet's current display instead of crossing monitors. New Supervisor menu item: replaces DSH work-status bubbles with reminders from the global todo list. It takes unfinished todos on the nearest due date, sorts by priority, shows each for 5s with a 2s gap every 10 minutes, and colors the text by priority (urgent red / high orange / normal blue / low gray). Supervisor is implemented in both the web overlay and the desktop helper; the helper reads todos through the new /dsh-pet-7340/supervisor/todos host route instead of cross-origin global-todo HTTP. Supervisor scope fixed: includes every unfinished todo (including open / not started), prioritises all overdue items and the nearest due date, falls back to all unfinished todos when none have a due date, and emits the first round immediately on activation. An empty list shows a status bubble. Final supervisor rule: only unfinished todos with a due date; every overdue item is reminded first (oldest due date first), and the complete nearest-due-date day is always included even when overdue items exist. Undated todos are ignored; when nothing is remindable it says \"全都干完啦，真开心！\". Empty-list copy is now \"全都干完啦！开始炫大白饭！\". Overdue reminder bubbles are prefixed with \"已过期：\". DSH 0.3 compatibility: dsh-pet peers accept 0.3.x, Cordis 4.2 and React 19. Balance refresh retries once after 4s when the DSH account service is not ready during early startup. 0.4.14 adds engines.dsh declaring DSH 0.3.0-rc.2 support. Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "global-todo",
-      "row": "global-todo",
-      "package": "dsh-global-todo",
-      "version": "0.24.4",
-      "directory": "plugins/dsh-global-todo",
-      "title": {
-        "zh": "全局待办",
-        "en": "Global todos"
-      },
-      "summary": {
-        "zh": "跨会话待办清单（可注册到侧栏）：Agent 报「完成」只进待确认、人点头才算数；支持树形子事项（父指针、父状态派生、进度环）、自动/手动拆分、整体或单独派发、步骤计划、文档与地址、多机同步。",
-        "en": "Cross-session todo list (sidebar panel available): an agent's done only reaches Needs review until a person confirms. Tree subtasks (parent pointer, derived parent status, progress ring), automatic/manual splitting, whole-tree or single-item hand-off, steps, links and multi-machine sync."
-      },
-      "sizeMB": 0.81,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "无依赖。清单默认存 $DSH_HOME/global-todo/todos.json。本地改动：展开会话待办不再因 ctx 未定义崩溃；「交给」默认当前会话（也可注册进 better-sidebar 的 tab），添加待办不绑定工作区/会话。 待办状态底色跟随 color-style 的会话状态配色（进行中为流光带），进行中时菜单显示「标为未开始」。 整行右键可弹出与右侧 ⋮ 相同的操作菜单。 子事项是完整待办（parentId）；父状态按子事项自动派生（全未开始=未开始、全完成=已完成、其余=进行中）；折叠按钮外圈显示递归完成进度；菜单支持添加子事项、自动拆分、设置为完成；子事项派发强制使用顶层父待办绑定的会话，未绑定时使用当前会话并绑定顶层；筛选「未完成」时已完成子项仍保留在树中。 截止时间改为自定义日期+有限小时/分钟列表（不循环滚动，选分钟即提交收起），新增与详情两处共用。 自动拆分期间父事项先显示进行中，拆完回到未开始；拆分子事项可标「∥ 可并行」，执行时按并行组一起推进；父事项派发会把当前子事项（或并行组）自动标为进行中，完成后推进下一组；右键「解绑会话」会清空整棵树的会话绑定；根已绑定时按钮显示「交给对应会话」。 自动拆分期间每 2 秒快速刷新并自动展开目标分支；事项行显示「拆分中」，期间完成/归档被客户端与服务端同时锁定，避免误点。 修复 Cordis 4.2 的 ctx.root 读取并支持 DSH 0.3 (0.24.4)。 源码随 Scher 一起保留。",
-        "en": "No dependencies; the list lives in $DSH_HOME/global-todo/todos.json by default. Local changes: the detail/jump button no longer crashes; hand-off defaults to the current conversation (also registered as a better-sidebar tab); adding a todo binds neither a workspace nor a session. Todo surface tints follow color-style session-status colors (in-progress uses the sweep), and the menu offers \"mark not started\" while in progress. Right-clicking anywhere on a todo row opens the same actions as the kebab menu. A subtask is a full todo with a parentId; the parent status is derived from its children (all open = open, all done = done, otherwise doing). The fold button carries a recursive progress ring; menus add subtasks, auto-split, and mark the whole tree complete. A child hand-off always uses the top-level parent's bound session (or the current one, binding the root on first use), and completed children stay in the tree under the active filter. The deadline field now uses a custom date + finite hour/minute lists (no looping wheels; choosing a minute commits and closes), shared by the add form and the detail editor. While an automatic split is running the parent reads as doing and returns to open afterwards. Split items can be marked parallel (∥) and are advanced as a wave. A hand-off marks the current child (or parallel wave) doing and advances to the next wave after completions. The right-click \"Unbind conversation\" action clears the binding for the whole tree; a bound root labels the button \"Hand to its conversation\". While a split is running the panel polls every 2s and auto-expands the target branch; the row shows a splitting badge and completion/archiving is locked in both client and server. Fixed Cordis 4.2 ctx.root access and supports DSH 0.3 (0.24.4). Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "dsh-tips",
-      "row": "dsh-tips",
-      "package": "dsh-tips",
-      "version": "0.1.3",
-      "directory": "plugins/dsh-tips",
-      "title": {
-        "zh": "便笺",
-        "en": "Sticky notes"
-      },
-      "summary": {
-        "zh": "便笺墙：只显示标题的小卡，点开看 Markdown 详情（标题、列表、表格、代码块、引用、链接等）；支持新建、编辑、删除与六色背景。左上角「便笺」主面板，并在 better-sidebar 右侧栏与底栏的「+」菜单里注册「便笺」标签；三处共用同一份数据。默认开启。",
-        "en": "A sticky-note wall: title-only cards that open into Markdown details (headings, lists, tables, code blocks, quotes, links and more), with create/edit/delete and six background colours. Opens from the top-left Notes main panel and registers as a Notes tab in the better-sidebar right sidebar and bottom workbench; all three views share one list. Enabled by default."
-      },
-      "sizeMB": 1.84,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [
-        "better-sidebar"
-      ],
-      "recommendsWhy": {
-        "better-sidebar": "右侧栏与底栏的「便笺」标签依赖 better-sidebar 的标签注册服务；不装它时只有左上角主面板入口，便笺仍可用。"
-      },
-      "external": [],
-      "notes": {
-        "zh": "数据存 $DSH_HOME/dsh-tips/notes.json（原子写入、写入串行化、跨重启保留）；config.home 可改目录。升级/重装 Scher 只替换程序文件，不删除或改写已有便笺；Host 首次写入前备份 notes.json.bak，旧版/缺字段便笺与未知背景色保持可读，来自更新版本的数据拒绝覆盖。Markdown 渲染支持表格（外侧竖线可省略、列对齐、单元格内格式）；只改变展示，不改写便笺原文。便笺是全局的，不按会话隔离。主面板不依赖其它模块；右侧栏与底栏入口依赖 better-sidebar（通过可选注入 betterSidebar 注册标签，未装时自动跳过，主面板照常可用）。默认开启。源码随 Scher 一起保留：lib/*.js 为 Host plain JS，client.js 为单文件客户端（含注册与 UI），tests/ 为 Node 内置测试，docs/DESIGN.md 与 design/ 保留设计规格、界面示意图与可交互原型（约 1.8 MB）。",
-        "en": "Notes live in $DSH_HOME/dsh-tips/notes.json (atomic writes, serialized, preserved across restarts); config.home overrides the directory. Updating or reinstalling Scher only replaces program files and never deletes or rewrites existing notes; the Host keeps a notes.json.bak before its first write, tolerates older/partial notes and unknown background colours, and refuses to overwrite data written by a newer version. Markdown rendering supports tables (optional outer pipes, column alignment, inline formatting in cells) and never rewrites note source. Notes are global, not isolated per session. The main panel needs no other module; the right-sidebar and bottom-workbench entries need better-sidebar (registered through the optional betterSidebar service, skipped when absent, while the main panel keeps working). Enabled by default. Source is kept inside Scher: plain-JS Host in lib/*.js, single-file client.js (registration and UI), Node tests in tests/, and the design spec plus mockups in docs/DESIGN.md and design/ (~1.8 MB)."
-      }
-    },
-    {
-      "id": "sch-skills",
-      "row": "sch-skills",
-      "package": "sch-skills",
-      "version": "0.2.1",
-      "directory": "plugins/sch-skills",
-      "title": {
-        "zh": "技能",
-        "en": "Skills"
-      },
-      "summary": {
-        "zh": "技能管理：卡片式查看已安装与可安装技能（名称/简介/GitHub 链接），按需安装、更新、删除；内置目录读取 sch-skills 仓库的 catalog.json，也支持添加自己的 GitHub 链接或直接粘贴 skill.md。技能装到 $DSH_HOME/skills，由 DSH 自带 skill 插件加载调用；默认开启。",
-        "en": "Skill manager: card view of installed and available skills (name, description, GitHub link) with install, update and delete; the built-in catalog comes from the sch-skills repo's catalog.json, and you can add your own GitHub link or paste a skill.md. Installs into $DSH_HOME/skills for DSH's native skill plugins to load; enabled by default."
-      },
-      "sizeMB": 0.33,
-      "defaultSelected": true,
-      "requires": [],
-      "recommends": [],
-      "external": [],
-      "notes": {
-        "zh": "技能安装到 $DSH_HOME/skills/<name>/SKILL.md（用户技能根，优先级 rank 400）；状态、缓存与备份在 $DSH_HOME/sch-skills/。DSH 自带的 skill、ui-skill 及会话预设里的 skill-filesystem/tool-skill 负责发现与调用，无需额外启用；standard/创造/PTC 生效，chat/minimal 不加载 skill。同名项目 .dsh/skills、内置 computer-use/dsh-doc/dsh-upgrade-plugin 会优先，插件会提示且不静默覆盖未托管技能。内置目录来自 https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json（config.catalogUrl 可覆盖）；预置 sch-skills-guide 使用指南、ela-widget-tools / liquidglass 使用指引与 ppt-master 大型技能（large 扩展限制），可在 catalog.json 继续添加，或在本页添加 GitHub 链接/skill.md。GitHub 安装为公开仓库 tar.gz 安全解压，仅写用户技能目录；覆盖/更新/删除前备份。",
-        "en": "Skills install to $DSH_HOME/skills/<name>/SKILL.md (user skill root, rank 400); state, cache and backups live in $DSH_HOME/sch-skills/. DSH's native skill, ui-skill and the session presets' skill-filesystem/tool-skill discover and invoke them; no extra rows to enable. Works in standard/creator/PTC sessions, not chat/minimal. Same-name project .dsh/skills and built-in computer-use/dsh-doc/dsh-upgrade-plugin win; the plugin warns and never silently overwrites unmanaged skills. Built-in catalog: https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json (config.catalogUrl overrides); it ships with sch-skills-guide, ela-widget-tools / liquidglass guides and the large ppt-master skill (extended limits); catalog.json can grow; add GitHub links or skill.md from the page. Public GitHub installs use a safely extracted tar.gz and only write under the user skill root; backups are kept before overwrite/update/delete."
-      }
-    },
-    {
-      "id": "im",
-      "row": "xmanrui-dsh-im",
-      "package": "@xmanrui/dsh-im",
-      "version": "5.14.2",
-      "directory": "plugins/dsh-im",
-      "title": {
-        "zh": "IM 机器人",
-        "en": "IM bots"
-      },
-      "summary": {
-        "zh": "把微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH。",
-        "en": "Connect WeChat, Feishu, WeCom, DingTalk, QQ, Telegram, WhatsApp, Slack, Discord and Matrix to DSH."
-      },
-      "sizeMB": 34,
-      "defaultSelected": false,
-      "requires": [],
-      "recommends": [],
-      "external": [
-        {
-          "name": "im-platforms",
-          "zh": "每个要用到平台自己的机器人凭据（token／应用 ID 与密钥／扫码登录），以及能访问该平台服务器的网络。",
-          "en": "Bot credentials for each platform you actually use (tokens, app id/secret, QR login) and network access to those platforms."
-        }
-      ],
-      "notes": {
-        "zh": "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.2（上游 5.14.1 + engines.dsh 声明）适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。 源码随 Scher 一起保留。",
-        "en": "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects. Source is kept inside Scher."
-      }
-    },
-    {
-      "id": "feishu-notify",
-      "row": "feishu-notify",
-      "package": "dsh-feishu-notify",
-      "version": "0.2.1",
-      "directory": "plugins/dsh-feishu-notify",
-      "title": {
-        "zh": "飞书完成推送",
-        "en": "Feishu completion push"
-      },
-      "summary": {
-        "zh": "本机任意根会话完成一轮时，把会话名、用户输入和最终助手正文（markdown）推送到飞书；卡片 2.0 渲染标题、列表与表格。凭据复用 dsh-im 里已配置的飞书机器人。",
-        "en": "On every root Session turn completion on this machine, push the session name, the user prompt and the final assistant markdown to Feishu as a card-2.0 markdown bubble (headings, lists, tables) through the dsh-im Feishu bot."
-      },
-      "sizeMB": 0.02,
-      "defaultSelected": false,
-      "requires": [
-        "im"
-      ],
-      "recommends": [],
-      "external": [
-        {
-          "name": "feishu-bot",
-          "zh": "需要在 dsh-im 里配置并启用一个飞书机器人；没有机器人时会跳过推送。",
-          "en": "A Feishu bot must be configured and activated in dsh-im; without one the push is skipped."
-        },
-        {
-          "name": "feishu-receiver",
-          "zh": "默认推送给机器人 owner 的 open_id；要发到群里请把 receiveIdType/receiveId 配成 chat_id。",
-          "en": "By default it pushes to the bot owner open_id; set receiveIdType/receiveId to a chat_id for a group."
-        }
-      ],
-      "notes": {
-        "zh": "依赖 IM 模块（dsh-im）与其飞书机器人；不装 IM 时静默跳过。卡片 2.0 markdown 渲染表格；单组件最多 4 张表，超出自动分块；旧客户端自动退回 lark_md。推送串行排队，正文超 8000 字截断。",
-        "en": "Depends on the dsh-im module and its Feishu bot; without IM it silently skips. Card-2.0 markdown renders tables; a component holds at most 4 tables, extra tables are split into more components; old clients fall back to lark_md. Pushes are queued serially; bodies over 8000 chars are truncated."
-      }
-    },
-    {
-      "id": "comfyui",
-      "row": "comfyui-workspace",
-      "package": "dsh-comfyui-workspace",
-      "version": "0.7.1",
-      "directory": "plugins/dsh-comfyui-workspace",
-      "title": {
-        "zh": "ComfyUI 简易工作台",
-        "en": "ComfyUI workbench"
-      },
-      "summary": {
-        "zh": "导入 ComfyUI 工作流、卡片式调参、跑图/跑视频，并归档每次运行的参数与种子。",
-        "en": "Import ComfyUI workflows, tune them as cards, run image/video jobs, and archive each run's parameters and seed."
-      },
-      "sizeMB": 0.31,
-      "defaultSelected": false,
-      "requires": [],
-      "recommends": [],
-      "external": [
-        {
-          "name": "comfyui-server",
-          "zh": "一个可访问的 ComfyUI 服务（默认 http://127.0.0.1:8188）；没有它面板能打开但跑不了任务。",
-          "en": "A reachable ComfyUI server (default http://127.0.0.1:8188); without it the panel opens but runs fail."
-        }
-      ],
-      "notes": {
-        "zh": "插件本身很轻；真正的成本是外部 ComfyUI 服务与模型文件。",
-        "en": "The plugin is light; the real cost is the external ComfyUI server and its models."
-      }
-    }
-  ]
+    "schemaVersion":  1,
+    "bundle":  "dsh-scher",
+    "note":  "每个模块对应 Scher bundle patch 里的一行 Loader 行；选择性安装 = 用 profile 的 cordis.patch.yml 给未选中的行加 disabled: true。scripts/select-modules.mjs 会读取本清单、提示相互依赖，并维护 profile 里的选中块。",
+    "modules":  [
+                    {
+                        "id":  "color-style",
+                        "row":  "color-style",
+                        "package":  "dsh-color-style",
+                        "version":  "0.8.5",
+                        "directory":  "plugins/dsh-color-style",
+                        "title":  {
+                                      "zh":  "配色方案 + 完成时闪烁任务栏",
+                                      "en":  "Colour schemes + taskbar flash"
+                                  },
+                        "summary":  {
+                                        "zh":  "十套 Markdown 阅读配色，控制整窗背景、正文排版与侧栏主区；消息输入区域可以单独自定义文字颜色与背景色；Host 半边在会话完成一轮、或需要你审批/回答提问而窗口不在前台时闪烁 Windows 任务栏图标。",
+                                        "en":  "Ten reading palettes for the whole window and rendered Markdown, custom text/background colours for the message input; the Host half flashes the Windows taskbar when a Session finishes a turn or needs the user (approval / structured question) while the window is out of focus."
+                                    },
+                        "sizeMB":  0.2,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "任务栏闪烁仅 Windows、依赖系统 PowerShell；配色与闪烁可以分别关（闪烁在 config.taskbarFlash 下，enabled: false 即可关闭）。本地修复：异常会话打开后清除红色，历史错误重挂载不会重复标红。 另外把会话状态配色发布成 --dcs-status-* CSS 变量，供待办等面板联动。 当前会话行加 1px 品牌色边框，和任务状态底色同时存在。 支持 DSH 0.3 (0.8.3)。 注入 uiSession.sessionStatus 以恢复 DSH 0.3 的会话状态色/波浪扫光（0.8.4）。 停留在插件/待办等主面板时完成的会话保持完成未读，回到会话后清除（0.8.5）。",
+                                      "en":  "The taskbar flash is Windows-only and uses the system PowerShell; palettes and the flash switch independently (config.taskbarFlash.enabled). Local fix: opening an error session clears its red tint and a remounted historical error does not re-raise it. It also publishes the session-status palette as --dcs-status-* CSS variables so sibling panels can follow it. The current session row gets a 1px brand-color border that coexists with task-status backgrounds. Supports DSH 0.3 (0.8.3). Injects uiSession.sessionStatus to restore DSH 0.3 session state colors/shimmer (0.8.4). A turn that finishes while a Plugins/Todo main panel is open remains finished-unread and clears when returning to that session (0.8.5)."
+                                  }
+                    },
+                    {
+                        "id":  "ws-recency",
+                        "row":  "ws-recency",
+                        "package":  "dsh-ws-recency",
+                        "version":  "0.27.3",
+                        "directory":  "plugins/dsh-ws-recency",
+                        "title":  {
+                                      "zh":  "工作区最近顺序侧栏",
+                                      "en":  "Workspace recency sidebar"
+                                  },
+                        "summary":  {
+                                        "zh":  "侧栏工作区按最近活跃排序、拖动/图钉置顶、历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；**本地定制**：「历史」页直接读取会话日志列出全部真人提问，进入时停在最近提问，点击气泡跳回原消息。",
+                                        "en":  "Sidebar workspace recency ordering, pinning, folding, archive/trash, token stats, move/handoff, and content search; locally adds a History view that reads the durable session log for every human prompt, lands on the most recent one, and jumps back to its turn."
+                                    },
+                        "sizeMB":  0.34,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.3)。 源码随 Scher 一起保留。",
+                                      "en":  "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.2). Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "terminal-keys",
+                        "row":  "terminal-keys",
+                        "package":  "dsh-terminal-keys",
+                        "version":  "0.1.2",
+                        "directory":  "plugins/dsh-terminal-keys",
+                        "title":  {
+                                      "zh":  "终端快捷键优先",
+                                      "en":  "Terminal shortcut priority"
+                                  },
+                        "summary":  {
+                                        "zh":  "当键盘焦点在终端内时，暂停 DSH Desktop 的全局快捷键拦截，让 Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z 等按键回到 shell；焦点离开终端后自动恢复。覆盖侧边栏、底部工作台、本机/远程/多平台远程终端。",
+                                        "en":  "While keyboard focus is inside a terminal, suspends DSH Desktop global shortcut interception so Ctrl+C/Ctrl+R/Ctrl+W/Ctrl+Z reach the shell; restores on blur. Covers sidebar, bottom workbench and local/remote/multi-platform remote terminals."
+                                    },
+                        "sizeMB":  0.01,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "Desktop only：使用 ctx.shortcuts.recording(active) 暂停原生拦截和菜单快捷键；Web/Linux Web 不需要。快捷键录制编辑器打开时不会覆盖其录制状态。",
+                                      "en":  "Desktop only: uses ctx.shortcuts.recording(active) to pause native interception and menu shortcuts; not needed in Web/Linux Web. Leaves the shortcut recorder state alone while its editor is open."
+                                  }
+                    },
+                    {
+                        "id":  "better-sidebar",
+                        "row":  "better-sidebar",
+                        "package":  "dsh-better-sidebar",
+                        "version":  "0.35.1",
+                        "directory":  "plugins/dsh-better-sidebar",
+                        "title":  {
+                                      "zh":  "右侧栏",
+                                      "en":  "Better sidebar"
+                                  },
+                        "summary":  {
+                                        "zh":  "右侧栏：文件树、编辑器、Git 变更、任务、侧边对话，按会话隔离；并向其它插件提供注册侧栏标签页的服务。",
+                                        "en":  "Right sidebar with file tree, editor, Git changes, tasks and side chat, isolated per conversation; also exposes the tab-registration service other plugins use."
+                                    },
+                        "sizeMB":  12.27,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "安装体积最大（约 12 MB 客户端产物）。dsh-remote 装在一起时会把远程资源管理器与终端注册进来。 底部终端在远程工作区自动使用宿主的 remote ssh shell（本地工作区回退本地 shell），保留手动 shell 选择与已持久化终端。 文件树新增文件夹大小统计：文件显示自身大小，文件夹递归累计大小；工具栏 Σ 按钮及右键菜单可强制刷新，统计有 20 万条目/5 秒上限。 合并上游 0.35.1 支持 DSH 0.3，并保留底部终端 Shell 选择（远程 SSH）与双列分屏定制。 源码随 Scher 一起保留。",
+                                      "en":  "Largest client artifact (~12 MB). With dsh-remote installed it receives the remote explorer and terminal tabs. The bottom terminal now uses the host remote ssh shell in remote workspaces (falling back to a local shell elsewhere), while manual and persisted shell choices are preserved. Folder sizes in the file tree: files show their own size and folders show recursive totals; a toolbar sigma button and context-menu action force a refresh, bounded to 200k entries / 5s. Merged upstream 0.35.1 for DSH 0.3 while keeping custom bottom-terminal shell picker (remote SSH) and split-right columns. Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "remote",
+                        "row":  "dsh-remote",
+                        "package":  "dsh-remote",
+                        "version":  "1.6.15",
+                        "directory":  "plugins/dsh-remote",
+                        "title":  {
+                                      "zh":  "远程工作区",
+                                      "en":  "Remote workspaces"
+                                  },
+                        "summary":  {
+                                        "zh":  "SSH 远程工作区：远程终端、文件浏览与搜索、Git diff、X11 转发、macOS 主机支持，并提供远端改码/构建/测试的 Agent 工具。",
+                                        "en":  "SSH remote workspaces: remote terminals, file browsing and search, Git diffs, X11 forwarding, macOS hosts, and workspace-bound Agent tools."
+                                    },
+                        "sizeMB":  1.66,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+                                           "better-sidebar"
+                                       ],
+                        "recommendsWhy":  {
+                                              "better-sidebar":  "远程资源管理器、远程文件与终端会注册进右侧栏；没有右侧栏时只能用 DSH 原生侧栏。"
+                                          },
+                        "external":  [
+                                         {
+                                             "name":  "ssh-hosts",
+                                             "zh":  "至少一台可通过 SSH 连上的远程主机（密码或密钥，X11 转发还需要远端装好 X 客户端并设置 DISPLAY）。",
+                                             "en":  "At least one SSH-reachable host (password or key; X11 forwarding also needs an X client and DISPLAY on the remote side)."
+                                         }
+                                     ],
+                        "notes":  {
+                                      "zh":  "推荐与「右侧栏」一起安装：远程资源管理器、文件与终端会注册进右侧栏；只装 remote 也能用 DSH 原生侧栏。本地 UI 定制：远程目录选择器改为顶部服务器列表 + 下方可展开目录树（上一级 / 主目录 / 刷新），本机按钮文案为「浏览文件夹」。 本地新增 `dshRemote.exec({cwd, command, timeoutMs})`：把会话 cwd 解析成远程主机并执行一条只读命令，供 system-monitor 远程采集复用同一个 SSH 池。 同步上游 1.6.7：远程工作区选择器支持 SSH 主机 chips、目录树（展开/收起/滚动保持/当前行高亮/主目录/上一级/刷新），并接管新版 DSH 的 workspace.picker.directoryFlow 座位（防止原生文件夹选择器抢占）。 主机列表每次点远程/刷新都会重读 SSH 配置；同名目标的不同 Host 别名不再按连接身份去重。 本地新增「统计文件夹大小」：资源管理器工具栏一键递归统计目录/文件大小（POSIX 走 du、远程 Windows 走一次 PowerShell 枚举、本地工作区走宿主遍历），一次返回整棵树并常显在每行右侧。 Windows 工作区终端自动检测 Git Bash（PATH/Program Files），提供 git-bash.cmd；启动器设置 UTF-8 codepage 与 LANG/LC_ALL，修复中文显示。 远程文件夹大小统计：/du 只返回根目录 4KB 时回退到 SFTP 递归遍历，客户端也不再拿目录 inode 大小兜底。 IDE 模式按钮默认隐藏（布局默认本就关闭），需要时在 dsh-remote 设置里打开。 源码随 Scher 一起保留。 恢复本地 X11 转发（仅 remote ssh 终端：机器设置勾选 X11 转发，-X/-Y，DISPLAY / WSLg 自动发现）。 X11 转发默认开启（-X），可在机器设置取消；默认 DISPLAY 为进程 env 或 127.0.0.1:0.0。",
+                                      "en":  "Recommended together with Better sidebar: the remote explorer, files and terminals register into it. Without it, the native DSH sidebar still works. Local UI: the remote directory picker is a server list plus an expandable folder tree (Up / Home / Refresh), and the local button reads \"Browse folder\". Local addition: `dshRemote.exec({cwd, command, timeoutMs})` resolves the Session cwd to its remote host and runs one read-only command, so system-monitor reuses this plugin\u0027s SSH pool for remote probes. Synced upstream 1.6.7 with a host-chip + directory-tree workspace picker (expand/collapse, scroll retention, selected-row highlight, home/parent/refresh) and the new DSH workspace.picker.directoryFlow seat so the native folder picker cannot take over. The host list re-reads SSH config on every remote-tab/refresh click; different Host aliases with the same target are no longer deduped by connection identity. Local addition: a Calculate folder sizes action in the remote explorer toolbar measures the whole tree in one request (du on POSIX, one PowerShell enumeration on Windows remotes, a host-side walk for local workspaces) and keeps the per-row sizes visible. Windows workspace terminals auto-detect Git Bash (PATH/Program Files) and contribute git-bash.cmd; the launcher sets a UTF-8 code page and LANG/LC_ALL to fix Chinese output. Remote folder sizes fall back to an SFTP recursive walk when /du returns only the 4 KiB root row; the client no longer falls back to a directory inode size. The IDE mode button is hidden by default (the layout already defaults to off); enable it in dsh-remote settings when needed. Source is kept inside Scher. Restored local X11 forwarding (remote ssh terminal only: machine X11 forwarding setting, -X/-Y, DISPLAY / WSLg discovery). X11 forwarding is on by default (-X) and can be unchecked per machine; DISPLAY falls back to env or 127.0.0.1:0.0."
+                                  }
+                    },
+                    {
+                        "id":  "countdown",
+                        "row":  "dsh-offwork-countdown",
+                        "package":  "dsh-offwork-countdown",
+                        "version":  "0.2.6",
+                        "directory":  "plugins/dsh-offwork-countdown",
+                        "title":  {
+                                      "zh":  "下班倒计时",
+                                      "en":  "Off-work countdown"
+                                  },
+                        "summary":  {
+                                        "zh":  "输入框下方的下班倒计时胶囊，到点后转成加班计时；到点由 Host 先闪烁任务栏，回到前台再播放可定制烟花（9 种样式 + 范围/密度/时长，设置里可预览）。",
+                                        "en":  "A countdown pill under the composer that turns into an overtime timer after the end time; the Host flashes the taskbar at the end time and the configurable fireworks (9 styles plus scope/density/duration) play once the window is in the foreground."
+                                    },
+                        "sizeMB":  0.05,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "无依赖，可单独安装。设置保存在 $DSH_HOME/offwork-countdown/settings.json（升级/重启不重置）；到点由 Host 侧定时闪任务栏，页面在后台被节流也不会漏；上下班时间用自绘两列选择器（不循环、点分钟即收起）。 源码随 Scher 一起保留。",
+                                      "en":  "No dependencies; safe to install alone. Settings live in $DSH_HOME/offwork-countdown/settings.json (survive updates/restarts); the Host schedules the taskbar flash, so background tab throttling cannot skip it; time fields use a custom two-column picker (no wrap, closes on minute pick). Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "system-monitor",
+                        "row":  "system-monitor",
+                        "package":  "dsh-system-monitor",
+                        "version":  "0.2.1",
+                        "directory":  "plugins/dsh-system-monitor",
+                        "title":  {
+                                      "zh":  "系统监控",
+                                      "en":  "System monitor"
+                                  },
+                        "summary":  {
+                                        "zh":  "dock 里的 CPU／内存／显卡／显存进度条；本机与 dsh-remote 远程工作区主机都可采集，支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列。",
+                                        "en":  "CPU, memory, GPU and VRAM bars in the dock, for the local Host or a dsh-remote SSH workspace; supports Windows/Linux/macOS and NVIDIA/AMD/Apple M Series GPUs."
+                                    },
+                        "sizeMB":  0.06,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+                                           "remote"
+                                       ],
+                        "recommendsWhy":  {
+                                              "remote":  "要监控远程工作区所在主机，需要 dsh-remote 提供的远程会话；只装本模块只看本机。"
+                                          },
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "无依赖。Windows 非 NVIDIA 显卡走 WMI GPU Engine 性能计数器；Linux AMD 走 amdgpu sysfs；Apple M 系列走 ioreg IOAccelerator/AGXAccelerator。装了「远程工作区」时，snapshot 会带 sessionId，通过 dshRemote.exec 在远程 Linux/macOS 主机执行同一套只读采集脚本；没有远程绑定或远程不可达时回退本机。",
+                                      "en":  "No dependencies. Windows non-NVIDIA GPUs use the WMI GPU Engine counters; Linux AMD uses amdgpu sysfs; Apple M Series uses ioreg IOAccelerator/AGXAccelerator. With Remote workspaces installed, the snapshot carries the session id and runs the same read-only probe on the remote Linux/macOS host through dshRemote.exec, falling back to the local Host when there is no remote binding or the host is unreachable."
+                                  }
+                    },
+                    {
+                        "id":  "pet",
+                        "row":  "dsh-pet",
+                        "package":  "dsh-pet",
+                        "version":  "0.4.14",
+                        "directory":  "plugins/dsh-pet",
+                        "title":  {
+                                      "zh":  "桌面宠物（大肥鱼）",
+                                      "en":  "Desktop pet (dsh-pet)"
+                                  },
+                        "summary":  {
+                                        "zh":  "住在 DSH 里的桌面宠物：一百余段透明动画，待机/玩耍/工作/对话/睡觉，可多开、拖拽甩抛、屏幕漫游；跟随会话事件切换工作状态，支持余额、待办、天气、系统通知与语音。浏览器 overlay、桌面透明置顶窗、独立模式三种形态。",
+                                        "en":  "A desktop pet inside DSH: 100+ transparent animations for idle, play, work, chat and sleep; multiple pets, drag/throw physics, screen roaming, session work-status reactions, balance, todos, weather, system notifications and voice. Runs as a browser overlay, a transparent desktop window, or standalone."
+                                    },
+                        "sizeMB":  76.7,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+                                           "better-sidebar"
+                                       ],
+                        "external":  [
+                                         {
+                                             "name":  "desktop-runtime",
+                                             "zh":  "桌面透明置顶窗模式需要 Electron（首次使用会按平台自动下载；浏览器 overlay 不需要）。",
+                                             "en":  "The transparent desktop window needs Electron (downloaded automatically per platform on first use; the browser overlay does not)."
+                                         }
+                                     ],
+                        "notes":  {
+                                      "zh":  "原作者 PC2005-cloud：https://github.com/PC2005-cloud/dsh-pet。代码 MIT；动画/图片素材为 CC BY-NC-SA 4.0，禁止商用；二创、改版、换皮或整合在 GitHub / 官网等公开渠道必须附上作者项目地址。宠物形象「大肥鱼」非 DeepSeek 官方形象，原型出自 B 站 @上善无形，DeepSeek 版设计出自 @ZipZipPipe。 集成方式：移除上游的 dsh.bundle.patch 元数据，作为 Scher 内的普通插件行挂载，不再是独立 bundle；在 Scher 模块列表里开关。 默认显示位置改为「仅桌面」（display=desktop），并默认 confineToScreen=true：抛掷与自主漫游只在宠物当前所在的那块屏幕内活动，不跨显示器。 新增「监工」菜单：停止显示会话工作进度，改为从全局待办读取最近截止日的未完成项，按优先级逐条气泡提醒；每 10 分钟一轮，每条停留 5 秒、间隔 2 秒，文字颜色随优先级（紧急红/高橙/普通蓝/低灰）。 「监工」网页 overlay 与桌面透明窗都支持；桌面 helper 通过宿主新增的 /dsh-pet-7340/supervisor/todos 读取待办，不依赖跨域全局待办 HTTP。 监工范围修正：包含全部未完成（含「未开始」open），优先提醒所有过期项和最近到期日；全部待办都没有截止时间时退化为按优先级提醒全部未完成项；开启后立即输出第一轮，空清单显示「监工中：暂无可提醒待办」。 监工最终规则：只提醒有截止时间的未完成项；所有过期项按到期日从早到晚，且无论是否有过期项都提醒最近到期日当天的全部未完成项；无截止时间的条目不参与，无可提醒项时显示「全都干完啦，真开心！」。 空清单文案改为「全都干完啦！开始炫大白饭！」。 过期待办气泡文案加前缀「已过期：」。 兼容 DSH 0.3：dsh-pet 的 peerDependencies 扩到 0.3.x，Cordis 4.2/React 19 接受。 余额刷新在 DSH 启动早期遇到账号服务未就绪时自动延迟 4 秒重试一次。 0.4.14 补充 engines.dsh，声明支持 DSH 0.3.0-rc.2。 源码随 Scher 一起保留。",
+                                      "en":  "Original author PC2005-cloud: https://github.com/PC2005-cloud/dsh-pet. Code MIT; animation/image assets CC BY-NC-SA 4.0, non-commercial only. Forks, reskins and integrations must link the original project on public channels. The character is not an official DeepSeek mascot; see ATTRIBUTION.md. Integration: the upstream dsh.bundle.patch metadata is removed; it mounts as a normal Scher plugin row, not a separate bundle, and is toggled from the Scher module list. Default display is now desktop-only (display=desktop) and confineToScreen=true: throwing and autonomous roaming stay inside the pet\u0027s current display instead of crossing monitors. New Supervisor menu item: replaces DSH work-status bubbles with reminders from the global todo list. It takes unfinished todos on the nearest due date, sorts by priority, shows each for 5s with a 2s gap every 10 minutes, and colors the text by priority (urgent red / high orange / normal blue / low gray). Supervisor is implemented in both the web overlay and the desktop helper; the helper reads todos through the new /dsh-pet-7340/supervisor/todos host route instead of cross-origin global-todo HTTP. Supervisor scope fixed: includes every unfinished todo (including open / not started), prioritises all overdue items and the nearest due date, falls back to all unfinished todos when none have a due date, and emits the first round immediately on activation. An empty list shows a status bubble. Final supervisor rule: only unfinished todos with a due date; every overdue item is reminded first (oldest due date first), and the complete nearest-due-date day is always included even when overdue items exist. Undated todos are ignored; when nothing is remindable it says \"全都干完啦，真开心！\". Empty-list copy is now \"全都干完啦！开始炫大白饭！\". Overdue reminder bubbles are prefixed with \"已过期：\". DSH 0.3 compatibility: dsh-pet peers accept 0.3.x, Cordis 4.2 and React 19. Balance refresh retries once after 4s when the DSH account service is not ready during early startup. 0.4.14 adds engines.dsh declaring DSH 0.3.0-rc.2 support. Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "global-todo",
+                        "row":  "global-todo",
+                        "package":  "dsh-global-todo",
+                        "version":  "0.24.4",
+                        "directory":  "plugins/dsh-global-todo",
+                        "title":  {
+                                      "zh":  "全局待办",
+                                      "en":  "Global todos"
+                                  },
+                        "summary":  {
+                                        "zh":  "跨会话待办清单（可注册到侧栏）：Agent 报「完成」只进待确认、人点头才算数；支持树形子事项（父指针、父状态派生、进度环）、自动/手动拆分、整体或单独派发、步骤计划、文档与地址、多机同步。",
+                                        "en":  "Cross-session todo list (sidebar panel available): an agent\u0027s done only reaches Needs review until a person confirms. Tree subtasks (parent pointer, derived parent status, progress ring), automatic/manual splitting, whole-tree or single-item hand-off, steps, links and multi-machine sync."
+                                    },
+                        "sizeMB":  0.81,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "无依赖。清单默认存 $DSH_HOME/global-todo/todos.json。本地改动：展开会话待办不再因 ctx 未定义崩溃；「交给」默认当前会话（也可注册进 better-sidebar 的 tab），添加待办不绑定工作区/会话。 待办状态底色跟随 color-style 的会话状态配色（进行中为流光带），进行中时菜单显示「标为未开始」。 整行右键可弹出与右侧 ⋮ 相同的操作菜单。 子事项是完整待办（parentId）；父状态按子事项自动派生（全未开始=未开始、全完成=已完成、其余=进行中）；折叠按钮外圈显示递归完成进度；菜单支持添加子事项、自动拆分、设置为完成；子事项派发强制使用顶层父待办绑定的会话，未绑定时使用当前会话并绑定顶层；筛选「未完成」时已完成子项仍保留在树中。 截止时间改为自定义日期+有限小时/分钟列表（不循环滚动，选分钟即提交收起），新增与详情两处共用。 自动拆分期间父事项先显示进行中，拆完回到未开始；拆分子事项可标「∥ 可并行」，执行时按并行组一起推进；父事项派发会把当前子事项（或并行组）自动标为进行中，完成后推进下一组；右键「解绑会话」会清空整棵树的会话绑定；根已绑定时按钮显示「交给对应会话」。 自动拆分期间每 2 秒快速刷新并自动展开目标分支；事项行显示「拆分中」，期间完成/归档被客户端与服务端同时锁定，避免误点。 修复 Cordis 4.2 的 ctx.root 读取并支持 DSH 0.3 (0.24.4)。 源码随 Scher 一起保留。",
+                                      "en":  "No dependencies; the list lives in $DSH_HOME/global-todo/todos.json by default. Local changes: the detail/jump button no longer crashes; hand-off defaults to the current conversation (also registered as a better-sidebar tab); adding a todo binds neither a workspace nor a session. Todo surface tints follow color-style session-status colors (in-progress uses the sweep), and the menu offers \"mark not started\" while in progress. Right-clicking anywhere on a todo row opens the same actions as the kebab menu. A subtask is a full todo with a parentId; the parent status is derived from its children (all open = open, all done = done, otherwise doing). The fold button carries a recursive progress ring; menus add subtasks, auto-split, and mark the whole tree complete. A child hand-off always uses the top-level parent\u0027s bound session (or the current one, binding the root on first use), and completed children stay in the tree under the active filter. The deadline field now uses a custom date + finite hour/minute lists (no looping wheels; choosing a minute commits and closes), shared by the add form and the detail editor. While an automatic split is running the parent reads as doing and returns to open afterwards. Split items can be marked parallel (∥) and are advanced as a wave. A hand-off marks the current child (or parallel wave) doing and advances to the next wave after completions. The right-click \"Unbind conversation\" action clears the binding for the whole tree; a bound root labels the button \"Hand to its conversation\". While a split is running the panel polls every 2s and auto-expands the target branch; the row shows a splitting badge and completion/archiving is locked in both client and server. Fixed Cordis 4.2 ctx.root access and supports DSH 0.3 (0.24.4). Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "dsh-tips",
+                        "row":  "dsh-tips",
+                        "package":  "dsh-tips",
+                        "version":  "0.2.0",
+                        "directory":  "plugins/dsh-tips",
+                        "title":  {
+                                      "zh":  "便笺",
+                                      "en":  "Sticky notes"
+                                  },
+                        "summary":  {
+                                        "zh":  "便笺墙：只显示标题的小卡，点开看 Markdown 详情（标题、列表、表格、代码块、引用、链接等）；支持新建、编辑、删除与六色背景。左上角「便笺」主面板，并在 better-sidebar 右侧栏与底栏的「+」菜单里注册「便笺」标签；三处共用同一份数据。默认开启支持把便笺钉到桌面：置顶、拖动/缩放、半透明磨砂玻璃窗与 30–95% 透明度调节，可在桌面窗内直接编辑。",
+                                        "en":  "A sticky-note wall: title-only cards that open into Markdown details (headings, lists, tables, code blocks, quotes, links and more), with create/edit/delete and six background colours. Opens from the top-left Notes main panel and registers as a Notes tab in the better-sidebar right sidebar and bottom workbench; all three views share one list. Enabled by default. Notes can also be pinned to the desktop as topmost, draggable/resizable translucent frosted-glass windows with adjustable 30–95% transparency and in-window editing."
+                                    },
+                        "sizeMB":  2.15,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+                                           "better-sidebar"
+                                       ],
+                        "recommendsWhy":  {
+                                              "better-sidebar":  "右侧栏与底栏的「便笺」标签依赖 better-sidebar 的标签注册服务；不装它时只有左上角主面板入口，便笺仍可用。"
+                                          },
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "数据存 $DSH_HOME/dsh-tips/notes.json（原子写入、写入串行化、跨重启保留）；config.home 可改目录。升级/重装 Scher 只替换程序文件，不删除或改写已有便笺；Host 首次写入前备份 notes.json.bak，旧版/缺字段便笺与未知背景色保持可读，来自更新版本的数据拒绝覆盖。Markdown 渲染支持表格（外侧竖线可省略、列对齐、单元格内格式）；只改变展示，不改写便笺原文。便笺是全局的，不按会话隔离。主面板不依赖其它模块；右侧栏与底栏入口依赖 better-sidebar（通过可选注入 betterSidebar 注册标签，未装时自动跳过，主面板照常可用）。默认开启。源码随 Scher 一起保留：lib/*.js 为 Host plain JS，client.js 为单文件客户端（含注册与 UI），tests/ 为 Node 内置测试，docs/DESIGN.md 与 design/ 保留设计规格、界面示意图与可交互原型（约 2.1 MB）。桌面便笺（0.2.0）：卡片/详情「钉到桌面」按需启动一个独立 Electron Helper（一进程多窗），不影响 notes.json；窗口位置/尺寸/置顶 pin（默认开）/透明度 30–95%（默认 68%，每张持久化）与打开集合存 $DSH_HOME/dsh-tips/desktop.json，DSH 重启恢复；关闭窗口只取消桌面显示、不删便笺；删除便笺会自动关窗。玻璃样式为六色半透明 tint + 噪点/高光/描边/阴影的 CSS 磨砂玻璃（Windows 10 不依赖 Win11 原生 acrylic）；透明度在窗口底部滑杆实时调整。Electron 复用与 dsh-pet 共用的 $DSH_HOME/electron（45.5.0，缺失时按需下载，首次可能要等）；无图形环境（远程/无头）会隐藏钉按钮或返回可读错误。桌面编辑走同一个 notes store，保留原子写/备份与外部更新冲突提示。测试约 60 项（含 2 个默认跳过的真实 Electron E2E）。",
+                                      "en":  "Notes live in $DSH_HOME/dsh-tips/notes.json (atomic writes, serialized, preserved across restarts); config.home overrides the directory. Updating or reinstalling Scher only replaces program files and never deletes or rewrites existing notes; the Host keeps a notes.json.bak before its first write, tolerates older/partial notes and unknown background colours, and refuses to overwrite data written by a newer version. Markdown rendering supports tables (optional outer pipes, column alignment, inline formatting in cells) and never rewrites note source. Notes are global, not isolated per session. The main panel needs no other module; the right-sidebar and bottom-workbench entries need better-sidebar (registered through the optional betterSidebar service, skipped when absent, while the main panel keeps working). Enabled by default. Source is kept inside Scher: plain-JS Host in lib/*.js, single-file client.js (registration and UI), Node tests in tests/, and the design spec plus mockups in docs/DESIGN.md and design/ (~2.1 MB). Desktop notes (0.2.0): Pin to desktop spawns one on-demand Electron helper (multiple windows per process) and never rewrites notes.json; bounds, topmost pin (default on), opacity 30–95% (default 68%, persisted per note) and the open set live in $DSH_HOME/dsh-tips/desktop.json and restore after a DSH restart. Closing a window only unpins it; deleting the note closes its window. Glass style is CSS frosted glass (six colour tints, noise, sheen, border, shadow; no Win11-only native acrylic needed on Windows 10); the footer slider changes opacity live. Electron reuses the $DSH_HOME/electron cache shared with dsh-pet (45.5.0, downloaded on demand if missing). Headless/remote environments hide or reject the pin action with a readable error. Desktop editing goes through the same notes store (atomic writes, backups, external-update conflict prompt). Tests: about 60 (including 2 real Electron E2E tests skipped by default)."
+                                  }
+                    },
+                    {
+                        "id":  "sch-skills",
+                        "row":  "sch-skills",
+                        "package":  "sch-skills",
+                        "version":  "0.2.1",
+                        "directory":  "plugins/sch-skills",
+                        "title":  {
+                                      "zh":  "技能",
+                                      "en":  "Skills"
+                                  },
+                        "summary":  {
+                                        "zh":  "技能管理：卡片式查看已安装与可安装技能（名称/简介/GitHub 链接），按需安装、更新、删除；内置目录读取 sch-skills 仓库的 catalog.json，也支持添加自己的 GitHub 链接或直接粘贴 skill.md。技能装到 $DSH_HOME/skills，由 DSH 自带 skill 插件加载调用；默认开启。",
+                                        "en":  "Skill manager: card view of installed and available skills (name, description, GitHub link) with install, update and delete; the built-in catalog comes from the sch-skills repo\u0027s catalog.json, and you can add your own GitHub link or paste a skill.md. Installs into $DSH_HOME/skills for DSH\u0027s native skill plugins to load; enabled by default."
+                                    },
+                        "sizeMB":  0.33,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "技能安装到 $DSH_HOME/skills/\u003cname\u003e/SKILL.md（用户技能根，优先级 rank 400）；状态、缓存与备份在 $DSH_HOME/sch-skills/。DSH 自带的 skill、ui-skill 及会话预设里的 skill-filesystem/tool-skill 负责发现与调用，无需额外启用；standard/创造/PTC 生效，chat/minimal 不加载 skill。同名项目 .dsh/skills、内置 computer-use/dsh-doc/dsh-upgrade-plugin 会优先，插件会提示且不静默覆盖未托管技能。内置目录来自 https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json（config.catalogUrl 可覆盖）；预置 sch-skills-guide 使用指南、ela-widget-tools / liquidglass 使用指引与 ppt-master 大型技能（large 扩展限制），可在 catalog.json 继续添加，或在本页添加 GitHub 链接/skill.md。GitHub 安装为公开仓库 tar.gz 安全解压，仅写用户技能目录；覆盖/更新/删除前备份。",
+                                      "en":  "Skills install to $DSH_HOME/skills/\u003cname\u003e/SKILL.md (user skill root, rank 400); state, cache and backups live in $DSH_HOME/sch-skills/. DSH\u0027s native skill, ui-skill and the session presets\u0027 skill-filesystem/tool-skill discover and invoke them; no extra rows to enable. Works in standard/creator/PTC sessions, not chat/minimal. Same-name project .dsh/skills and built-in computer-use/dsh-doc/dsh-upgrade-plugin win; the plugin warns and never silently overwrites unmanaged skills. Built-in catalog: https://raw.githubusercontent.com/abuluoshuai/sch-skills/main/catalog.json (config.catalogUrl overrides); it ships with sch-skills-guide, ela-widget-tools / liquidglass guides and the large ppt-master skill (extended limits); catalog.json can grow; add GitHub links or skill.md from the page. Public GitHub installs use a safely extracted tar.gz and only write under the user skill root; backups are kept before overwrite/update/delete."
+                                  }
+                    },
+                    {
+                        "id":  "im",
+                        "row":  "xmanrui-dsh-im",
+                        "package":  "@xmanrui/dsh-im",
+                        "version":  "5.14.2",
+                        "directory":  "plugins/dsh-im",
+                        "title":  {
+                                      "zh":  "IM 机器人",
+                                      "en":  "IM bots"
+                                  },
+                        "summary":  {
+                                        "zh":  "把微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH。",
+                                        "en":  "Connect WeChat, Feishu, WeCom, DingTalk, QQ, Telegram, WhatsApp, Slack, Discord and Matrix to DSH."
+                                    },
+                        "sizeMB":  34,
+                        "defaultSelected":  false,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+                                         {
+                                             "name":  "im-platforms",
+                                             "zh":  "每个要用到平台自己的机器人凭据（token／应用 ID 与密钥／扫码登录），以及能访问该平台服务器的网络。",
+                                             "en":  "Bot credentials for each platform you actually use (tokens, app id/secret, QR login) and network access to those platforms."
+                                         }
+                                     ],
+                        "notes":  {
+                                      "zh":  "体积最大的模块（约 22 MB 代码 + 40 MB 运行时依赖）；不用 IM 就别装。配置与凭据存 $DSH_HOME/im。 5.14.2（上游 5.14.1 + engines.dsh 声明）适配 DSH 0.3 模型目录与飞书 WebSocket 半开重连。 源码随 Scher 一起保留。",
+                                      "en":  "The heaviest module (~22 MB code + 40 MB runtime dependencies); skip it if you do not use IM. Settings and credentials live in $DSH_HOME/im. 5.14.1 adapts DSH 0.3 model catalog and Feishu WebSocket half-open reconnects. Source is kept inside Scher."
+                                  }
+                    },
+                    {
+                        "id":  "feishu-notify",
+                        "row":  "feishu-notify",
+                        "package":  "dsh-feishu-notify",
+                        "version":  "0.2.1",
+                        "directory":  "plugins/dsh-feishu-notify",
+                        "title":  {
+                                      "zh":  "飞书完成推送",
+                                      "en":  "Feishu completion push"
+                                  },
+                        "summary":  {
+                                        "zh":  "本机任意根会话完成一轮时，把会话名、用户输入和最终助手正文（markdown）推送到飞书；卡片 2.0 渲染标题、列表与表格。凭据复用 dsh-im 里已配置的飞书机器人。",
+                                        "en":  "On every root Session turn completion on this machine, push the session name, the user prompt and the final assistant markdown to Feishu as a card-2.0 markdown bubble (headings, lists, tables) through the dsh-im Feishu bot."
+                                    },
+                        "sizeMB":  0.02,
+                        "defaultSelected":  false,
+                        "requires":  [
+                                         "im"
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+                                         {
+                                             "name":  "feishu-bot",
+                                             "zh":  "需要在 dsh-im 里配置并启用一个飞书机器人；没有机器人时会跳过推送。",
+                                             "en":  "A Feishu bot must be configured and activated in dsh-im; without one the push is skipped."
+                                         },
+                                         {
+                                             "name":  "feishu-receiver",
+                                             "zh":  "默认推送给机器人 owner 的 open_id；要发到群里请把 receiveIdType/receiveId 配成 chat_id。",
+                                             "en":  "By default it pushes to the bot owner open_id; set receiveIdType/receiveId to a chat_id for a group."
+                                         }
+                                     ],
+                        "notes":  {
+                                      "zh":  "依赖 IM 模块（dsh-im）与其飞书机器人；不装 IM 时静默跳过。卡片 2.0 markdown 渲染表格；单组件最多 4 张表，超出自动分块；旧客户端自动退回 lark_md。推送串行排队，正文超 8000 字截断。",
+                                      "en":  "Depends on the dsh-im module and its Feishu bot; without IM it silently skips. Card-2.0 markdown renders tables; a component holds at most 4 tables, extra tables are split into more components; old clients fall back to lark_md. Pushes are queued serially; bodies over 8000 chars are truncated."
+                                  }
+                    },
+                    {
+                        "id":  "comfyui",
+                        "row":  "comfyui-workspace",
+                        "package":  "dsh-comfyui-workspace",
+                        "version":  "0.7.1",
+                        "directory":  "plugins/dsh-comfyui-workspace",
+                        "title":  {
+                                      "zh":  "ComfyUI 简易工作台",
+                                      "en":  "ComfyUI workbench"
+                                  },
+                        "summary":  {
+                                        "zh":  "导入 ComfyUI 工作流、卡片式调参、跑图/跑视频，并归档每次运行的参数与种子。",
+                                        "en":  "Import ComfyUI workflows, tune them as cards, run image/video jobs, and archive each run\u0027s parameters and seed."
+                                    },
+                        "sizeMB":  0.31,
+                        "defaultSelected":  false,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+
+                                       ],
+                        "external":  [
+                                         {
+                                             "name":  "comfyui-server",
+                                             "zh":  "一个可访问的 ComfyUI 服务（默认 http://127.0.0.1:8188）；没有它面板能打开但跑不了任务。",
+                                             "en":  "A reachable ComfyUI server (default http://127.0.0.1:8188); without it the panel opens but runs fail."
+                                         }
+                                     ],
+                        "notes":  {
+                                      "zh":  "插件本身很轻；真正的成本是外部 ComfyUI 服务与模型文件。",
+                                      "en":  "The plugin is light; the real cost is the external ComfyUI server and its models."
+                                  }
+                    }
+                ]
 }

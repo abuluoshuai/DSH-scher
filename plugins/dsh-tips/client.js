@@ -44,6 +44,7 @@
     info: '<svg class="tips-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.2"/></svg>',
     close: '<svg class="tips-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
     check: '<svg class="tips-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+    pin: '<svg class="tips-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 3.5h5.6l-.9 5 3.4 3.1-4.4 1.2L12 21l-1-8.2-4.4-1.2 3.4-3.1-.8-5Z"/><path d="M12 13v8"/></svg>',
   }
 
   const CSS = `
@@ -263,6 +264,24 @@
   .dsh-tips-root .tips-detail-top { align-items: flex-start; }
   .dsh-tips-root .tips-actions { gap: 6px; }
 }
+
+/* ── Desktop-pin affordance ─────────────────────────────────────────────── */
+.dsh-tips-root .tips-card-wrap { position: relative; min-width: 0; }
+.dsh-tips-root .tips-card-wrap .tips-card { width: 100%; height: 100%; }
+.dsh-tips-root .tips-card-wrap .tips-card-top { padding-right: 25px; }
+.dsh-tips-root .tips-pin-btn {
+  position: absolute; top: 7px; right: 7px; z-index: 2; width: 25px; height: 25px;
+  display: grid; place-items: center; padding: 0; border-radius: 7px;
+  border: 1px solid transparent; background: transparent; color: color-mix(in srgb, var(--nc-ink) 48%, transparent);
+  opacity: .56; transition: opacity .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
+}
+.dsh-tips-root .tips-pin-btn .tips-ic { width: 13px; height: 13px; }
+.dsh-tips-root .tips-card-wrap:hover .tips-pin-btn, .dsh-tips-root .tips-pin-btn:focus-visible { opacity: 1; }
+.dsh-tips-root .tips-pin-btn:hover { background: var(--nc-soft); border-color: var(--nc-border); color: var(--nc-ink); }
+.dsh-tips-root .tips-pin-btn.is-on { opacity: 1; color: var(--nc-accent); background: var(--nc-soft); border-color: var(--nc-border); }
+.dsh-tips-root .tips-pin-btn:disabled { opacity: .35; cursor: default; }
+.dsh-tips-root .tips-btn.is-pinned { color: var(--nc-accent, #a78bfa); border-color: var(--nc-border, rgba(167,139,250,.4)); background: var(--nc-soft, rgba(167,139,250,.12)); }
+.dsh-tips-root .tips-btn.is-pinned .tips-ic { color: inherit; }
 `
 
   function ensureStyle() {
@@ -517,7 +536,7 @@
     // to the prefix only when the base ends with `/`.
     const base = () => new URL('api/dsh-tips/', document.baseURI)
     async function request(method, path, body) {
-      const url = new URL(`notes${path}`, base())
+      const url = new URL(path, base())
       let response
       try {
         response = await fetch(url.href, {
@@ -541,10 +560,13 @@
       return payload.value
     }
     return {
-      async list() { return (await request('GET', ''))?.notes ?? [] },
-      async create(input) { return (await request('POST', '', input))?.note },
-      async update(id, patch) { return (await request('PATCH', `/${encodeURIComponent(id)}`, patch))?.note },
-      async remove(id) { await request('DELETE', `/${encodeURIComponent(id)}`); return id },
+      async list() { return (await request('GET', 'notes'))?.notes ?? [] },
+      async create(input) { return (await request('POST', 'notes', input))?.note },
+      async update(id, patch) { return (await request('PATCH', `notes/${encodeURIComponent(id)}`, patch))?.note },
+      async remove(id) { await request('DELETE', `notes/${encodeURIComponent(id)}`); return id },
+      async desktopStatus() { return await request('GET', 'desktop') },
+      async openDesktop(id) { return await request('POST', 'desktop/open', { id }) },
+      async closeDesktop(id) { return await request('POST', 'desktop/close', { id }) },
     }
   }
 
@@ -699,6 +721,8 @@ ssh -J jump user@inner
         write()
         return id
       },
+      // Local preview has no Electron desktop helper; hide the pin affordance.
+      async desktopStatus() { return { open: [], available: false } },
     }
   }
 
@@ -719,8 +743,12 @@ ssh -J jump user@inner
       status: options.initial === undefined ? 'idle' : 'ready',
       notes: options.initial === undefined ? [] : sortNotes(options.initial.map(note => ({ ...note }))),
       error: null,
+      desktopOpen: [],
+      desktopAvailable: false,
+      desktopError: null,
     }
     let loading = null
+    let desktopWatch = null
     const listeners = new Set()
     const emit = (patch) => {
       state = { ...state, ...patch }
@@ -733,6 +761,26 @@ ssh -J jump user@inner
       listeners.add(listener)
       return () => listeners.delete(listener)
     }
+    const refreshDesktop = async () => {
+      if (api === undefined || typeof api.desktopStatus !== 'function') return
+      try {
+        const value = await api.desktopStatus()
+        emit({
+          desktopOpen: Array.isArray(value?.open) ? [...new Set(value.open.filter(id => typeof id === 'string'))] : [],
+          desktopAvailable: value?.available === true,
+          desktopError: typeof value?.error === 'string' && value.error !== '' ? value.error : null,
+        })
+      } catch (error) {
+        emit({ desktopOpen: [], desktopAvailable: false, desktopError: errorText(error) })
+      }
+    }
+    const startDesktopWatch = () => {
+      if (desktopWatch !== null || api === undefined || typeof api.desktopStatus !== 'function' || typeof setInterval !== 'function') return
+      desktopWatch = setInterval(() => {
+        if (state.status === 'ready') void refreshDesktop()
+      }, 2500)
+      desktopWatch.unref?.()
+    }
     const load = async (force = false) => {
       if (api === undefined) return
       if (!force && state.status === 'ready') return
@@ -742,6 +790,8 @@ ssh -J jump user@inner
         try {
           const notes = await api.list()
           emit({ notes: sortNotes(notes.map(note => ({ ...note }))), status: 'ready', error: null })
+          await refreshDesktop()
+          startDesktopWatch()
         } catch (error) {
           emit({ status: 'error', error: errorText(error) })
         } finally {
@@ -764,7 +814,21 @@ ssh -J jump user@inner
       await api.remove(id)
       emit({ notes: state.notes.filter(item => item.id !== id), status: 'ready', error: null })
     }
-    return { getSnapshot, subscribe, load, create, update, remove }
+    const openDesktop = async (id) => {
+      const result = await api.openDesktop(id)
+      emit({
+        desktopOpen: [...new Set([...state.desktopOpen, id])],
+        desktopAvailable: true,
+        desktopError: null,
+      })
+      return result
+    }
+    const closeDesktop = async (id) => {
+      const result = await api.closeDesktop(id)
+      emit({ desktopOpen: state.desktopOpen.filter(item => item !== id), desktopError: null })
+      return result
+    }
+    return { getSnapshot, subscribe, load, create, update, remove, refreshDesktop, openDesktop, closeDesktop }
   }
 
   // ── UI ───────────────────────────────────────────────────────────────────
@@ -834,6 +898,7 @@ ssh -J jump user@inner
       modalId: null,
       actionError: '',
       focusTitle: false,
+      desktopBusyId: null,
     }
     let saving = false
     let destroying = false
@@ -873,11 +938,18 @@ ssh -J jump user@inner
 
     function cardHtml(note) {
       const color = colorOf(note)
-      return `<button type="button" class="tips-card" data-color="${color}" data-action="open" data-id="${esc(note.id)}" data-tips-note="${esc(note.id)}" title="打开「${esc(note.title)}」">
+      const snap = snapshot()
+      const onDesktop = snap.desktopOpen.includes(note.id)
+      const pin = snap.desktopAvailable === true
+        ? `<button type="button" class="tips-pin-btn${onDesktop ? ' is-on' : ''}" data-action="toggle-desktop" data-id="${esc(note.id)}" aria-label="${onDesktop ? '从桌面移除' : '钉到桌面'}" aria-pressed="${onDesktop}" title="${onDesktop ? '从桌面移除（便笺本身保留）' : '钉到桌面：置顶、磨砂玻璃、可拖动'}" ${state.desktopBusyId === note.id ? 'disabled' : ''}>${ICON.pin}</button>`
+        : ''
+      return `<div class="tips-card-wrap" data-color="${color}">
+        ${pin}
+        <button type="button" class="tips-card" data-color="${color}" data-action="open" data-id="${esc(note.id)}" data-tips-note="${esc(note.id)}" title="打开「${esc(note.title)}」">
         <span class="tips-card-top"><span class="tips-dot"></span><span>${COLORS[color].label}</span><span class="tips-card-date">${esc(formatTime(note.updatedAt))}</span></span>
         <h3>${esc(note.title)}</h3>
         <span class="tips-card-foot"><span>Markdown 便笺</span><span class="tips-card-arrow">${ICON.arrow}</span></span>
-      </button>`
+      </button></div>`
     }
 
     function listHtml(notes) {
@@ -890,6 +962,11 @@ ssh -J jump user@inner
 
     function detailHtml(note) {
       const color = colorOf(note)
+      const snap = snapshot()
+      const onDesktop = snap.desktopOpen.includes(note.id)
+      const desktopButton = snap.desktopAvailable === true
+        ? `<button type="button" class="tips-btn tips-btn-sm${onDesktop ? ' is-pinned' : ''}" data-action="toggle-desktop" data-id="${esc(note.id)}" aria-pressed="${onDesktop}" ${state.desktopBusyId === note.id ? 'disabled' : ''}>${ICON.pin}${state.desktopBusyId === note.id ? '处理中…' : onDesktop ? '已在桌面' : '钉到桌面'}</button><span class="tips-vsep"></span>`
+        : ''
       return `<div class="tips-page">
         ${variant === 'main' ? '' : headerTab(snapshot().notes)}
         <div class="tips-detail">
@@ -899,6 +976,7 @@ ssh -J jump user@inner
               <span class="tips-swatch-label">背景色</span>
               <div class="tips-swatches" role="group" aria-label="切换背景色">${swatchHtml(color, 'color')}</div>
               <span class="tips-vsep"></span>
+              ${desktopButton}
               <button type="button" class="tips-btn tips-btn-sm" data-action="edit">${ICON.edit}编辑</button>
               <button type="button" class="tips-btn tips-btn-sm tips-btn-danger" data-action="delete">${ICON.trash}删除</button>
             </div>
@@ -1138,6 +1216,7 @@ ssh -J jump user@inner
         case 'retry': state.actionError = ''; void store.load(true); break
         case 'dismiss-error': state.actionError = ''; render(); break
         case 'color': void changeDetailColor(target.dataset.color); break
+        case 'toggle-desktop': void toggleDesktop(target.dataset.id); break
         case 'edit-color': {
           if (state.editor === null || COLORS[target.dataset.color] === undefined) return
           state.editor.color = target.dataset.color
@@ -1176,6 +1255,24 @@ ssh -J jump user@inner
       const button = event.target.closest?.('[data-md]')
       if (button === null || button === undefined) return
       applyMarkdownFormat(root.querySelector('[data-tips-body]'), button.dataset.md)
+    }
+
+    async function toggleDesktop(id) {
+      if (typeof id !== 'string' || id === '' || state.desktopBusyId !== null) return
+      if (noteById(id) === undefined) return
+      state.actionError = ''
+      const onDesktop = snapshot().desktopOpen.includes(id)
+      state.desktopBusyId = id
+      render()
+      try {
+        if (onDesktop) await store.closeDesktop(id)
+        else await store.openDesktop(id)
+      } catch (error) {
+        state.actionError = errorText(error)
+      } finally {
+        state.desktopBusyId = null
+        render()
+      }
     }
 
     root.addEventListener('click', onClick)

@@ -1,0 +1,8 @@
+{
+  "name": "dsh-tips-electron-helper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "dsh-tips desktop sticky-note helper — Electron transparent frosted-glass windows",
+  "main": "main.js",
+  "type": "commonjs"
+}

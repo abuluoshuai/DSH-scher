@@ -8,6 +8,13 @@
  *   PATCH  /api/dsh-tips/notes/:id    update
  *   DELETE /api/dsh-tips/notes/:id    remove
  *
+ * Desktop sticky-note routes (optional; present when the desktop manager is
+ * passed in via `options.desktop`):
+ *
+ *   GET    /api/dsh-tips/desktop       → { open: string[], available: boolean, error? }
+ *   POST   /api/dsh-tips/desktop/open  { id } → { id, open: true }
+ *   POST   /api/dsh-tips/desktop/close { id } → { id, open: false }
+ *
  * A plugin route is outside Connection's authenticated `/api` handshake, so
  * each request is admitted by Connection's fence when present, then direct
  * loopback, then a same-origin browser request. Notes are local user data:
@@ -100,12 +107,14 @@ async function readJsonBody(request) {
  *
  * @param {object} ctx - a context carrying `webServer`.
  * @param {ReturnType<import('./store.js').createTipsStore>} store
- * @param {{ version?: string }} [info]
+ * @param {{ version?: string, desktop?: object }} [info]
  * @param {{ warn?: (message: string) => void, error?: (message: string) => void }} [logger]
+ * @param {{ desktop?: object }} [options] - optional desktop manager (same object may be passed via `info.desktop`).
  * @returns {() => void} route disposer.
  */
-export function registerRoutes(ctx, store, info = {}, logger) {
+export function registerRoutes(ctx, store, info = {}, logger, options = {}) {
   let fenceWarned = false
+  const desktop = options?.desktop ?? (info !== null && typeof info === 'object' ? info.desktop : undefined) ?? null
 
   const admitted = (request) => {
     try {
@@ -143,21 +152,56 @@ export function registerRoutes(ctx, store, info = {}, logger) {
       }
       const rest = url.pathname.startsWith(`${ROUTE_BASE}/`) ? url.pathname.slice(ROUTE_BASE.length + 1) : ''
       const parts = rest.split('/').filter(segment => segment !== '')
-      if (parts.length === 0 || parts[0] !== 'notes' || parts.length > 2) {
+      const isNotes = parts[0] === 'notes'
+      const isDesktop = parts[0] === 'desktop'
+      if (parts.length === 0 || (!isNotes && !isDesktop) || parts.length > 2) {
         writeError(response, 404, 'not-found', '接口不存在')
         return
       }
-      let id = ''
+      let segment = ''
       if (parts.length === 2) {
         try {
-          id = decodeURIComponent(parts[1])
+          segment = decodeURIComponent(parts[1])
         } catch {
-          writeError(response, 400, 'invalid-id', '便笺 id 无效')
+          writeError(response, 400, 'invalid-id', isDesktop ? '桌面操作无效' : '便笺 id 无效')
           return
         }
       }
 
       try {
+        if (isDesktop) {
+          if (desktop === null) {
+            if (parts.length === 1 && method === 'GET') {
+              writeOk(response, { open: [], available: false, error: '桌面便笺功能未启用' })
+              return
+            }
+            writeError(response, 503, 'desktop-unavailable', '桌面便笺功能未启用')
+            return
+          }
+          if (parts.length === 1) {
+            if (method !== 'GET') {
+              writeError(response, 405, 'method', '只接受 GET')
+              return
+            }
+            writeOk(response, await desktop.status())
+            return
+          }
+          if (segment !== 'open' && segment !== 'close') {
+            writeError(response, 404, 'not-found', '接口不存在')
+            return
+          }
+          if (method !== 'POST') {
+            writeError(response, 405, 'method', '只接受 POST')
+            return
+          }
+          const body = await readJsonBody(request)
+          if (body.id === undefined) throw new TipsError('invalid-id', '缺少便笺 id')
+          const result = segment === 'open' ? await desktop.openNote(body.id) : await desktop.closeNote(body.id)
+          writeOk(response, result)
+          return
+        }
+
+        const id = segment
         if (id === '') {
           if (method === 'GET') {
             writeOk(response, { notes: await store.list() })
@@ -187,6 +231,13 @@ export function registerRoutes(ctx, store, info = {}, logger) {
           if (!removed) {
             writeError(response, 404, 'not-found', '便笺不存在或已被删除')
             return
+          }
+          if (desktop !== null) {
+            try {
+              await desktop.forgetNote(id)
+            } catch (error) {
+              logger?.warn?.(`dsh-tips: 删除便笺后清理桌面状态失败：${error?.message ?? error}`)
+            }
           }
           writeOk(response, { id })
           return

@@ -156,11 +156,17 @@ test('http api resolves under the document-relative api/dsh-tips/ prefix', async
   await api.create({ title: 'x' })
   await api.update('a/b', { title: 'y' })
   await api.remove('a/b')
+  await api.desktopStatus()
+  await api.openDesktop('a/b')
+  await api.closeDesktop('a/b')
   assert.deepEqual(calls.map(call => `${call.init.method} ${call.url}`), [
     'GET http://dsh.test/base/api/dsh-tips/notes',
     'POST http://dsh.test/base/api/dsh-tips/notes',
     'PATCH http://dsh.test/base/api/dsh-tips/notes/a%2Fb',
     'DELETE http://dsh.test/base/api/dsh-tips/notes/a%2Fb',
+    'GET http://dsh.test/base/api/dsh-tips/desktop',
+    'POST http://dsh.test/base/api/dsh-tips/desktop/open',
+    'POST http://dsh.test/base/api/dsh-tips/desktop/close',
   ])
   assert.equal(calls[0].init.credentials, 'same-origin')
 })
