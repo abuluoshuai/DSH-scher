@@ -53,6 +53,13 @@ const api = {
   endResize() {
     ipcRenderer.send('tips:resize-end');
   },
+  /** Start/end a compact-card drag (click without movement expands instead). */
+  beginMove() {
+    ipcRenderer.send('tips:move-start');
+  },
+  endMove() {
+    ipcRenderer.send('tips:move-end');
+  },
 
   /** Open an http(s) link from note Markdown in the system browser. */
   openExternal(url) {

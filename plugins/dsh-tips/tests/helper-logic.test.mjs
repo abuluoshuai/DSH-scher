@@ -20,12 +20,19 @@ test('helper limits mirror the Host limits', () => {
   assert.equal(logic.OPACITY_DEFAULT, limits.OPACITY_DEFAULT)
   assert.equal(logic.WINDOW_DEFAULT_WIDTH, limits.WINDOW_DEFAULT_WIDTH)
   assert.equal(logic.WINDOW_DEFAULT_HEIGHT, limits.WINDOW_DEFAULT_HEIGHT)
+  assert.equal(logic.TITLE_DEFAULT_WIDTH, limits.TITLE_DEFAULT_WIDTH)
+  assert.equal(logic.TITLE_DEFAULT_HEIGHT, limits.TITLE_DEFAULT_HEIGHT)
   assert.equal(logic.WINDOW_MIN_WIDTH, limits.WINDOW_MIN_WIDTH)
   assert.equal(logic.WINDOW_MIN_HEIGHT, limits.WINDOW_MIN_HEIGHT)
+  assert.equal(logic.TITLE_MIN_HEIGHT, limits.TITLE_MIN_HEIGHT)
+  assert.equal(logic.FULL_MIN_HEIGHT, limits.FULL_MIN_HEIGHT)
   assert.equal(logic.WINDOW_MAX_WIDTH, limits.WINDOW_MAX_WIDTH)
   assert.equal(logic.WINDOW_MAX_HEIGHT, limits.WINDOW_MAX_HEIGHT)
   assert.equal(logic.BOUNDS_LIMIT, limits.BOUNDS_LIMIT)
   assert.equal(logic.HELPER_POLL_MS, limits.HELPER_POLL_MS)
+  assert.equal(logic.DEFAULT_MODE, limits.DEFAULT_MODE)
+  assert.equal(logic.DEFAULT_MODE, 'title')
+  assert.deepEqual(logic.MODES, [...limits.MODES])
   assert.equal(limits.MAX_ID_LENGTH, 200)
   assert.deepEqual(logic.COLORS, [...STORE_COLORS])
   assert.equal(logic.DEFAULT_COLOR, STORE_DEFAULT_COLOR)
@@ -41,6 +48,12 @@ test('opacity and colour normalisation', () => {
   assert.equal(logic.normalizeColor('amber'), 'amber')
   assert.equal(logic.normalizeColor('rainbow'), 'indigo')
   assert.equal(logic.normalizeColor(undefined), 'indigo')
+  assert.equal(logic.normalizeMode(undefined), 'title')
+  assert.equal(logic.normalizeMode('title'), 'title')
+  assert.equal(logic.normalizeMode('full'), 'full')
+  assert.equal(logic.normalizeMode('huge'), 'title')
+  assert.equal(logic.minHeightForMode('title'), logic.TITLE_MIN_HEIGHT)
+  assert.equal(logic.minHeightForMode('full'), logic.FULL_MIN_HEIGHT)
 })
 
 test('default positions sit on the right of the primary work area and are staggered', () => {
@@ -62,6 +75,18 @@ test('default positions sit on the right of the primary work area and are stagge
   assert.equal(narrowBounds.x, 1366 - 380 - 28)
   assert.equal(narrowBounds.y, 46)
   assert.deepEqual(logic.defaultBounds(0, [], { primaryIndex: 0 }).width, 380)
+
+  // Compact/title mode has its own 340×140 default size and right-side position.
+  const compact = logic.defaultBounds(0, DISPLAYS, { primaryIndex: 0, mode: 'title' })
+  assert.deepEqual(compact, { x: 1552, y: 46, width: 340, height: 140 })
+  const compactSecond = logic.defaultBounds(1, DISPLAYS, { primaryIndex: 0, mode: 'title' })
+  assert.deepEqual(compactSecond, { x: 1552, y: 196, width: 340, height: 140 }, 'compact cards stack without covering each other')
+  assert.ok(compactSecond.x + compactSecond.width <= 1920)
+  assert.ok(compactSecond.y + compactSecond.height <= 1040)
+  assert.deepEqual(logic.defaultBounds(6, DISPLAYS, { primaryIndex: 0, mode: 'title' }), compact, 'compact slots wrap after 6 cards')
+  const compactSeventh = logic.defaultBounds(5, DISPLAYS, { primaryIndex: 0, mode: 'title' })
+  assert.equal(compactSeventh.y, 796)
+  assert.ok(compactSeventh.y + compactSeventh.height <= 1040)
 })
 
 test('clampBounds keeps windows reachable on multi-monitor, negative and changed work areas', () => {
@@ -100,6 +125,14 @@ test('clampBounds keeps windows reachable on multi-monitor, negative and changed
   result = logic.clampBounds({ x: -200, y: 100, width: 700, height: 460 }, displays, { primaryIndex: 0 })
   assert.equal(result.x, 0)
   assert.equal(result.width, 700)
+
+  // Compact/title mode: its own minimum height (124) and compact sizes.
+  result = logic.clampBounds({ x: 1900, y: -50, width: 340, height: 140 }, displays, { primaryIndex: 0, mode: 'title' })
+  assert.deepEqual(result, { x: 1580, y: 0, width: 340, height: 140 })
+  result = logic.clampBounds({ x: 100, y: 100, width: 10, height: 10 }, displays, { primaryIndex: 0, mode: 'title' })
+  assert.deepEqual(result, { x: 100, y: 100, width: 300, height: 124 })
+  result = logic.clampBounds({ x: -1200, y: 100, width: 360, height: 150 }, displays, { primaryIndex: 0, mode: 'title' })
+  assert.deepEqual(result, { x: -1200, y: 100, width: 360, height: 150 })
 })
 
 test('resolveWindowBounds reports whether clamped geometry must be written back', () => {
@@ -116,6 +149,16 @@ test('resolveWindowBounds reports whether clamped geometry must be written back'
 
   resolved = logic.resolveWindowBounds({ displays: DISPLAYS, primaryIndex: 0, index: 2 })
   assert.deepEqual(resolved, { bounds: logic.defaultBounds(2, DISPLAYS), clamped: false })
+
+  // Mode-aware defaults/clamps: title mode restores compact size and position.
+  resolved = logic.resolveWindowBounds({ displays: DISPLAYS, primaryIndex: 0, index: 0, mode: 'title' })
+  assert.deepEqual(resolved, { bounds: { x: 1552, y: 46, width: 340, height: 140 }, clamped: false })
+  resolved = logic.resolveWindowBounds({ desired: { x: 1700, y: 900, width: 340, height: 140 }, displays: DISPLAYS, primaryIndex: 0, index: 0, mode: 'title' })
+  assert.equal(resolved.clamped, true)
+  assert.deepEqual(resolved.bounds, { x: 1580, y: 900, width: 340, height: 140 })
+  resolved = logic.resolveWindowBounds({ desired: { x: 100, y: 100, width: 350, height: 120 }, displays: DISPLAYS, primaryIndex: 0, index: 0, mode: 'title' })
+  assert.equal(resolved.clamped, true, 'title height below 124 is clamped')
+  assert.deepEqual(resolved.bounds, { x: 100, y: 100, width: 350, height: 124 })
 })
 
 test('small geometry helpers', () => {
@@ -232,6 +275,13 @@ test('helper assets carry the glass surface, drag regions and security markers',
   for (const id of ['pinBtn', 'editBtn', 'closeBtn', 'opacitySlider', 'opacityValue', 'titleInput', 'bodyInput', 'saveBtn', 'cancelBtn', 'resizeGrip']) {
     assert.ok(html.includes(`id="${id}"`), `missing control ${id}`)
   }
+  for (const id of ['compactMode', 'compactOpen', 'compactTime', 'modeSwitch']) {
+    assert.ok(html.includes(`id="${id}"`), `missing compact/mode control ${id}`)
+  }
+  assert.match(html, /id="modeSwitch"[^>]*role="switch"[^>]*aria-checked="false"/)
+  assert.match(html, /mode-label-title[^>]*>标题</)
+  assert.match(html, /mode-label-full[^>]*>全文</)
+  assert.match(html, /点击展开全文/)
   assert.match(html, /<script src="markdown\.js"><\/script>/)
   assert.match(html, /<script src="renderer\.js"><\/script>/)
   assert.deepEqual([...icon.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47], 'helper icon is a PNG')
@@ -248,6 +298,12 @@ test('helper assets carry the glass surface, drag regions and security markers',
   assert.match(css, /\.stage\[data-color="mint"\]/)
   assert.match(css, /mask-composite:\s*exclude/)
   assert.match(css, /prefers-reduced-motion/)
+  assert.match(css, /\.stage\[data-mode="title"\]/)
+  assert.match(css, /\.mode-switch/)
+  assert.match(css, /\.mode-switch\[aria-checked="true"\] \.mode-knob/)
+  assert.match(css, /\.compact-mode/)
+  assert.match(css, /\.compact-open/)
+  assert.match(css, /\.stage\[data-editing="true"\]/)
 
   // main.js: window contract + security + lifecycle.
   for (const marker of [
@@ -265,6 +321,14 @@ test('helper assets carry the glass surface, drag regions and security markers',
     'will-navigate',
     'setBounds',
     'icon.png',
+    'minHeightForMode',
+    'startMove',
+    'stopMove',
+    'tips:move-start',
+    'tips:move-end',
+    'applyModeLocally',
+    'applyModeFromRemote',
+    'awaitingEcho',
   ]) {
     assert.ok(main.includes(marker), `main.js is missing ${marker}`)
   }
@@ -278,12 +342,12 @@ test('helper assets carry the glass surface, drag regions and security markers',
   assert.match(preload, /contextBridge\.exposeInMainWorld\('dshTipsDesktop'/)
   assert.equal(/TOKEN|BRIDGE_URL/.test(preload), false)
   assert.equal(/exposeInMainWorld\([^)]*ipcRenderer/.test(preload), false)
-  for (const method of ['onState', 'ready', 'updateWindow', 'saveNote', 'closeWindow', 'openExternal', 'beginResize', 'endResize']) {
+  for (const method of ['onState', 'ready', 'updateWindow', 'saveNote', 'closeWindow', 'openExternal', 'beginResize', 'endResize', 'beginMove', 'endMove']) {
     assert.ok(preload.includes(`${method}(`), `preload missing ${method}`)
   }
 
   // renderer: uses the narrow preload API, safe links and all three edit actions.
-  for (const marker of ['renderMarkdown', 'saveNote(', 'updateWindow(', 'openExternal(', 'closeWindow(', 'onState(']) {
+  for (const marker of ['renderMarkdown', 'saveNote(', 'updateWindow(', 'openExternal(', 'closeWindow(', 'onState(', 'requestMode(', 'beginCardPointer', 'modeSwitch', 'compactOpen', 'dataset.mode', 'dataset.editing']) {
     assert.ok(renderer.includes(marker), `renderer missing ${marker}`)
   }
   assert.ok(renderer.includes('baseUpdatedAt'))

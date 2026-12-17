@@ -60,7 +60,7 @@ async function main() {
     for (const id of open) {
       if (!reported.has(id)) {
         reported.add(id)
-        await request('POST', '/window', { id, x: 120, y: 140, width: 380, height: 460 })
+        await request('POST', '/window', { id, x: 120, y: 140, mode: 'title', width: 340, height: 140 })
       }
     }
     for (const id of [...reported]) if (!open.includes(id)) reported.delete(id)
@@ -181,9 +181,19 @@ test('desktop state parser normalizes loose data and refuses broken documents', 
     },
   }))
   assert.deepEqual(state.open, ['a', 'b'])
-  assert.deepEqual(state.windows.a, { x: -51, y: -20, width: 300, height: 1600, pinned: false, opacity: 0.95, focusAt: 42 })
-  assert.deepEqual(state.windows.b, { pinned: true, opacity: 0.68 })
+  // Legacy width/height become the remembered full size; mode defaults to title
+  // and the active geometry is the compact card size.
+  assert.deepEqual(state.windows.a, {
+    x: -51, y: -20, width: 340, height: 140,
+    mode: 'title', titleWidth: 340, titleHeight: 140, fullWidth: 300, fullHeight: 1600,
+    pinned: false, opacity: 0.95, focusAt: 42,
+  })
+  assert.deepEqual(state.windows.b, {
+    mode: 'title', titleWidth: 340, titleHeight: 140, fullWidth: 380, fullHeight: 460,
+    pinned: true, opacity: 0.68,
+  })
   assert.equal(Object.hasOwn(state.windows, 'c'), false)
+  assert.equal(state.migrated, true, 'a legacy document is flagged for a normalized rewrite')
   assert.deepEqual(parseDesktopState(JSON.stringify(createEmptyDesktopState())), createEmptyDesktopState())
   assert.throws(() => parseDesktopState('not json'), /不是合法 JSON/)
   assert.throws(() => parseDesktopState(JSON.stringify({ version: 2, open: [] })), /不支持的桌面状态版本/)
@@ -195,12 +205,43 @@ test('opacity, window entries and window patches are validated and clamped', () 
   assert.equal(normalizeOpacity(0.01), 0.3)
   assert.equal(normalizeOpacity(2), 0.95)
   assert.equal(normalizeOpacity(0.417), 0.42)
-  assert.deepEqual(normalizeWindowEntry({ opacity: 0.333, pinned: false }), { pinned: false, opacity: 0.33 })
-  assert.deepEqual(normalizeWindowEntry({ x: 1, y: 2, width: 3 }), { pinned: true, opacity: 0.68 })
+  assert.deepEqual(normalizeWindowEntry({ opacity: 0.333, pinned: false }), {
+    mode: 'title', titleWidth: 340, titleHeight: 140, fullWidth: 380, fullHeight: 460,
+    pinned: false, opacity: 0.33,
+  })
+  assert.deepEqual(normalizeWindowEntry({ x: 1, y: 2, width: 3 }), {
+    x: 1, y: 2, width: 340, height: 140,
+    mode: 'title', titleWidth: 340, titleHeight: 140, fullWidth: 300, fullHeight: 460,
+    pinned: true, opacity: 0.68,
+  })
+
+  // Legacy geometry is mapped to full sizes; the compact size defaults separately.
+  const migrated = normalizeWindowEntry({ x: 20, y: 30, width: 420, height: 500, pinned: true, opacity: 0.68 })
+  assert.equal(migrated.mode, 'title')
+  assert.equal(migrated.width, 340)
+  assert.equal(migrated.height, 140)
+  assert.equal(migrated.fullWidth, 420)
+  assert.equal(migrated.fullHeight, 500)
+  // New shape: mode + separate sizes; active width/height follows mode.
+  const full = normalizeWindowEntry({
+    x: 20, y: 30, mode: 'full', titleWidth: 360, titleHeight: 150, fullWidth: 440, fullHeight: 520,
+    pinned: true, opacity: 0.5,
+  })
+  assert.equal(full.mode, 'full')
+  assert.equal(full.width, 440)
+  assert.equal(full.height, 520)
+  assert.equal(full.titleWidth, 360)
+  assert.equal(full.fullHeight, 520)
+  // Title-mode heights have a lower minimum than full-mode heights.
+  assert.equal(normalizeWindowEntry({ mode: 'title', titleWidth: 340, titleHeight: 10 }).titleHeight, 124)
+  assert.equal(normalizeWindowEntry({ mode: 'full', fullWidth: 380, fullHeight: 10 }).fullHeight, 240)
+  assert.equal(normalizeWindowEntry({ mode: 'bogus', titleWidth: 340, titleHeight: 140 }).mode, 'title')
 
   assert.deepEqual(normalizeWindowPatch({ pinned: false }), { closed: false, fields: { pinned: false } })
   assert.deepEqual(normalizeWindowPatch({ opacity: 0.123 }), { closed: false, fields: { opacity: 0.3 } })
   assert.deepEqual(normalizeWindowPatch({ closed: true }), { closed: true })
+  assert.deepEqual(normalizeWindowPatch({ mode: 'full' }), { closed: false, fields: { mode: 'full' } })
+  assert.deepEqual(normalizeWindowPatch({ mode: 'title', pinned: false }), { closed: false, fields: { mode: 'title', pinned: false } })
   assert.deepEqual(normalizeWindowPatch({ x: 10, y: -20, width: 10, height: 5000 }), {
     closed: false,
     fields: { x: 10, y: -20, width: 300, height: 1600 },
@@ -209,6 +250,7 @@ test('opacity, window entries and window patches are validated and clamped', () 
   assert.throws(() => normalizeWindowPatch({ x: 1, y: 2, width: 3, height: 4, pinned: 'yes' }), /pinned/)
   assert.throws(() => normalizeWindowPatch({ opacity: 'dark' }), /opacity/)
   assert.throws(() => normalizeWindowPatch({ closed: 'yes' }), /closed/)
+  assert.throws(() => normalizeWindowPatch({ mode: 'large' }), /mode/)
   assert.throws(() => normalizeWindowPatch({ unknown: true }), /没有可更新/)
   assert.throws(() => normalizeWindowPatch(null), /JSON 对象/)
 
@@ -246,8 +288,13 @@ test('one helper serves concurrent opens, bounds persist, idle stops helper and 
   assert.equal(state.windows[a.id].opacity, 0.68)
   assert.equal(state.windows[a.id].x, 120)
   assert.equal(state.windows[a.id].y, 140)
-  assert.equal(state.windows[a.id].width, 380)
-  assert.equal(state.windows[a.id].height, 460)
+  assert.equal(state.windows[a.id].mode, 'title')
+  assert.equal(state.windows[a.id].width, 340)
+  assert.equal(state.windows[a.id].height, 140)
+  assert.equal(state.windows[a.id].titleWidth, 340)
+  assert.equal(state.windows[a.id].titleHeight, 140)
+  assert.equal(state.windows[a.id].fullWidth, 380)
+  assert.equal(state.windows[a.id].fullHeight, 460)
   assert.ok(state.windows[a.id].focusAt > state.windows[b.id].focusAt, 're-open focuses the existing note')
 
   const env = ctx.lastEnv()
@@ -345,9 +392,51 @@ test('restore resumes persisted open notes without downloading Electron', async 
   assert.equal(state.windows[noteA.id].pinned, false, 'saved pin state is kept')
   assert.equal(state.windows[noteA.id].opacity, 0.5, 'saved opacity is kept')
   assert.equal(state.windows[noteA.id].focusAt, 7)
+  // Legacy state (no mode / no per-mode sizes): old width/height become the
+  // full size, mode defaults to title, and the compact size is 340×140.
+  assert.equal(state.windows[noteA.id].mode, 'title')
+  assert.equal(state.windows[noteA.id].width, 340)
+  assert.equal(state.windows[noteA.id].height, 140)
+  assert.equal(state.windows[noteA.id].titleWidth, 340)
+  assert.equal(state.windows[noteA.id].titleHeight, 140)
+  assert.equal(state.windows[noteA.id].fullWidth, 400)
+  assert.equal(state.windows[noteA.id].fullHeight, 500)
   const status = await ctx.manager.status()
   assert.deepEqual(status.open, [noteA.id])
   assert.equal(status.available, true)
+})
+
+test('legacy desktop.json is migrated on disk to mode + per-mode sizes on first reconcile', async t => {
+  const note = { id: 'legacy-note', title: '旧状态', body: 'x', color: 'mint', createdAt: 1, updatedAt: 2 }
+  const ctx = await setup(t, { launch: false, seedNotes: [note] })
+  await mkdir(path.dirname(ctx.desktopFile), { recursive: true })
+  await writeFile(
+    ctx.desktopFile,
+    `${JSON.stringify({
+      version: 1,
+      open: [note.id],
+      windows: { [note.id]: { x: 50, y: 60, width: 420, height: 500, pinned: true, opacity: 0.68 } },
+    })}\n`,
+    'utf8',
+  )
+  const status = await ctx.manager.status()
+  assert.deepEqual(status.open, [note.id])
+  const state = await readJson(ctx.desktopFile)
+  assert.deepEqual(state, {
+    version: 1,
+    open: [note.id],
+    windows: {
+      [note.id]: {
+        x: 50, y: 60, width: 340, height: 140,
+        mode: 'title',
+        titleWidth: 340, titleHeight: 140,
+        fullWidth: 420, fullHeight: 500,
+        pinned: true, opacity: 0.68,
+      },
+    },
+  })
+  assert.ok(ctx.logs.some(line => line.includes('已把旧桌面状态文件迁移')))
+  assert.equal(ctx.spawns(), 0, 'migration alone must not start the Helper')
 })
 
 test('restore without an Electron binary reports a readable error and never downloads; open retries with download', async t => {
@@ -414,10 +503,55 @@ test('window reports and desktop saves keep validation, conflict, backup and upd
   assert.equal(reported.window.x, -10)
   assert.equal(reported.window.y, 20)
   assert.equal(reported.window.width, 1200)
-  assert.equal(reported.window.height, 240)
+  assert.equal(reported.window.height, 124, 'title-mode heights clamp to their own 124px minimum')
+  assert.equal(reported.window.mode, 'title')
+  assert.equal(reported.window.titleWidth, 1200)
+  assert.equal(reported.window.titleHeight, 124)
+  assert.equal(reported.window.fullWidth, 380)
+  assert.equal(reported.window.fullHeight, 460)
   let state = await readJson(ctx.desktopFile)
   assert.equal(state.windows[a.id].pinned, false)
   assert.equal(state.windows[a.id].opacity, 0.47)
+
+  // Mode switching is persisted and each mode remembers its own size; x/y stay shared.
+  const toFull = await ctx.manager.updateWindow({ id: a.id, mode: 'full', x: -10, y: 20, width: 420, height: 500 })
+  assert.equal(toFull.window.mode, 'full')
+  assert.equal(toFull.window.x, -10)
+  assert.equal(toFull.window.y, 20)
+  assert.equal(toFull.window.width, 420)
+  assert.equal(toFull.window.height, 500)
+  assert.equal(toFull.window.fullWidth, 420)
+  assert.equal(toFull.window.fullHeight, 500)
+  assert.equal(toFull.window.titleWidth, 1200)
+  assert.equal(toFull.window.titleHeight, 124)
+  const toTitle = await ctx.manager.updateWindow({ id: a.id, mode: 'title', x: -10, y: 20, width: 360, height: 150 })
+  assert.equal(toTitle.window.mode, 'title')
+  assert.equal(toTitle.window.width, 360)
+  assert.equal(toTitle.window.height, 150)
+  assert.equal(toTitle.window.titleWidth, 360)
+  assert.equal(toTitle.window.titleHeight, 150)
+  assert.equal(toTitle.window.fullWidth, 420, 'the full-mode size survives a compact resize')
+  assert.equal(toTitle.window.fullHeight, 500)
+  const backToFull = await ctx.manager.updateWindow({ id: a.id, mode: 'full', x: -10, y: 20, width: 420, height: 500 })
+  assert.equal(backToFull.window.mode, 'full')
+  assert.equal(backToFull.window.width, 420, 'switching back restores the full size, not the compact size')
+  assert.equal(backToFull.window.height, 500)
+  assert.equal(backToFull.window.titleWidth, 360, 'the compact size survives a full resize')
+  assert.equal(backToFull.window.titleHeight, 150)
+  assert.equal(backToFull.window.pinned, false)
+  assert.equal(backToFull.window.opacity, 0.47)
+  const titleOnly = await ctx.manager.updateWindow({ id: a.id, mode: 'title' })
+  assert.equal(titleOnly.window.mode, 'title')
+  assert.equal(titleOnly.window.width, 360, 'a mode-only patch uses the remembered size for that mode')
+  assert.equal(titleOnly.window.height, 150)
+  const fullAgain = await ctx.manager.updateWindow({ id: a.id, mode: 'full' })
+  assert.equal(fullAgain.window.width, 420)
+  assert.equal(fullAgain.window.height, 500)
+  state = await readJson(ctx.desktopFile)
+  assert.equal(state.windows[a.id].mode, 'full')
+  assert.equal(state.windows[a.id].fullWidth, 420)
+  assert.equal(state.windows[a.id].titleWidth, 360)
+  await assert.rejects(() => ctx.manager.updateWindow({ id: a.id, mode: 'large' }), /mode/)
 
   await assert.rejects(() => ctx.manager.updateWindow({ id: a.id, closed: 'yes' }), /closed/)
   await assert.rejects(() => ctx.manager.updateWindow({ id: 'ghost', pinned: true }), error => error instanceof TipsError && error.code === 'not-open' && error.status === 409)

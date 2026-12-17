@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.52-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.53-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -46,7 +46,7 @@
 | `dsh-offwork-countdown` | 0.2.6 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
 | `dsh-system-monitor` | 0.2.1 | 自研（本仓库） | dock 里的 CPU／内存／显卡／显存进度条；支持 Windows/Linux/macOS 与 NVIDIA/AMD/Apple M 系列；当前会话绑定 dsh-remote 远程工作区时，通过 `dshRemote.exec` 在远程 Linux/macOS 主机上采集，展示远程机器的指标 |
 | `dsh-global-todo` | 0.24.4 | [LUgABeEEE/dsh-global-todo](https://github.com/LUgABeEEE/dsh-global-todo) | 跨会话全局待办：Agent 报「完成」只进待确认，人点头才算数；支持步骤计划、文档与地址、多机同步；**本地改动**：注册进 better-sidebar 的 tab，「交给」默认当前会话，添加待办不绑定工作区/会话；待办状态底色跟随 color-style 会话状态配色（进行中为流光带），整行右键弹出同一菜单；**树形子事项**：子事项是带 `parentId` 的完整待办，父状态自动派生，折叠按钮显示递归完成进度环；支持添加子事项、自动拆分子任务、设置为完成；子事项派发强制落在顶层父待办绑定的会话（未绑定时用当前会话并绑定）；截止时间使用自定义日期+有限时/分列表，不循环滚动；子事项可标「∥ 可并行」，执行时按并行组推进；拆分期间快速刷新/自动展开并锁定完成按钮；右键可解绑整棵树会话 |
-| `dsh-tips` | 0.2.0 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；Markdown 表格（含 `1|2|3` + `-|-|-` 无外侧竖线写法，带网格线，HMR 后样式自动刷新）；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；升级/重装不丢已有便笺（首次写入备份 `notes.json.bak`，旧数据与未知背景色兼容）；**0.2.0 新增桌面置顶磨砂玻璃便笺**（卡片/详情「钉到桌面」、可拖动/缩放、置顶 pin、30–95% 透明度与桌面内编辑）；**默认开启** |
+| `dsh-tips` | 0.2.1 | 自研（[abuluoshuai/DSH-Tips](https://github.com/abuluoshuai/DSH-Tips)） | 便笺：贴在 DSH 里的便签墙——平时只显示标题的小卡，点开看 Markdown 详情；新建/编辑/删除、六种背景色；Markdown 表格（含 `1|2|3` + `-|-|-` 无外侧竖线写法，带网格线，HMR 后样式自动刷新）；左上角「便笺」主面板、better-sidebar 右侧栏与底栏 `+` 菜单三处入口共用一份数据；数据存 `$DSH_HOME/dsh-tips/notes.json`；升级/重装不丢已有便笺（首次写入备份 `notes.json.bak`，旧数据与未知背景色兼容）；**0.2.0 新增桌面置顶磨砂玻璃便笺**（卡片/详情「钉到桌面」、默认 340×140 只标题小卡、底部 `标题 ⇄ 全文` 开关、点击展开全文、可拖动/缩放、置顶 pin、30–95% 透明度与桌面内编辑）；**默认开启** |
 | `sch-skills` | 0.2.1 | 自研（[abuluoshuai/sch-skills](https://github.com/abuluoshuai/sch-skills)） | 技能管理：卡片查看已安装 / 可安装技能（名称、简介、GitHub 链接），安装 / 更新 / 删除；内置目录来自仓库 `catalog.json`（使用指南 + ElaWidgetTools / liquidglass / PPT Master 大型技能），支持添加自己的 GitHub 链接或直接粘贴 `skill.md`；装到 `$DSH_HOME/skills`，由 DSH 自带 skill 插件加载调用；覆盖/更新/删除前备份；**默认开启** |
 | `dsh-pet` | 0.4.14 | [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | 桌面宠物「大肥鱼」：一百余段透明动画、多开、拖拽甩抛、屏幕漫游、会话工作状态联动、余额/待办/天气/通知/语音；浏览器 overlay、Electron 透明置顶窗、独立模式。**默认启用**；默认只显示桌面透明窗（`display: desktop`），并锁定在宠物当前所在屏幕（`confineToScreen: true`）。右键菜单新增「监工」：暂停工作状态气泡，优先播报所有过期项，并始终播报最近到期日当天的全部未完成待办；没有截止时间的条目不参与，开启立即输出第一轮（网页 overlay 与桌面透明窗都支持）。源码集成自上游 [`dsh-pet/dsh-pet`](https://github.com/PC2005-cloud/dsh-pet/tree/main/dsh-pet)；**以 Scher 普通插件行挂载**（移除上游 bundle 元数据，避免在插件页显示成独立 bundle）；代码 MIT，素材 CC BY-NC-SA 4.0（禁止商用），公开二创/整合须保留原作者项目地址 |
 | `@xmanrui/dsh-im` | 5.14.2 | [xmanrui/dsh-im](https://github.com/xmanrui/dsh-im) | IM 机器人：微信／飞书／企业微信／钉钉／QQ／Telegram／WhatsApp／Slack／Discord／Matrix 接入 DSH |
@@ -192,7 +192,7 @@ node scripts/verify-install.mjs
 
 检查 14 个 Loader 行、14 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
 没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
-（另跑便笺测试 63 项 [默认 60 通过 + 3 个真实 Electron E2E 可选]、sch-skills 测试 47 项与安装进度助手测试 6 项）。
+（另跑便笺测试 64 项 [默认 61 通过 + 3 个真实 Electron E2E 可选]、sch-skills 测试 47 项与安装进度助手测试 6 项）。
 
 ## 依赖
 
@@ -317,11 +317,15 @@ DSH-scher/
 - `dsh-tips` 的便笺数据在 `$DSH_HOME/dsh-tips/notes.json`，独立于 Scher 安装目录；升级/重装 Scher
   只替换程序文件，不删除/不改写已有便笺。每次 Host 启动后的首次写入会保留 `notes.json.bak`；
   旧版/缺字段便笺与未知背景色仍可读取，来自更新版本的数据会被旧版拒绝覆盖。
-- `dsh-tips` 0.2.0 的**桌面置顶磨砂玻璃便笺**：卡片右上角图钉或详情页「钉到桌面」→ 按需启动一个独立
-  Electron Helper（一进程多窗，不占任务栏）；窗口默认置顶（标题栏 📌 可取消），标题栏可拖动、可缩放；
-  半透明磨砂玻璃为六色 tint + 噪点/高光/亮边/阴影的 CSS 叠层，底部滑杆调 30–95% 透明度（默认 68%，
-  每张持久化）；可直接在桌面窗内编辑标题/正文（走同一 notes store，保留原子写/备份与冲突提示）。窗口
-  位置/尺寸/pin/透明度/打开集合在 `$DSH_HOME/dsh-tips/desktop.json`，DSH 重启后恢复；关闭窗口不删便笺，
+- `dsh-tips` 0.2.0/0.2.1 的**桌面置顶磨砂玻璃便笺**：卡片右上角图钉或详情页「钉到桌面」→ 按需启动一个独立
+  Electron Helper（一进程多窗，不占任务栏）；**默认 340×140 只显示标题的小卡片**（`mode:'title'`），
+  底部 **`标题 ⇄ 全文` 左右开关**切换全文（默认 380×460）；**点击紧凑卡片/标题也展开全文**并记住模式，
+  全文点正文不收起；两种模式分别记住尺寸（`titleWidth/titleHeight`、`fullWidth/fullHeight`，旧 state 迁移
+  为 full 尺寸）。窗口默认置顶（标题栏 📌 可取消），标题栏可拖动、可缩放；半透明磨砂玻璃为六色 tint +
+  噪点/高光/亮边/阴影的 CSS 叠层，**两种模式底部都有滑杆**调 30–95% 透明度（默认 68%，每张持久化）；
+  全文模式可直接在桌面窗内编辑标题/正文（走同一 notes store，保留原子写/备份与冲突提示；编辑时开关禁用，
+  紧凑模式先展开再编辑）。窗口位置/尺寸/模式/pin/透明度/打开集合在 `$DSH_HOME/dsh-tips/desktop.json`，
+  DSH 重启后恢复；关闭窗口不删便笺，
   删除便笺自动关窗。Electron 复用 `$DSH_HOME/electron`（与 dsh-pet 共用；首次可能需要下载，Windows 10
   的磨砂是 CSS 视觉而非原生桌面模糊；Win11/macOS 原生材质未在 Windows 10 上验证）。远程/无头/纯 Web
   环境没有图形桌面时不会显示钉按钮（或返回可读错误）。桌面编辑的新输入若遇到 DSH 侧同时修改，会提示

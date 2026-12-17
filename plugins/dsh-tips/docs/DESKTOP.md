@@ -25,20 +25,25 @@
   "version": 1,
   "open": ["note-id"],
   "windows": {
-    "note-id": { "x": 100, "y": 100, "width": 380, "height": 460,
-                 "pinned": true, "opacity": 0.68, "focusAt": 0 }
+    "note-id": {
+      "x": 100, "y": 100, "width": 340, "height": 140,
+      "mode": "title", "titleWidth": 340, "titleHeight": 140,
+      "fullWidth": 380, "fullHeight": 460,
+      "pinned": true, "opacity": 0.68, "focusAt": 0
+    }
   }
 }
 ```
 
-- `pinned` 默认 `true`（alwaysOnTop），`opacity` 默认 0.68，范围 0.30–0.95。
-- 默认窗口 380×460，最小 300×240，最大 1200×1600；坐标/尺寸为 Electron DIP；Helper 恢复时用 `screen`/`workArea` 做基本可见区夹回。
+- `mode` 默认 `"title"`：新窗口/旧 state 都是小卡片（340×140，最小 300×124）；点卡片或开关到 `"full"` 时恢复 full 尺寸（默认 380×460，最小 300×240）。最大 1200×1600。`width/height` 始终是当前模式尺寸；`titleWidth/titleHeight`、`fullWidth/fullHeight` 分别记住两种模式尺寸；旧 state 的 `width/height` 迁移为 full 尺寸。坐标/尺寸为 Electron DIP；`x/y` 两模式共享；Helper 恢复时用 `screen`/`workArea` 做基本可见区夹回。
+- `pinned` 默认 `true`（alwaysOnTop），`opacity` 默认 0.68，范围 0.30–0.95；两种模式 footer 都保留磨砂透明度滑杆。
 - Helper Chromium profile 位于 `$DSH_HOME/dsh-tips/helper-profile`；不要手动删正在运行的 profile。
 
 ## Helper 行为
 
 - Electron：优先 `DSH_TIPS_ELECTRON_PATH`，其次 `$DSH_HOME/electron`（与 dsh-pet 共用，默认 45.5.0）；缺失时用 `@electron/get` + `@electron-internal/extract-zip` 按需下载到该目录（可用 `DSH_TIPS_ELECTRON_DIR` / `DSH_TIPS_ELECTRON_MIRROR` / `DSH_TIPS_ELECTRON_VERSION` / `DSH_TIPS_ELECTRON_DOWNLOAD_TIMEOUT_MS` 调整；`DSH_TIPS_ELECTRON_NO_SANDBOX=1` 可在部分 Linux 环境加 `--no-sandbox`）。
-- 窗口：`transparent:true`、`frame:false`、`resizable:true`；默认 `setAlwaysOnTop(true, level)`、`setSkipTaskbar(true)`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`；pin 关闭后取消置顶并允许任务栏显示。标题栏 `-webkit-app-region: drag`。
+- 窗口：`transparent:true`、`frame:false`、`resizable:true`；默认 `setAlwaysOnTop(true, level)`、`setSkipTaskbar(true)`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`；pin 关闭后取消置顶并允许任务栏显示。全文模式标题栏 `-webkit-app-region: drag`；紧凑模式标题栏/卡片用 5px 挪动阈值的自定义拖动，保证点击展开不被拖动吞掉。
+- 显示模式：紧凑标题模式只显示标题/时间/色点与底部控件（含 pin、关闭、透明度与 `标题 ⇄ 全文` 开关，编辑隐藏）；点卡片主体/标题或拨到全文展开；开关是 `role="switch" aria-checked`，可键盘操作；编辑时禁用开关；切换持久化 `mode`。全文模式点正文不收起。
 - 玻璃：`glass.css` 用六色 CSS 变量 + 多层半透明渐变、SVG 噪点、高光、边框与阴影；`--glass-alpha` 由底部滑杆实时控制（0.30–0.95）。Win10 没有原生背景模糊；不依赖 Win11 acrylic。
 - 编辑：标题/正文保存走 bridge 的 `/note` → Host `store.update`；Helper 对比 `updatedAt` 检测外部修改并让用户选「载入最新 / 仍然保存」。磁盘上 `notes.json` 只由 Host 写。
 - 安全：bridge 每次启动生成随机 32 字节 token，只经 spawn env 给 Helper main；renderer 不接触 token；`contextIsolation:true`、`nodeIntegration:false`；CSP 禁止外连与内联脚本；笔记 HTML 转义后再生成受控 Markdown 标签。
@@ -46,6 +51,6 @@
 
 ## 测试
 
-- `npm test`：63 项（60 通过 + 3 个真实 Electron 测试默认跳过；CI 无图形）。
+- `npm test`：64 项（61 通过 + 3 个真实 Electron 测试默认跳过；CI 无图形）。
 - 本机真实 Electron：`DSH_TIPS_E2E=1 npm run test:e2e`。
 - 排查：查看 DSH 日志里的 `dsh-tips`/Helper 输出；`$DSH_HOME/electron` 缓存是否完整；设置 `DSH_TIPS_ELECTRON_PATH` 指向可执行文件；Linux Wayland 可参考 dsh-pet 的 XWayland 说明。

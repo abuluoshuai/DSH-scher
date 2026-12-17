@@ -151,10 +151,14 @@ test(
     // the intermediate values really reached disk (not only the in-memory state).
     const seen = {
       open: false,
+      initialCompact: false,
       pinnedFalse: false,
       pinnedTrueAgain: false,
       opacity30: false,
       opacity42: false,
+      fullMode: false,
+      fullResized: false,
+      compactResized: false,
       editedTitle: false,
       editedBody: false,
       externalTitle: false,
@@ -169,10 +173,14 @@ test(
         lastDesktop = await readJson(desktopFile)
         if (lastDesktop.open.includes('e2e-note')) seen.open = true
         const win = lastDesktop.windows && lastDesktop.windows['e2e-note']
+        if (win && win.mode === 'title' && win.width === 340 && win.height === 140 && win.titleWidth === 340 && win.titleHeight === 140) seen.initialCompact = true
         if (win && win.pinned === false) seen.pinnedFalse = true
         if (win && win.pinned === true && seen.pinnedFalse) seen.pinnedTrueAgain = true
         if (win && Math.abs(win.opacity - 0.3) < 0.001) seen.opacity30 = true
         if (win && Math.abs(win.opacity - 0.42) < 0.001) seen.opacity42 = true
+        if (win && win.mode === 'full') seen.fullMode = true
+        if (win && win.mode === 'full' && win.fullWidth === 420 && win.fullHeight === 500) seen.fullResized = true
+        if (win && win.mode === 'full' && win.titleWidth === 360 && win.titleHeight === 150) seen.compactResized = true
         if (lastDesktop.open.length === 0 && seen.opacity42) seen.openEmptyAtEnd = true
       } catch {
         /* atomic rename can briefly hide the file on Windows */
@@ -201,10 +209,11 @@ test(
     assert.equal(smoke.ok, true, `smoke failed: ${smoke.error}\n${JSON.stringify(smoke.errors)}`)
     assert.equal(smoke.errors.length, 0)
 
-    // ── initial glass render ───────────────────────────────────────────────
+    // ── initial compact (title-only) glass card ────────────────────────────
     const initial = smoke.steps.initial
     assert.equal(initial.title, INITIAL_TITLE)
     assert.equal(initial.color, 'mint')
+    assert.equal(initial.mode, 'title', 'new windows default to the compact title mode')
     assert.equal(initial.pinPressed, 'true')
     assert.equal(initial.opacityText, '68%')
     assert.equal(initial.opacitySlider, '68')
@@ -224,18 +233,28 @@ test(
     assert.equal(initial.textColor, 'rgb(242, 255, 251)', 'mint ink stays fully opaque')
     assert.equal(initial.textOpacity, '1')
     assert.equal(initial.alwaysOnTop, true)
-    assert.equal(initial.windowBounds.width, 380)
-    assert.equal(initial.windowBounds.height, 460)
+    assert.equal(initial.windowBounds.width, 340, 'compact default width is 340')
+    assert.equal(initial.windowBounds.height, 140, 'compact default height is 140')
     assert.ok(Number.isFinite(initial.windowBounds.x) && Number.isFinite(initial.windowBounds.y))
-    assert.deepEqual(initial.innerSize, { width: 380, height: 460 })
-    assert.equal(initial.markdown.tables, 1)
-    assert.equal(initial.markdown.codeBlocks, 1)
-    assert.equal(initial.markdown.tasks, 2)
-    assert.deepEqual(initial.markdown.links, ['https://github.com/deepseek-ai'])
-    assert.equal(initial.markdown.images, 0, 'raw <img> must not become a DOM element')
-    assert.equal(initial.markdown.scripts, 0, 'raw <script> must not become a DOM element')
-    assert.equal(initial.markdown.iframes, 0)
-    assert.equal(initial.markdown.literalRawImgText, true, 'raw HTML is shown as literal text')
+    assert.deepEqual(initial.innerSize, { width: 340, height: 140 })
+    assert.equal(initial.compactVisible, true, 'the compact hint area is shown')
+    assert.equal(initial.viewHidden, true, 'full Markdown is hidden in compact mode')
+    assert.equal(initial.editHidden, true)
+    assert.equal(initial.editDisplay, 'none', 'edit is hidden in compact mode until expanded')
+    assert.notEqual(initial.pinDisplay, 'none', 'pin stays available in compact mode')
+    assert.notEqual(initial.closeDisplay, 'none', 'close stays available in compact mode')
+    assert.equal(initial.compactOpenText, '点击展开全文')
+    assert.equal(initial.markdown.children, 0, 'the full body is not rendered while compact')
+    assert.equal(initial.switch.tag, 'BUTTON')
+    assert.equal(initial.switch.role, 'switch')
+    assert.equal(initial.switch.checked, 'false', 'the switch starts on the left (标题)')
+    assert.equal(initial.switch.disabled, false)
+    assert.ok(initial.switch.tabIndex >= 0, 'the switch is keyboard focusable')
+    assert.equal(initial.switch.text, '标题全文')
+    assert.ok(initial.switch.rect.width > 40)
+    assert.equal(initial.switchDisabled, false)
+    assert.ok(initial.opacitySlider === '68')
+    assert.notEqual(initial.sliderDisplay, 'none')
 
     // ── pin off → on ──────────────────────────────────────────────────────
     assert.equal(smoke.steps.pin.off.hostPinned, false)
@@ -264,32 +283,132 @@ test(
     assert.match(fortyTwo.cardBackground, /^rgba\(10, 52, 46, 0\.69\)$/)
     assert.ok(parseFloat(thirty.cardBackground.match(/, (0\.\d+)\)$/)[1]) < parseFloat(fortyTwo.cardBackground.match(/, (0\.\d+)\)$/)[1]), 'lower slider = more translucent')
 
+    // ── clicking the compact card (real mouse click on the title) expands it ──
+    const expand = smoke.steps.expand
+    assert.equal(expand.hostWindow.mode, 'full')
+    assert.equal(expand.hostWindow.width, 380, 'expanding uses the default full size')
+    assert.equal(expand.hostWindow.height, 460)
+    assert.equal(expand.hostWindow.fullWidth, 380)
+    assert.equal(expand.hostWindow.fullHeight, 460)
+    assert.equal(expand.hostWindow.titleWidth, 340)
+    assert.equal(expand.hostWindow.titleHeight, 140)
+    assert.equal(expand.dom.mode, 'full')
+    assert.equal(expand.dom.viewVisible, true)
+    assert.equal(expand.dom.compactVisible, false)
+    assert.equal(expand.dom.switch.checked, 'true', 'the switch slides right to 全文')
+    assert.notEqual(expand.dom.editDisplay, 'none')
+    assert.equal(expand.dom.markdown.tables, 1)
+    assert.equal(expand.dom.markdown.codeBlocks, 1)
+    assert.equal(expand.dom.markdown.tasks, 2)
+    assert.deepEqual(expand.dom.markdown.links, ['https://github.com/deepseek-ai'])
+    assert.equal(expand.dom.markdown.images, 0, 'raw <img> must not become a DOM element')
+    assert.equal(expand.dom.markdown.scripts, 0, 'raw <script> must not become a DOM element')
+    assert.equal(expand.dom.markdown.iframes, 0)
+    assert.equal(expand.dom.markdown.literalRawImgText, true, 'raw HTML is shown as literal text')
+    assert.equal(expand.windowBounds.width, 380)
+    assert.equal(expand.windowBounds.height, 460)
+    assert.equal(expand.alwaysOnTop, true)
+
+    // ── separate remembered sizes per mode ────────────────────────────────
+    assert.equal(smoke.steps.fullResize.hostWindow.mode, 'full')
+    assert.equal(smoke.steps.fullResize.hostWindow.width, 420)
+    assert.equal(smoke.steps.fullResize.hostWindow.height, 500)
+    assert.equal(smoke.steps.fullResize.hostWindow.fullWidth, 420)
+    assert.equal(smoke.steps.fullResize.hostWindow.fullHeight, 500)
+    assert.equal(smoke.steps.fullResize.hostWindow.titleWidth, 340)
+    assert.equal(smoke.steps.fullResize.hostWindow.titleHeight, 140)
+
+    const titleAgain = smoke.steps.switchToTitle
+    assert.equal(titleAgain.hostWindow.mode, 'title', 'the switch slides left back to 标题')
+    assert.equal(titleAgain.hostWindow.width, 340, 'switching back restores the compact default size')
+    assert.equal(titleAgain.hostWindow.height, 140)
+    assert.equal(titleAgain.hostWindow.titleWidth, 340)
+    assert.equal(titleAgain.hostWindow.titleHeight, 140)
+    assert.equal(titleAgain.hostWindow.fullWidth, 420, 'the full-mode size is remembered')
+    assert.equal(titleAgain.hostWindow.fullHeight, 500)
+    assert.equal(titleAgain.dom.mode, 'title')
+    assert.equal(titleAgain.dom.compactVisible, true)
+    assert.equal(titleAgain.dom.viewVisible, false)
+    assert.equal(titleAgain.dom.editHidden, true)
+    assert.equal(titleAgain.dom.editDisplay, 'none')
+    assert.equal(titleAgain.dom.switch.checked, 'false')
+    assert.notEqual(titleAgain.dom.pinDisplay, 'none')
+    assert.notEqual(titleAgain.dom.closeDisplay, 'none')
+    assert.equal(titleAgain.windowBounds.width, 340)
+    assert.equal(titleAgain.windowBounds.height, 140)
+
+    assert.equal(smoke.steps.compactResize.hostWindow.mode, 'title')
+    assert.equal(smoke.steps.compactResize.hostWindow.width, 360)
+    assert.equal(smoke.steps.compactResize.hostWindow.height, 150)
+    assert.equal(smoke.steps.compactResize.hostWindow.titleWidth, 360)
+    assert.equal(smoke.steps.compactResize.hostWindow.titleHeight, 150)
+    assert.equal(smoke.steps.compactResize.hostWindow.fullWidth, 420)
+    assert.equal(smoke.steps.compactResize.hostWindow.fullHeight, 500)
+
+    const expandAgain = smoke.steps.expandAgain
+    assert.equal(expandAgain.hostWindow.mode, 'full')
+    assert.equal(expandAgain.hostWindow.width, 420, 'expanding again restores the resized full size, not the compact size')
+    assert.equal(expandAgain.hostWindow.height, 500)
+    assert.equal(expandAgain.hostWindow.fullWidth, 420)
+    assert.equal(expandAgain.hostWindow.fullHeight, 500)
+    assert.equal(expandAgain.hostWindow.titleWidth, 360, 'the resized compact size is remembered')
+    assert.equal(expandAgain.hostWindow.titleHeight, 150)
+    assert.equal(expandAgain.dom.mode, 'full')
+    assert.equal(expandAgain.dom.switch.checked, 'true')
+    assert.equal(expandAgain.dom.markdown.tables, 1)
+
     // ── desktop edit saved through the Host store ─────────────────────────
+    assert.equal(smoke.steps.edit.switchDisabledWhileEditing, true, 'the mode switch is disabled while editing')
     assert.equal(smoke.steps.edit.host.title, EDITED_TITLE)
     assert.equal(smoke.steps.edit.host.color, 'mint')
     assert.ok(smoke.steps.edit.host.bodyLength > 100)
-    assert.equal(smoke.steps.edit.view.title, EDITED_TITLE)
-    assert.ok(smoke.steps.edit.view.tables >= 1)
-    assert.ok(smoke.steps.edit.view.codeBlocks >= 1)
-    assert.equal(smoke.steps.edit.view.toast, '已保存')
+    assert.equal(smoke.steps.edit.view.mode, 'full')
+    assert.equal(smoke.steps.edit.view.switch.disabled, false, 'the switch re-enables after saving')
+    assert.ok(smoke.steps.edit.view.markdown.tables >= 1)
+    assert.ok(smoke.steps.edit.view.markdown.codeBlocks >= 1)
+    assert.equal(smoke.steps.edit.toast, '已保存')
 
     // ── external update while editing → conflict banner, draft kept ───────
     assert.equal(smoke.steps.conflict.draftPreserved, true)
     assert.equal(smoke.steps.conflict.stillEditing, true)
+    assert.equal(smoke.steps.conflict.switchDisabledWhileEditing, true)
     assert.match(smoke.steps.conflict.banner, /已在 DSH 中更新/)
     assert.equal(smoke.steps.conflict.viewTitle, EXTERNAL_TITLE)
 
-    // ── close only unpins ─────────────────────────────────────────────────
+    // ── switch back to title restores the compact size, then close in compact ──
+    const titleFinal = smoke.steps.switchToTitleAfterEdit
+    assert.equal(titleFinal.hostWindow.mode, 'title')
+    assert.equal(titleFinal.hostWindow.width, 360, 'the compact size remembered before editing is restored')
+    assert.equal(titleFinal.hostWindow.height, 150)
+    assert.equal(titleFinal.hostWindow.titleWidth, 360)
+    assert.equal(titleFinal.hostWindow.titleHeight, 150)
+    assert.equal(titleFinal.hostWindow.fullWidth, 420)
+    assert.equal(titleFinal.hostWindow.fullHeight, 500)
+    assert.equal(titleFinal.dom.mode, 'title')
+    assert.equal(titleFinal.dom.compactVisible, true)
+    assert.equal(titleFinal.dom.viewVisible, false)
+    assert.equal(titleFinal.dom.editDisplay, 'none')
+    assert.equal(titleFinal.dom.switch.checked, 'false')
+    assert.notEqual(titleFinal.dom.pinDisplay, 'none')
+    assert.notEqual(titleFinal.dom.closeDisplay, 'none')
+    assert.equal(titleFinal.windowBounds.width, 360)
+    assert.equal(titleFinal.windowBounds.height, 150)
+
+    // ── close (from compact) only unpins ──────────────────────────────────
     assert.equal(smoke.steps.close.noteVisibleBeforeClose, true)
     assert.deepEqual(smoke.steps.close.openAfter, [])
     assert.equal(smoke.steps.close.windowDestroyed, true)
 
     // Intermediate values were visible on disk while the helper was working.
     assert.equal(seen.open, true, 'desktop.json recorded the open note')
+    assert.equal(seen.initialCompact, true, 'desktop.json persisted the initial 340×140 title mode')
     assert.equal(seen.pinnedFalse, true, 'desktop.json saw pinned:false')
     assert.equal(seen.pinnedTrueAgain, true, 'desktop.json saw pinned:true after re-pin')
     assert.equal(seen.opacity30, true, 'desktop.json saw opacity 0.30')
     assert.equal(seen.opacity42, true, 'desktop.json saw opacity 0.42')
+    assert.equal(seen.fullMode, true, 'desktop.json saw mode:full')
+    assert.equal(seen.fullResized, true, 'desktop.json saw the full-mode size 420×500')
+    assert.equal(seen.compactResized, true, 'desktop.json saw the compact-mode size 360×150 remembered alongside full 420×500')
     assert.equal(seen.editedTitle, true, 'notes.json saw the desktop-edited title')
     assert.equal(seen.editedBody, true, 'notes.json saw the desktop-edited body')
     assert.equal(seen.externalTitle, true, 'notes.json saw the external DSH update')
@@ -318,7 +437,17 @@ test(
     // ── screenshots ───────────────────────────────────────────────────────
     assert.deepEqual(
       smoke.screenshots.map(file => path.basename(file)).sort(),
-      ['smoke-conflict.png', 'smoke-edited.png', 'smoke-editing.png', 'smoke-external-update.png', 'smoke-initial.png', 'smoke-opacity-30.png', 'smoke-opacity-42.png'].sort(),
+      [
+        'smoke-compact.png',
+        'smoke-compact-30.png',
+        'smoke-compact-42.png',
+        'smoke-full.png',
+        'smoke-editing.png',
+        'smoke-edited.png',
+        'smoke-conflict.png',
+        'smoke-external-update.png',
+        'smoke-compact-final.png',
+      ].sort(),
     )
     for (const file of smoke.screenshots) {
       const info = await stat(file)
@@ -439,19 +568,29 @@ test(
       path.join(notesDir, 'notes.json'),
       `${JSON.stringify({
         version: 1,
-        notes: [{ id: 'restore-note', title: '重启后恢复', body: '**restore**', color: 'amber', createdAt: 1, updatedAt: 2 }],
+        notes: [
+          { id: 'restore-a', title: '重启后恢复·全文', body: '**restore full**', color: 'amber', createdAt: 1, updatedAt: 2 },
+          { id: 'restore-b', title: '旧状态迁移·标题', body: '**restore legacy**', color: 'sky', createdAt: 3, updatedAt: 4 },
+        ],
       })}\n`,
       'utf8',
     )
-    // Saved while the old secondary monitor existed; on the next start that
-    // position is off-screen and the Helper must clamp + report it back.
+    // A: new-schema full-mode window saved on a now-missing secondary monitor
+    //    (x/y off-screen → Helper must clamp + report it back).
+    // B: legacy v0.2.0 shape (no mode / no per-mode sizes) → full size comes
+    //    from width/height, mode defaults to title and compact is 340×140.
     await writeFile(
       path.join(notesDir, 'desktop.json'),
       `${JSON.stringify({
         version: 1,
-        open: ['restore-note'],
+        open: ['restore-a', 'restore-b'],
         windows: {
-          'restore-note': { x: 99999, y: 99999, width: 420, height: 500, pinned: false, opacity: 0.52, focusAt: 5 },
+          'restore-a': {
+            x: 99999, y: 99999, width: 420, height: 500, mode: 'full',
+            titleWidth: 340, titleHeight: 140, fullWidth: 420, fullHeight: 500,
+            pinned: false, opacity: 0.52, focusAt: 5,
+          },
+          'restore-b': { x: 200, y: 160, width: 420, height: 500, pinned: true, opacity: 0.6 },
         },
       }, null, 2)}\n`,
       'utf8',
@@ -481,37 +620,71 @@ test(
     const stateFile = path.join(notesDir, 'desktop.json')
     const state = await waitFor(async () => {
       const snapshot = await readJson(stateFile)
-      const win = snapshot.windows['restore-note']
-      return win && win.x !== 99999 ? snapshot : null
-    }, 20_000, 'restored helper to clamp and report the saved bounds')
-    const win = state.windows['restore-note']
-    assert.deepEqual(state.open, ['restore-note'])
-    assert.equal(win.width, 420)
-    assert.equal(win.height, 500)
-    assert.equal(win.pinned, false, 'saved unpinned state survives a restart')
-    assert.equal(win.opacity, 0.52, 'saved opacity survives a restart')
-    assert.equal(win.focusAt, 5)
-    assert.ok(win.x !== 99999 && Math.abs(win.x) <= 100_000, 'off-screen x was clamped onto a real display')
-    assert.ok(win.y !== 99999 && Math.abs(win.y) <= 100_000, 'off-screen y was clamped onto a real display')
-    assert.deepEqual(logs.filter(entry => entry.level === 'error'), [])
-    assert.ok(logs.some(entry => entry.message.includes('已恢复 1 篇桌面便笺')))
+      const a = snapshot.windows['restore-a']
+      const b = snapshot.windows['restore-b']
+      return a && b && a.x !== 99999 && b.mode === 'title' && b.fullWidth === 420 && b.titleWidth === 340 ? snapshot : null
+    }, 20_000, 'restored helper to clamp/report full mode and migrate the legacy entry')
+    assert.deepEqual(state.open, ['restore-a', 'restore-b'])
+    const a = state.windows['restore-a']
+    assert.equal(a.mode, 'full', 'saved full mode survives a restart')
+    assert.equal(a.width, 420)
+    assert.equal(a.height, 500)
+    assert.equal(a.fullWidth, 420)
+    assert.equal(a.fullHeight, 500)
+    assert.equal(a.titleWidth, 340)
+    assert.equal(a.titleHeight, 140)
+    assert.equal(a.pinned, false, 'saved unpinned state survives a restart')
+    assert.equal(a.opacity, 0.52, 'saved opacity survives a restart')
+    assert.equal(a.focusAt, 5)
+    assert.ok(a.x !== 99999 && Math.abs(a.x) <= 100_000, 'off-screen x was clamped onto a real display')
+    assert.ok(a.y !== 99999 && Math.abs(a.y) <= 100_000, 'off-screen y was clamped onto a real display')
 
-    // Unpinning from the Host side (the DSH UI path) closes the real window on
-    // the Helper's next poll without touching the note itself.
-    assert.deepEqual(await manager.closeNote('restore-note'), { id: 'restore-note', open: false })
+    // Legacy B: old width/height became the full size, compact is the default,
+    // mode defaults to title and the normalized shape was written back to disk.
+    const b = state.windows['restore-b']
+    assert.equal(b.mode, 'title', 'legacy state without mode defaults to title')
+    assert.equal(b.width, 340, 'legacy window opens compact, not at the old 420×500 size')
+    assert.equal(b.height, 140)
+    assert.equal(b.titleWidth, 340)
+    assert.equal(b.titleHeight, 140)
+    assert.equal(b.fullWidth, 420, 'old width/height are kept as the full-mode size')
+    assert.equal(b.fullHeight, 500)
+    assert.equal(b.x, 200)
+    assert.equal(b.y, 160)
+    assert.equal(b.pinned, true)
+    assert.equal(b.opacity, 0.6)
+
+    assert.deepEqual(logs.filter(entry => entry.level === 'error'), [])
+    assert.ok(logs.some(entry => entry.message.includes('已恢复 2 篇桌面便笺')))
+    assert.ok(logs.some(entry => entry.message.includes('已把旧桌面状态文件迁移')))
+
+    // Unpinning from the Host side (the DSH UI path) closes the real windows on
+    // the Helper's next poll without touching the notes themselves.
+    assert.deepEqual(await manager.closeNote('restore-a'), { id: 'restore-a', open: false })
     await waitFor(
-      () => logs.some(entry => entry.message.includes('window closed (restore-note)')),
+      () => logs.some(entry => entry.message.includes('window closed (restore-a)')),
       9000,
       'Helper to destroy the window after the Host unpinned the note',
     )
-    const afterClose = await readJson(stateFile)
+    let afterClose = await readJson(stateFile)
+    assert.deepEqual(afterClose.open, ['restore-b'])
+    assert.equal(Object.hasOwn(afterClose.windows, 'restore-a'), false)
+    assert.deepEqual(await manager.closeNote('restore-b'), { id: 'restore-b', open: false })
+    await waitFor(
+      () => logs.some(entry => entry.message.includes('window closed (restore-b)')),
+      9000,
+      'Helper to destroy the legacy window after the Host unpinned it',
+    )
+    afterClose = await readJson(stateFile)
     assert.deepEqual(afterClose, { version: 1, open: [], windows: {} })
     const stillThere = JSON.parse(await readFile(path.join(notesDir, 'notes.json'), 'utf8'))
-    assert.equal(stillThere.notes[0].title, '重启后恢复', 'unpinning must not delete the note')
+    assert.equal(stillThere.notes.length, 2, 'unpinning must not delete the notes')
+    assert.equal(stillThere.notes[0].title, '重启后恢复·全文')
+    assert.equal(stillThere.notes[1].title, '旧状态迁移·标题')
 
     const pid = manager.helperPid()
     await manager.dispose()
     await waitFor(() => !pidAlive(pid), 8000, 'restored helper to exit after dispose')
-    t.diagnostic(`restored bounds after clamp: ${JSON.stringify(win)}`)
+    t.diagnostic(`restored full bounds after clamp: ${JSON.stringify(a)}; legacy entry: ${JSON.stringify(b)}`)
   },
 )

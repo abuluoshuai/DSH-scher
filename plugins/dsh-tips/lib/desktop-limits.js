@@ -17,11 +17,24 @@ export const OPACITY_MIN = 0.3
 export const OPACITY_MAX = 0.95
 export const OPACITY_DEFAULT = 0.68
 
-/** Default and allowed window sizes (outer px, including the shadow padding). */
+/** Display modes: `title` = compact title-only card (default), `full` = full Markdown view. */
+export const DEFAULT_MODE = 'title'
+export const MODES = Object.freeze(['title', 'full'])
+
+/**
+ * Default and allowed window sizes (outer px, including the shadow padding).
+ * `WINDOW_DEFAULT_*` are the full-mode defaults. The compact/title card keeps
+ * its own remembered size (`titleWidth/titleHeight`) and defaults to 340×140;
+ * resizing one mode never changes the other mode's remembered size.
+ */
 export const WINDOW_DEFAULT_WIDTH = 380
 export const WINDOW_DEFAULT_HEIGHT = 460
+export const TITLE_DEFAULT_WIDTH = 340
+export const TITLE_DEFAULT_HEIGHT = 140
 export const WINDOW_MIN_WIDTH = 300
-export const WINDOW_MIN_HEIGHT = 240
+export const WINDOW_MIN_HEIGHT = 112
+export const TITLE_MIN_HEIGHT = 124
+export const FULL_MIN_HEIGHT = 240
 export const WINDOW_MAX_WIDTH = 1200
 export const WINDOW_MAX_HEIGHT = 1600
 

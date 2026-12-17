@@ -1,6 +1,6 @@
 {
   "name": "dsh-tips",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "便笺 — a small sticky-note wall for DeepSeek Harness: title-only cards, Markdown details, edit/delete, six background colours, shown in the main panel, better-sidebar and the bottom workbench, and pinnable as translucent frosted-glass windows on the desktop.",
   "type": "module",
   "license": "MIT",

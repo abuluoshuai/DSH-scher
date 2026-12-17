@@ -12,10 +12,19 @@ const OPACITY_MIN = 0.3;
 const OPACITY_MAX = 0.95;
 const OPACITY_DEFAULT = 0.68;
 
+const DEFAULT_MODE = 'title';
+const MODES = Object.freeze(['title', 'full']);
+
+// Full mode defaults keep the previous 380×460 size; title mode is the compact
+// card (title + hint + footer) and remembers its own size.
 const WINDOW_DEFAULT_WIDTH = 380;
 const WINDOW_DEFAULT_HEIGHT = 460;
+const TITLE_DEFAULT_WIDTH = 340;
+const TITLE_DEFAULT_HEIGHT = 140;
 const WINDOW_MIN_WIDTH = 300;
-const WINDOW_MIN_HEIGHT = 240;
+const WINDOW_MIN_HEIGHT = 112;
+const TITLE_MIN_HEIGHT = 124;
+const FULL_MIN_HEIGHT = 240;
 const WINDOW_MAX_WIDTH = 1200;
 const WINDOW_MAX_HEIGHT = 1600;
 
@@ -54,6 +63,15 @@ function normalizeOpacity(value, fallback = OPACITY_DEFAULT) {
 /** Parse a data-color value; unknown colours fall back to indigo. */
 function normalizeColor(value) {
   return typeof value === 'string' && COLORS.includes(value) ? value : DEFAULT_COLOR;
+}
+
+/** Display mode: `title` (compact, default) or `full`; unknown values mean title. */
+function normalizeMode(value) {
+  return value === 'full' ? 'full' : DEFAULT_MODE;
+}
+
+function minHeightForMode(mode) {
+  return normalizeMode(mode) === 'full' ? FULL_MIN_HEIGHT : TITLE_MIN_HEIGHT;
 }
 
 function validWorkArea(display) {
@@ -139,10 +157,11 @@ function pickWorkArea(bounds, displays, primaryIndex) {
  */
 function clampBounds(bounds, displays, options = {}) {
   const area = pickWorkArea(bounds, displays, options.primaryIndex);
+  const mode = normalizeMode(options.mode ?? 'full');
   const maxWidth = Math.max(Math.min(WINDOW_MAX_WIDTH, area.width), 160);
-  const maxHeight = Math.max(Math.min(WINDOW_MAX_HEIGHT, area.height), 140);
+  const maxHeight = Math.max(Math.min(WINDOW_MAX_HEIGHT, area.height), 100);
   const minWidth = Math.min(WINDOW_MIN_WIDTH, maxWidth);
-  const minHeight = Math.min(WINDOW_MIN_HEIGHT, maxHeight);
+  const minHeight = Math.min(minHeightForMode(mode), maxHeight);
   const width = clamp(Math.round(bounds.width), minWidth, maxWidth);
   const height = clamp(Math.round(bounds.height), minHeight, maxHeight);
   let x;
@@ -163,10 +182,32 @@ function clampBounds(bounds, displays, options = {}) {
 /** Default cascade position: right side of the primary work area, notes staggered. */
 function defaultBounds(index, displays, options = {}) {
   const area = primaryWorkArea(displays, options.primaryIndex);
-  const maxWidth = Math.max(Math.min(WINDOW_DEFAULT_WIDTH, area.width - 16), 160);
-  const maxHeight = Math.max(Math.min(WINDOW_DEFAULT_HEIGHT, area.height - 16), 140);
+  const mode = normalizeMode(options.mode ?? 'full');
+  const wantedWidth = isNumber(options.width)
+    ? options.width
+    : mode === 'title'
+      ? TITLE_DEFAULT_WIDTH
+      : WINDOW_DEFAULT_WIDTH;
+  const wantedHeight = isNumber(options.height)
+    ? options.height
+    : mode === 'title'
+      ? TITLE_DEFAULT_HEIGHT
+      : WINDOW_DEFAULT_HEIGHT;
+  const maxWidth = Math.max(Math.min(wantedWidth, area.width - 16), 160);
+  const maxHeight = Math.max(Math.min(wantedHeight, area.height - 16), 100);
   const width = Math.min(maxWidth, WINDOW_MAX_WIDTH);
   const height = Math.min(maxHeight, WINDOW_MAX_HEIGHT);
+  if (mode === 'title') {
+    // Compact cards stack like the DSH sidebar list: same right edge, vertical
+    // slots tall enough that several title cards do not cover each other.
+    const gap = 10;
+    const startY = area.y + 46;
+    const perColumn = Math.max(1, 1 + Math.floor(Math.max(0, area.height - 56 - height) / (height + gap)));
+    const slot = Math.max(0, Math.trunc(isNumber(index) ? index : 0)) % perColumn;
+    const x = clamp(area.x + area.width - width - 28, area.x + 12, Math.max(area.x + 12, area.x + area.width - width - 12));
+    const y = clamp(startY + slot * (height + gap), area.y + 10, Math.max(area.y + 10, area.y + area.height - height - 10));
+    return { x: Math.round(x), y: Math.round(y), width, height };
+  }
   const slot = Math.max(0, Math.trunc(isNumber(index) ? index : 0)) % 7;
   const rightGap = 28;
   const leftGap = 12;
@@ -186,7 +227,8 @@ function defaultBounds(index, displays, options = {}) {
  */
 function resolveWindowBounds(input = {}) {
   const displays = input.displays;
-  const options = { primaryIndex: input.primaryIndex };
+  const mode = normalizeMode(input.mode ?? 'full');
+  const options = { primaryIndex: input.primaryIndex, mode };
   if (hasGeometry(input.desired)) {
     const clamped = clampBounds(input.desired, displays, options);
     const changed =
@@ -196,7 +238,14 @@ function resolveWindowBounds(input = {}) {
       clamped.height !== Math.round(input.desired.height);
     return { bounds: clamped, clamped: changed };
   }
-  return { bounds: defaultBounds(input.index, displays, options), clamped: false };
+  return {
+    bounds: defaultBounds(input.index, displays, {
+      ...options,
+      ...(isNumber(input.width) ? { width: input.width } : {}),
+      ...(isNumber(input.height) ? { height: input.height } : {}),
+    }),
+    clamped: false,
+  };
 }
 
 function sameBounds(a, b, tolerance = 1) {
@@ -230,10 +279,16 @@ module.exports = {
   OPACITY_MIN,
   OPACITY_MAX,
   OPACITY_DEFAULT,
+  DEFAULT_MODE,
+  MODES,
   WINDOW_DEFAULT_WIDTH,
   WINDOW_DEFAULT_HEIGHT,
+  TITLE_DEFAULT_WIDTH,
+  TITLE_DEFAULT_HEIGHT,
   WINDOW_MIN_WIDTH,
   WINDOW_MIN_HEIGHT,
+  TITLE_MIN_HEIGHT,
+  FULL_MIN_HEIGHT,
   WINDOW_MAX_WIDTH,
   WINDOW_MAX_HEIGHT,
   BOUNDS_LIMIT,
@@ -244,6 +299,8 @@ module.exports = {
   hasGeometry,
   normalizeOpacity,
   normalizeColor,
+  normalizeMode,
+  minHeightForMode,
   pickWorkArea,
   clampBounds,
   defaultBounds,

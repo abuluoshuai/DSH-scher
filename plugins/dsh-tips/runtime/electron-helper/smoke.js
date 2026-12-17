@@ -4,10 +4,9 @@
  * dsh-tips Helper — opt-in end-to-end smoke run.
  *
  * Only loaded when the Host/test sets DSH_TIPS_SMOKE=1. It drives the REAL
- * renderer DOM (click pin, move the opacity slider, edit + save, load an
- * external update to exercise the conflict banner, close) and records what the
- * Host bridge reports after each step. Used by tests/helper-e2e.test.mjs and
- * for manual visual verification (page screenshots via capturePage).
+ * renderer DOM (compact title card → click to expand → switch back → edit →
+ * conflict → close) and records what the Host bridge reports after each step.
+ * Used by tests/helper-e2e.test.mjs and for manual visual verification.
  *
  * This module never runs in normal use and never writes to the Host's data
  * files; it only talks to the same loopback bridge the Helper normally uses.
@@ -52,8 +51,8 @@ async function runSmoke(ctx) {
     return res.body.value;
   }
 
-  async function hostWindow(predicate) {
-    return waitFor('host window state', async () => {
+  async function hostWindow(predicate, label = 'host window state') {
+    return waitFor(label, async () => {
       const snapshot = await bootstrap();
       const state = snapshot.windows ? snapshot.windows[entry.id] : null;
       return state && predicate(state) ? state : null;
@@ -73,16 +72,95 @@ async function runSmoke(ctx) {
     }
   }
 
+  /** Real mouse click through Chromium's input pipeline (not element.click()). */
+  async function clickAt(x, y) {
+    try {
+      win.show();
+      win.focus();
+    } catch {
+      /* focus is best effort */
+    }
+    await sleep(160);
+    win.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
+    await sleep(45);
+    win.webContents.sendInputEvent({ type: 'mouseUp', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
+  }
+
+  async function rectCenter(selector) {
+    return exec(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height };
+    })()`);
+  }
+
+  function domSummary() {
+    return exec(`(() => {
+      const stage = document.getElementById('stage');
+      const md = document.getElementById('markdown');
+      const title = document.getElementById('noteTitle');
+      const switchEl = document.getElementById('modeSwitch');
+      const rect = el => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }; };
+      return {
+        mode: stage.dataset.mode,
+        editing: stage.dataset.editing,
+        title: document.title,
+        noteTitle: title.textContent,
+        noteTitleColor: getComputedStyle(title).color,
+        noteTitleOpacity: getComputedStyle(title).opacity,
+        compactVisible: document.getElementById('compactMode').hidden === false,
+        viewVisible: document.getElementById('viewMode').hidden === false,
+        editVisible: document.getElementById('editMode').hidden === false,
+        editHidden: document.getElementById('editMode').hidden === true,
+        compactOpenText: document.getElementById('compactOpen').querySelector('.compact-open-text').textContent,
+        compactTime: document.getElementById('compactTime').textContent,
+        editDisplay: getComputedStyle(document.getElementById('editBtn')).display,
+        pinDisplay: getComputedStyle(document.getElementById('pinBtn')).display,
+        closeDisplay: getComputedStyle(document.getElementById('closeBtn')).display,
+        sliderDisplay: getComputedStyle(document.getElementById('opacitySlider')).display,
+        pinPressed: document.getElementById('pinBtn').getAttribute('aria-pressed'),
+        switch: {
+          tag: switchEl.tagName,
+          role: switchEl.getAttribute('role'),
+          checked: switchEl.getAttribute('aria-checked'),
+          disabled: switchEl.disabled,
+          tabIndex: switchEl.tabIndex,
+          label: switchEl.getAttribute('aria-label'),
+          text: switchEl.textContent.replace(/\\s+/g, ''),
+          rect: rect(switchEl),
+        },
+        titleRect: rect(title),
+        compactOpenRect: rect(document.getElementById('compactOpen')),
+        markdown: {
+          children: md.children.length,
+          tables: md.querySelectorAll('table').length,
+          codeBlocks: md.querySelectorAll('pre code').length,
+          tasks: md.querySelectorAll('li.task').length,
+          links: Array.from(md.querySelectorAll('a')).map(a => a.getAttribute('href')),
+          images: md.querySelectorAll('img').length,
+          scripts: md.querySelectorAll('script').length,
+          iframes: md.querySelectorAll('iframe').length,
+          literalRawImgText: md.textContent.includes('<img'),
+        },
+        innerSize: { width: innerWidth, height: innerHeight },
+        devicePixelRatio,
+      };
+    })()`);
+  }
+
   try {
     log(`[dsh-tips-smoke] start (note ${entry.id})`);
 
-    // ── 1. initial render + computed glass styles ─────────────────────────
-    await waitFor('initial view', () =>
+    // ── 1. default compact (title-only) render ────────────────────────────
+    await waitFor('compact initial view', () =>
       exec(`(() => {
-        const md = document.getElementById('markdown');
-        return document.getElementById('stage').dataset.mode === 'view'
+        const stage = document.getElementById('stage');
+        return stage.dataset.mode === 'title'
+          && document.getElementById('compactMode').hidden === false
+          && document.getElementById('viewMode').hidden === true
           && document.getElementById('noteTitle').textContent !== '便笺'
-          && (md.children.length > 0 || document.getElementById('emptyState').hidden === false);
+          && document.getElementById('modeSwitch').getAttribute('aria-checked') === 'false';
       })()`),
     );
     await sleep(delayMs);
@@ -91,12 +169,12 @@ async function runSmoke(ctx) {
       const cs = getComputedStyle(glass);
       const after = getComputedStyle(glass, '::after');
       const before = getComputedStyle(glass, '::before');
-      const md = document.getElementById('markdown');
-      const mdStyle = getComputedStyle(md);
       const rootStyle = getComputedStyle(document.documentElement);
+      const switchEl = document.getElementById('modeSwitch');
       return {
         title: document.getElementById('noteTitle').textContent,
         color: document.getElementById('stage').dataset.color,
+        mode: document.getElementById('stage').dataset.mode,
         pinPressed: document.getElementById('pinBtn').getAttribute('aria-pressed'),
         opacityText: document.getElementById('opacityValue').textContent,
         opacitySlider: document.getElementById('opacitySlider').value,
@@ -112,25 +190,23 @@ async function runSmoke(ctx) {
         grainOpacity: after.opacity,
         grainBlend: after.mixBlendMode,
         rimBackground: before.backgroundImage,
-        textColor: mdStyle.color,
-        textOpacity: mdStyle.opacity,
-        markdown: {
-          tables: md.querySelectorAll('table').length,
-          codeBlocks: md.querySelectorAll('pre code').length,
-          tasks: md.querySelectorAll('li.task').length,
-          links: Array.from(md.querySelectorAll('a')).map(a => a.getAttribute('href')),
-          images: md.querySelectorAll('img').length,
-          scripts: md.querySelectorAll('script').length,
-          iframes: md.querySelectorAll('iframe').length,
-          literalRawImgText: md.textContent.includes('<img'),
-          textPreview: md.textContent.slice(0, 100),
-        },
+        textColor: getComputedStyle(document.getElementById('noteTitle')).color,
+        textOpacity: getComputedStyle(document.getElementById('noteTitle')).opacity,
+        compactVisible: document.getElementById('compactMode').hidden === false,
+        viewHidden: document.getElementById('viewMode').hidden === true,
+        editHidden: document.getElementById('editMode').hidden === true,
+        editDisplay: getComputedStyle(document.getElementById('editBtn')).display,
+        pinDisplay: getComputedStyle(document.getElementById('pinBtn')).display,
+        closeDisplay: getComputedStyle(document.getElementById('closeBtn')).display,
+        switchDisabled: switchEl.disabled,
+        compactTime: document.getElementById('compactTime').textContent,
         innerSize: { width: innerWidth, height: innerHeight },
         devicePixelRatio,
       };
     })()`);
     result.steps.initial = {
       ...initial,
+      ...(await domSummary()),
       cardBackgroundImage: String(initial.cardBackgroundImage || '').slice(0, 600),
       grainBackground: String(initial.grainBackground || '').slice(0, 180),
       rimBackground: String(initial.rimBackground || '').slice(0, 260),
@@ -138,11 +214,11 @@ async function runSmoke(ctx) {
       windowBounds: win.getBounds(),
       alwaysOnTop: win.isAlwaysOnTop(),
     };
-    await capture('smoke-initial.png');
+    await capture('smoke-compact.png');
 
-    // ── 2. pin off → on, persisted through the Host ──────────────────────
+    // ── 2. pin off → on and opacity 30 → 42 while compact ─────────────────
     await exec(`document.getElementById('pinBtn').click()`);
-    const pinOff = await hostWindow(state => state.pinned === false);
+    const pinOff = await hostWindow(state => state.pinned === false, 'pin off in compact mode');
     await sleep(delayMs);
     result.steps.pin = {
       off: {
@@ -152,7 +228,7 @@ async function runSmoke(ctx) {
       },
     };
     await exec(`document.getElementById('pinBtn').click()`);
-    const pinOn = await hostWindow(state => state.pinned === true);
+    const pinOn = await hostWindow(state => state.pinned === true, 'pin on in compact mode');
     await sleep(delayMs);
     result.steps.pin.on = {
       hostPinned: pinOn.pinned,
@@ -160,23 +236,24 @@ async function runSmoke(ctx) {
       domPressed: await exec(`document.getElementById('pinBtn').getAttribute('aria-pressed')`),
     };
 
-    // ── 3. opacity 30% (CSS only) then 42% (persisted) ────────────────────
     await exec(`(() => {
       const slider = document.getElementById('opacitySlider');
       slider.value = '30';
       slider.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    const minHost = await hostWindow(state => Math.abs(state.opacity - 0.3) < 0.001);
+    const minHost = await hostWindow(state => Math.abs(state.opacity - 0.3) < 0.001, 'opacity 0.30 in compact');
     await sleep(delayMs);
     const minUi = await exec(`(() => ({
       alpha: getComputedStyle(document.documentElement).getPropertyValue('--glass-alpha').trim(),
-      textColor: getComputedStyle(document.getElementById('markdown')).color,
-      textOpacity: getComputedStyle(document.getElementById('markdown')).opacity,
+      textColor: getComputedStyle(document.getElementById('noteTitle')).color,
+      textOpacity: getComputedStyle(document.getElementById('noteTitle')).opacity,
       cardBackground: getComputedStyle(document.getElementById('glass')).backgroundColor,
       slider: document.getElementById('opacitySlider').value,
       text: document.getElementById('opacityValue').textContent,
+      compactVisible: document.getElementById('compactMode').hidden === false,
+      sliderDisplay: getComputedStyle(document.getElementById('opacitySlider')).display,
     }))()`);
-    await capture('smoke-opacity-30.png');
+    await capture('smoke-compact-30.png');
 
     await exec(`(() => {
       const slider = document.getElementById('opacitySlider');
@@ -184,12 +261,12 @@ async function runSmoke(ctx) {
       slider.dispatchEvent(new Event('input', { bubbles: true }));
       slider.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
-    const midHost = await hostWindow(state => Math.abs(state.opacity - 0.42) < 0.001);
+    const midHost = await hostWindow(state => Math.abs(state.opacity - 0.42) < 0.001, 'opacity 0.42 in compact');
     await sleep(delayMs);
     const midUi = await exec(`(() => ({
       alpha: getComputedStyle(document.documentElement).getPropertyValue('--glass-alpha').trim(),
-      textColor: getComputedStyle(document.getElementById('markdown')).color,
-      textOpacity: getComputedStyle(document.getElementById('markdown')).opacity,
+      textColor: getComputedStyle(document.getElementById('noteTitle')).color,
+      textOpacity: getComputedStyle(document.getElementById('noteTitle')).opacity,
       cardBackground: getComputedStyle(document.getElementById('glass')).backgroundColor,
       slider: document.getElementById('opacitySlider').value,
       text: document.getElementById('opacityValue').textContent,
@@ -198,18 +275,105 @@ async function runSmoke(ctx) {
       thirty: { hostOpacity: minHost.opacity, ...minUi },
       fortyTwo: { hostOpacity: midHost.opacity, ...midUi },
     };
-    await capture('smoke-opacity-42.png');
+    await capture('smoke-compact-42.png');
 
-    // ── 4. desktop edit → Host store ──────────────────────────────────────
+    // ── 3. click the title area → expands to the full view ────────────────
+    const initialDom = await domSummary();
+    const titlePoint = initialDom.titleRect;
+    await clickAt(titlePoint.x + titlePoint.width / 2, titlePoint.y + titlePoint.height / 2);
+    const expandedWindow = await hostWindow(
+      state => state.mode === 'full' && state.width === 380 && state.height === 460,
+      'click on the compact card to expand to full mode',
+    );
+    await waitFor('full view rendered', () =>
+      exec(`(() => {
+        const md = document.getElementById('markdown');
+        return document.getElementById('stage').dataset.mode === 'full'
+          && document.getElementById('viewMode').hidden === false
+          && document.getElementById('compactMode').hidden === true
+          && document.getElementById('modeSwitch').getAttribute('aria-checked') === 'true'
+          && md.querySelectorAll('table').length > 0
+          && md.querySelectorAll('pre code').length > 0;
+      })()`),
+    );
+    await sleep(delayMs);
+    result.steps.expand = {
+      click: { x: Math.round(titlePoint.x + titlePoint.width / 2), y: Math.round(titlePoint.y + titlePoint.height / 2) },
+      hostWindow: expandedWindow,
+      dom: await domSummary(),
+      windowBounds: win.getBounds(),
+      alwaysOnTop: win.isAlwaysOnTop(),
+    };
+    await capture('smoke-full.png');
+
+    // ── 4. full size 420×500, switch to title, compact size 360×150 ───────
+    const fullBefore = win.getBounds();
+    win.setBounds({ x: fullBefore.x, y: fullBefore.y, width: 420, height: 500 });
+    const fullResized = await hostWindow(
+      state => state.mode === 'full' && state.width === 420 && state.height === 500 && state.fullWidth === 420 && state.fullHeight === 500,
+      'full-mode resize report',
+    );
+    await sleep(delayMs);
+    result.steps.fullResize = { hostWindow: fullResized, windowBounds: win.getBounds() };
+
+    const switchPoint = (await domSummary()).switch.rect;
+    await clickAt(switchPoint.x + switchPoint.width / 2, switchPoint.y + switchPoint.height / 2);
+    const titleAgain = await hostWindow(
+      state => state.mode === 'title' && state.width === 340 && state.height === 140 && state.titleWidth === 340 && state.titleHeight === 140 && state.fullWidth === 420 && state.fullHeight === 500,
+      'switch back to compact restores compact size and keeps full size',
+    );
+    await waitFor('compact view again', () =>
+      exec(`(() => document.getElementById('stage').dataset.mode === 'title'
+        && document.getElementById('compactMode').hidden === false
+        && document.getElementById('viewMode').hidden === true
+        && document.getElementById('modeSwitch').getAttribute('aria-checked') === 'false')()`),
+    );
+    await sleep(delayMs);
+    result.steps.switchToTitle = {
+      hostWindow: titleAgain,
+      dom: await domSummary(),
+      windowBounds: win.getBounds(),
+    };
+
+    const compactBefore = win.getBounds();
+    win.setBounds({ x: compactBefore.x, y: compactBefore.y, width: 360, height: 150 });
+    const compactResized = await hostWindow(
+      state => state.mode === 'title' && state.width === 360 && state.height === 150 && state.titleWidth === 360 && state.titleHeight === 150,
+      'compact-mode resize report',
+    );
+    await sleep(delayMs);
+    result.steps.compactResize = { hostWindow: compactResized, windowBounds: win.getBounds() };
+
+    const titlePoint2 = (await domSummary()).titleRect;
+    await clickAt(titlePoint2.x + titlePoint2.width / 2, titlePoint2.y + titlePoint2.height / 2);
+    const expandedAgain = await hostWindow(
+      state => state.mode === 'full' && state.width === 420 && state.height === 500 && state.fullWidth === 420 && state.fullHeight === 500 && state.titleWidth === 360 && state.titleHeight === 150,
+      'second click expands and restores the remembered full size',
+    );
+    await waitFor('full view rendered again', () =>
+      exec(`(() => document.getElementById('stage').dataset.mode === 'full'
+        && document.getElementById('viewMode').hidden === false
+        && document.getElementById('markdown').querySelectorAll('table').length > 0)()`),
+    );
+    await sleep(delayMs);
+    result.steps.expandAgain = {
+      hostWindow: expandedAgain,
+      dom: await domSummary(),
+      windowBounds: win.getBounds(),
+    };
+
+    // ── 5. desktop edit → Host store; switch disabled while editing ───────
     await exec(`document.getElementById('editBtn').click()`);
     await waitFor('edit mode', () =>
       exec(`(() => {
         return document.getElementById('editMode').hidden === false
           && document.getElementById('viewMode').hidden === true
+          && document.getElementById('modeSwitch').disabled === true
           && document.activeElement === document.getElementById('titleInput');
       })()`),
     );
     await sleep(delayMs);
+    result.steps.edit = { switchDisabledWhileEditing: true };
     await capture('smoke-editing.png');
     const editedTitle = '桌面编辑 · 来自窗口';
     const editedBody = [
@@ -254,34 +418,27 @@ async function runSmoke(ctx) {
         const md = document.getElementById('markdown');
         return document.getElementById('editMode').hidden === true
           && document.getElementById('viewMode').hidden === false
+          && document.getElementById('modeSwitch').disabled === false
           && document.getElementById('noteTitle').textContent === ${JSON.stringify(editedTitle)}
           && md.querySelectorAll('table').length > 0
           && md.querySelectorAll('pre code').length > 0;
       })()`),
     );
     await sleep(delayMs);
-    const editedView = await exec(`(() => {
-      const md = document.getElementById('markdown');
-      return {
-        title: document.getElementById('noteTitle').textContent,
-        tables: md.querySelectorAll('table').length,
-        codeBlocks: md.querySelectorAll('pre code').length,
-        strong: md.querySelectorAll('strong').length,
-        toast: document.getElementById('toast').textContent,
-      };
-    })()`);
     result.steps.edit = {
+      ...result.steps.edit,
       host: {
         title: editedHost.title,
         bodyLength: editedHost.body.length,
         updatedAt: editedHost.updatedAt,
         color: editedHost.color,
       },
-      view: editedView,
+      view: await domSummary(),
+      toast: await exec(`document.getElementById('toast').textContent`),
     };
     await capture('smoke-edited.png');
 
-    // ── 5. external update while editing → conflict banner, draft kept ────
+    // ── 6. external update while editing → conflict banner, draft kept ────
     await exec(`document.getElementById('editBtn').click()`);
     await waitFor('edit mode again', () => exec(`document.getElementById('editMode').hidden === false`));
     const externalTitle = 'DSH 主界面更新';
@@ -301,11 +458,11 @@ async function runSmoke(ctx) {
       12000,
     );
     await sleep(delayMs);
-    await capture('smoke-conflict.png');
     const preserved = await exec(`(() => ({
       title: document.getElementById('titleInput').value,
       body: document.getElementById('bodyInput').value,
       editing: document.getElementById('editMode').hidden === false,
+      switchDisabled: document.getElementById('modeSwitch').disabled,
       banner: document.getElementById('banner').textContent,
     }))()`);
     result.steps.conflict = {
@@ -313,10 +470,10 @@ async function runSmoke(ctx) {
       externalBodyLength: externalBody.length,
       draftPreserved: preserved.title === editedTitle && preserved.body === editedBody,
       stillEditing: preserved.editing,
+      switchDisabledWhileEditing: preserved.switchDisabled,
       banner: preserved.banner,
     };
-    // Clicking the explicit "仍然保存" action would overwrite; here we choose
-    // "载入最新" (primary) and then cancel back to the view.
+    await capture('smoke-conflict.png');
     await exec(`document.querySelector('#banner .banner-btn.primary').click()`);
     await waitFor('latest loaded into draft', () =>
       exec(`document.getElementById('titleInput').value === ${JSON.stringify(externalTitle)} && document.getElementById('bodyInput').value === ${JSON.stringify(externalBody)}`),
@@ -334,7 +491,27 @@ async function runSmoke(ctx) {
     result.steps.conflict.viewTitle = await exec(`document.getElementById('noteTitle').textContent`);
     await capture('smoke-external-update.png');
 
-    // ── 6. close button → unpin only, note stays in the store ─────────────
+    // ── 7. switch to the remembered compact size, then close from compact ──
+    const switchPoint2 = (await domSummary()).switch.rect;
+    await clickAt(switchPoint2.x + switchPoint2.width / 2, switchPoint2.y + switchPoint2.height / 2);
+    const titleFinal = await hostWindow(
+      state => state.mode === 'title' && state.width === 360 && state.height === 150 && state.titleWidth === 360 && state.titleHeight === 150 && state.fullWidth === 420 && state.fullHeight === 500,
+      'switch to title restores the compact size remembered before editing',
+    );
+    await waitFor('compact view final', () =>
+      exec(`(() => document.getElementById('stage').dataset.mode === 'title'
+        && document.getElementById('compactMode').hidden === false
+        && document.getElementById('modeSwitch').getAttribute('aria-checked') === 'false'
+        && document.getElementById('editBtn').offsetParent === null)()`),
+    );
+    await sleep(delayMs);
+    result.steps.switchToTitleAfterEdit = {
+      hostWindow: titleFinal,
+      dom: await domSummary(),
+      windowBounds: win.getBounds(),
+    };
+    await capture('smoke-compact-final.png');
+
     const beforeClose = await bootstrap();
     result.steps.close = {
       noteVisibleBeforeClose: beforeClose.notes.some(note => note.id === entry.id),

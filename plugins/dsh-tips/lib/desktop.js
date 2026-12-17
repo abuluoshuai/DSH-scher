@@ -6,11 +6,18 @@
  *
  *   { "version": 1,
  *     "open": ["note-id", ...],
- *     "windows": { "<noteId>": { "x": 0, "y": 0, "width": 380, "height": 460,
- *                                "pinned": true, "opacity": 0.68, "focusAt": 0 } } }
+ *     "windows": { "<noteId>": {
+ *         "x": 0, "y": 0, "width": 340, "height": 140,   // active size (current mode)
+ *         "mode": "title",                                 // "title" (compact, default) | "full"
+ *         "titleWidth": 340, "titleHeight": 140,           // remembered compact size
+ *         "fullWidth": 380, "fullHeight": 460,             // remembered full size
+ *         "pinned": true, "opacity": 0.68, "focusAt": 0 } } }
  *
- * `x/y/width/height` are present once the Helper has reported the window
- * geometry. `pinned` defaults to true, `opacity` to 0.68 (0.30–0.95).
+ * `x/y` are shared by both modes; `width/height` mirror the active mode's
+ * size once the Helper has reported geometry. New notes default to the compact
+ * `title` mode (340×140); `pinned` defaults to true, `opacity` to 0.68
+ * (0.30–0.95). Legacy v0.2.0 entries (only `width`/`height`) are migrated by
+ * treating those as the full-mode size and defaulting `mode` to `title`.
  *
  * The manager owns the Helper lifecycle: it resolves/downloads Electron on
  * demand, starts ONE helper for all pinned notes, exposes a token-protected
@@ -28,7 +35,9 @@ import path from 'node:path'
 import { createDesktopBridge } from './bridge.js'
 import {
   BOUNDS_LIMIT,
+  DEFAULT_MODE,
   DESKTOP_VERSION,
+  FULL_MIN_HEIGHT,
   HELPER_IDLE_STOP_MS,
   HELPER_POLL_MS,
   HELPER_READY_TIMEOUT_MS,
@@ -37,6 +46,11 @@ import {
   OPACITY_DEFAULT,
   OPACITY_MAX,
   OPACITY_MIN,
+  TITLE_DEFAULT_HEIGHT,
+  TITLE_DEFAULT_WIDTH,
+  TITLE_MIN_HEIGHT,
+  WINDOW_DEFAULT_HEIGHT,
+  WINDOW_DEFAULT_WIDTH,
   WINDOW_MAX_HEIGHT,
   WINDOW_MAX_WIDTH,
   WINDOW_MIN_HEIGHT,
@@ -109,16 +123,54 @@ export function normalizeOpacity(value, fallback = OPACITY_DEFAULT) {
   return Math.round(clamp(number, OPACITY_MIN, OPACITY_MAX) * 100) / 100
 }
 
-/** Normalise one persisted window entry; unknown fields are dropped. */
+/** Display mode normalisation: `title` (compact, default) or `full`. */
+export function normalizeMode(value) {
+  return value === 'full' ? 'full' : DEFAULT_MODE
+}
+
+function clampModeSize(mode, width, height) {
+  const minHeight = mode === 'full' ? FULL_MIN_HEIGHT : TITLE_MIN_HEIGHT
+  return {
+    width: clamp(Math.round(width), WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH),
+    height: clamp(Math.round(height), minHeight, WINDOW_MAX_HEIGHT),
+  }
+}
+
+/**
+ * Normalise one persisted window entry; unknown fields are dropped.
+ *
+ * v0.2.0 state had only `width/height`. Those become the remembered full-mode
+ * size (`fullWidth/fullHeight`); the compact `titleWidth/titleHeight` defaults
+ * to 340×140, `mode` defaults to `title`, and the top-level `width/height`
+ * always describe the active mode's size (x/y are shared by both modes).
+ */
 export function normalizeWindowEntry(raw) {
   const source = isRecord(raw) ? raw : {}
+  const mode = normalizeMode(source.mode)
+  const number = key => (typeof source[key] === 'number' && Number.isFinite(source[key]) ? source[key] : undefined)
+  const full = clampModeSize(
+    'full',
+    number('fullWidth') ?? number('width') ?? WINDOW_DEFAULT_WIDTH,
+    number('fullHeight') ?? number('height') ?? WINDOW_DEFAULT_HEIGHT,
+  )
+  const title = clampModeSize(
+    'title',
+    number('titleWidth') ?? TITLE_DEFAULT_WIDTH,
+    number('titleHeight') ?? TITLE_DEFAULT_HEIGHT,
+  )
+  const active = mode === 'full' ? full : title
   const entry = {}
-  if (WINDOW_FIELDS.every(key => typeof source[key] === 'number' && Number.isFinite(source[key]))) {
+  if (number('x') !== undefined && number('y') !== undefined) {
     entry.x = clamp(Math.round(source.x), -BOUNDS_LIMIT, BOUNDS_LIMIT)
     entry.y = clamp(Math.round(source.y), -BOUNDS_LIMIT, BOUNDS_LIMIT)
-    entry.width = clamp(Math.round(source.width), WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH)
-    entry.height = clamp(Math.round(source.height), WINDOW_MIN_HEIGHT, WINDOW_MAX_HEIGHT)
+    entry.width = active.width
+    entry.height = active.height
   }
+  entry.mode = mode
+  entry.titleWidth = title.width
+  entry.titleHeight = title.height
+  entry.fullWidth = full.width
+  entry.fullHeight = full.height
   entry.pinned = typeof source.pinned === 'boolean' ? source.pinned : true
   entry.opacity = normalizeOpacity(source.opacity)
   if (typeof source.focusAt === 'number' && Number.isFinite(source.focusAt)) entry.focusAt = source.focusAt
@@ -156,10 +208,24 @@ export function parseDesktopState(text) {
     if (open.length >= MAX_OPEN_WINDOWS) break
   }
   const windows = {}
+  let migrated = parsed.version === undefined
   for (const id of open) {
-    windows[id] = normalizeWindowEntry(Object.hasOwn(rawWindows, id) ? rawWindows[id] : undefined)
+    const rawEntry = Object.hasOwn(rawWindows, id) ? rawWindows[id] : undefined
+    if (
+      !isRecord(rawEntry) ||
+      !Object.hasOwn(rawEntry, 'mode') ||
+      !Object.hasOwn(rawEntry, 'titleWidth') ||
+      !Object.hasOwn(rawEntry, 'fullWidth')
+    ) {
+      migrated = true
+    }
+    windows[id] = normalizeWindowEntry(rawEntry)
   }
-  return { version: DESKTOP_VERSION, open, windows }
+  const state = { version: DESKTOP_VERSION, open, windows }
+  // Non-enumerable: tells the manager to persist the migrated shape, without
+  // changing what JSON.stringify/deepEqual see.
+  if (migrated) Object.defineProperty(state, 'migrated', { value: true, enumerable: false })
+  return state
 }
 
 /**
@@ -173,6 +239,12 @@ export function normalizeWindowPatch(patch) {
     throw new TipsError('invalid-window', 'closed 必须是布尔值')
   }
   const fields = {}
+  if (patch.mode !== undefined) {
+    if (patch.mode !== 'title' && patch.mode !== 'full') {
+      throw new TipsError('invalid-window', "mode 只能是 'title' 或 'full'")
+    }
+    fields.mode = patch.mode
+  }
   if (patch.pinned !== undefined) {
     if (typeof patch.pinned !== 'boolean') throw new TipsError('invalid-window', 'pinned 必须是布尔值')
     fields.pinned = patch.pinned
@@ -284,6 +356,7 @@ export function createDesktopManager(options = {}) {
   let loading = null
   let chain = Promise.resolve()
   let lastFocusAt = 0
+  let needsMigrationSave = false
 
   // ── helper / bridge ──────────────────────────────────────────────────────
   let bridge = null
@@ -332,6 +405,7 @@ export function createDesktopManager(options = {}) {
       }
       try {
         state = parseDesktopState(text)
+        if (state.migrated === true) needsMigrationSave = true
       } catch (error) {
         logger.warn?.(`dsh-tips: 桌面状态文件无效，已按空状态处理（不会影响便笺）：${error?.message ?? error}`)
         state = createEmptyDesktopState()
@@ -348,6 +422,7 @@ export function createDesktopManager(options = {}) {
   async function saveState(next) {
     try {
       await atomicWriteJson(file, next)
+      needsMigrationSave = false
     } catch (error) {
       throw new TipsError('unavailable', `无法保存桌面状态文件：${file}（${error?.message ?? error}）`, 500)
     }
@@ -427,7 +502,8 @@ export function createDesktopManager(options = {}) {
       const nextWindows = {}
       for (const id of nextOpen) nextWindows[id] = state.windows[id] ?? normalizeWindowEntry(undefined)
       const next = { version: DESKTOP_VERSION, open: nextOpen, windows: nextWindows }
-      if (JSON.stringify(next) !== JSON.stringify(state)) {
+      const cleaned = JSON.stringify(next) !== JSON.stringify(state)
+      if (cleaned || needsMigrationSave) {
         const before = state
         state = next
         try {
@@ -437,7 +513,8 @@ export function createDesktopManager(options = {}) {
           throw error
         }
         lastFocusAt = Math.max(lastFocusAt, maxFocusAt(state))
-        logger.info?.(`dsh-tips: 已清理失效的桌面便笺记录（剩余 ${nextOpen.length} 篇）`)
+        if (cleaned) logger.info?.(`dsh-tips: 已清理失效的桌面便笺记录（剩余 ${nextOpen.length} 篇）`)
+        else logger.info?.('dsh-tips: 已把旧桌面状态文件迁移为 mode/分模式尺寸格式')
       }
       // If reconciliation emptied the desktop (e.g. notes were deleted outside
       // the DELETE route), do not leave an idle Helper behind.
@@ -847,7 +924,21 @@ export function createDesktopManager(options = {}) {
       if (!draft.open.includes(noteId) || !Object.hasOwn(draft.windows, noteId)) {
         throw new TipsError('not-open', '该便笺当前不在桌面显示', 409)
       }
-      const merged = { ...draft.windows[noteId], ...normalized.fields }
+      const current = draft.windows[noteId]
+      const fields = { ...normalized.fields }
+      const nextMode = fields.mode ?? current.mode ?? DEFAULT_MODE
+      // A geometry report describes the active mode's window: remember it as
+      // that mode's size so switching later restores each mode's own size.
+      if (WINDOW_FIELDS.every(key => fields[key] !== undefined)) {
+        if (nextMode === 'full') {
+          fields.fullWidth = fields.width
+          fields.fullHeight = fields.height
+        } else {
+          fields.titleWidth = fields.width
+          fields.titleHeight = fields.height
+        }
+      }
+      const merged = { ...current, ...fields }
       draft.windows[noteId] = normalizeWindowEntry(merged)
       return clone(draft.windows[noteId])
     })

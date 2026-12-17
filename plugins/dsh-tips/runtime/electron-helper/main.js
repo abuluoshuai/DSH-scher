@@ -31,14 +31,21 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {
+  FULL_MIN_HEIGHT,
   HELPER_POLL_MS,
+  TITLE_DEFAULT_HEIGHT,
+  TITLE_DEFAULT_WIDTH,
+  TITLE_MIN_HEIGHT,
+  WINDOW_DEFAULT_HEIGHT,
+  WINDOW_DEFAULT_WIDTH,
   WINDOW_MAX_HEIGHT,
   WINDOW_MAX_WIDTH,
-  WINDOW_MIN_HEIGHT,
   WINDOW_MIN_WIDTH,
   clamp,
   hasGeometry,
+  minHeightForMode,
   normalizeColor,
+  normalizeMode,
   normalizeOpacity,
   resolveWindowBounds,
   safeNoteId,
@@ -199,6 +206,7 @@ function startApplication() {
       if (entry.boundsTimer !== null) clearTimeout(entry.boundsTimer);
       if (entry.visibilityTimer !== null) clearTimeout(entry.visibilityTimer);
       if (entry.resizing !== null) stopResize(entry, false);
+      if (entry.moving !== null) stopMove(entry, false);
     }
   });
 
@@ -261,6 +269,11 @@ function startApplication() {
     return {
       pinned: entry.window.pinned,
       opacity: entry.window.opacity,
+      mode: entry.mode,
+      titleWidth: entry.sizes.title.width,
+      titleHeight: entry.sizes.title.height,
+      fullWidth: entry.sizes.full.width,
+      fullHeight: entry.sizes.full.height,
       ...(bounds === null ? {} : { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }),
     };
   }
@@ -274,6 +287,7 @@ function startApplication() {
     const note = entry.note;
     const pinned = entry.window.pinned;
     const opacity = entry.window.opacity;
+    const mode = entry.mode;
     const sent = entry.sent;
     const changed =
       force ||
@@ -283,7 +297,8 @@ function startApplication() {
       sent.body !== note.body ||
       sent.color !== note.color ||
       sent.pinned !== pinned ||
-      sent.opacity !== opacity;
+      sent.opacity !== opacity ||
+      sent.mode !== mode;
     if (!changed) return false;
     entry.sent = {
       updatedAt: note.updatedAt,
@@ -292,6 +307,7 @@ function startApplication() {
       color: note.color,
       pinned,
       opacity,
+      mode,
     };
     return true;
   }
@@ -419,7 +435,7 @@ function startApplication() {
   }
 
   function scheduleBoundsReport(entry) {
-    if (entry.closedByHost || entry.closing || entry.resizing !== null) return;
+    if (entry.closedByHost || entry.closing || entry.resizing !== null || entry.moving !== null) return;
     if (entry.boundsTimer !== null) clearTimeout(entry.boundsTimer);
     entry.boundsTimer = setTimeout(() => {
       entry.boundsTimer = null;
@@ -431,7 +447,10 @@ function startApplication() {
       entry.window.y = bounds.y;
       entry.window.width = bounds.width;
       entry.window.height = bounds.height;
-      void enqueueReport(entry, () => reportWindow(entry, bounds));
+      entry.sizes[entry.mode] = { width: bounds.width, height: bounds.height };
+      const mode = entry.mode;
+      markAwaitingEcho(entry);
+      void enqueueReport(entry, () => reportWindow(entry, { mode, ...bounds }));
     }, BOUNDS_DEBOUNCE_MS);
     entry.boundsTimer.unref?.();
   }
@@ -446,6 +465,7 @@ function startApplication() {
       entry.boundsTimer = null;
     }
     if (entry.resizing !== null) stopResize(entry, false);
+    if (entry.moving !== null) stopMove(entry, false);
     byWebContents.delete(entry.webContentsId);
     if (windows.get(entry.id) === entry) windows.delete(entry.id);
     if (!entry.closedByHost && !entry.closeReported && !quitting) {
@@ -535,14 +555,14 @@ function startApplication() {
     win.on('closed', () => handleClosed(entry));
   }
 
-  function browserWindowOptions(note, bounds, pinned) {
+  function browserWindowOptions(note, bounds, pinned, mode) {
     const options = {
       x: bounds.x,
       y: bounds.y,
       width: bounds.width,
       height: bounds.height,
       minWidth: WINDOW_MIN_WIDTH,
-      minHeight: WINDOW_MIN_HEIGHT,
+      minHeight: minHeightForMode(mode),
       maxWidth: WINDOW_MAX_WIDTH,
       maxHeight: WINDOW_MAX_HEIGHT,
       frame: false,
@@ -589,18 +609,151 @@ function startApplication() {
     };
   }
 
+  /** Mark that a local change is on its way to the Host; ignore stale polls until the echo. */
+  function markAwaitingEcho(entry) {
+    entry.awaitingEcho = { since: Date.now() };
+  }
+
+  /** Remember the current window size as the active mode's size before switching. */
+  function captureCurrentBounds(entry) {
+    if (entry.boundsTimer !== null) {
+      clearTimeout(entry.boundsTimer);
+      entry.boundsTimer = null;
+    }
+    try {
+      const bounds = entry.win.getBounds();
+      entry.sizes[entry.mode] = { width: bounds.width, height: bounds.height };
+      return bounds;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Apply a mode switch from this window's own UI: keep x/y, use the target
+   * mode's remembered size, clamp to the current work area and report back.
+   */
+  function applyModeLocally(entry, targetMode, at) {
+    let current = at;
+    if (current === undefined || current === null) current = captureCurrentBounds(entry);
+    if (current === null || current === undefined) {
+      try {
+        current = entry.win.getBounds();
+      } catch {
+        current = null;
+      }
+    }
+    if (current === null) return null;
+    const target = entry.sizes[targetMode];
+    const { displays, primaryIndex } = primaryDisplayInfo();
+    const resolved = resolveWindowBounds({
+      desired: { x: current.x, y: current.y, width: target.width, height: target.height },
+      displays,
+      primaryIndex,
+      mode: targetMode,
+    });
+    entry.mode = targetMode;
+    try {
+      entry.win.setMinimumSize(WINDOW_MIN_WIDTH, minHeightForMode(targetMode));
+      if (!sameBounds(entry.win.getBounds(), resolved.bounds, 2)) entry.win.setBounds(resolved.bounds);
+    } catch (error) {
+      writeStderr(`switch mode failed: ${error && error.message ? error.message : error}`);
+    }
+    let actual = resolved.bounds;
+    try {
+      if (!entry.win.isDestroyed()) actual = entry.win.getBounds();
+    } catch {
+      /* keep resolved bounds */
+    }
+    entry.lastReportedBounds = { x: actual.x, y: actual.y, width: actual.width, height: actual.height };
+    entry.window.x = actual.x;
+    entry.window.y = actual.y;
+    entry.window.width = actual.width;
+    entry.window.height = actual.height;
+    entry.sizes[targetMode] = { width: actual.width, height: actual.height };
+    return actual;
+  }
+
+  /** Apply a mode change that came from the Host state (not from this window's switch). */
+  function applyModeFromRemote(entry, remote, index) {
+    const targetMode = remote.mode;
+    const size = remote.sizes[targetMode];
+    let current = null;
+    try {
+      current = entry.win.getBounds();
+    } catch {
+      current = null;
+    }
+    const x = Number.isFinite(remote.x) ? remote.x : current ? current.x : 100;
+    const y = Number.isFinite(remote.y) ? remote.y : current ? current.y : 100;
+    const { displays, primaryIndex } = primaryDisplayInfo();
+    const resolved = resolveWindowBounds({
+      desired: { x, y, width: size.width, height: size.height },
+      displays,
+      primaryIndex,
+      index,
+      mode: targetMode,
+    });
+    entry.mode = targetMode;
+    entry.sizes = {
+      title: { width: remote.sizes.title.width, height: remote.sizes.title.height },
+      full: { width: remote.sizes.full.width, height: remote.sizes.full.height },
+    };
+    try {
+      entry.win.setMinimumSize(WINDOW_MIN_WIDTH, minHeightForMode(targetMode));
+      if (!sameBounds(entry.win.getBounds(), resolved.bounds, 2)) entry.win.setBounds(resolved.bounds);
+    } catch (error) {
+      writeStderr(`apply remote mode failed: ${error && error.message ? error.message : error}`);
+    }
+    let actual = resolved.bounds;
+    try {
+      if (!entry.win.isDestroyed()) actual = entry.win.getBounds();
+    } catch {
+      /* keep resolved bounds */
+    }
+    entry.lastReportedBounds = { x: actual.x, y: actual.y, width: actual.width, height: actual.height };
+    entry.window.x = actual.x;
+    entry.window.y = actual.y;
+    entry.window.width = actual.width;
+    entry.window.height = actual.height;
+    entry.sizes[targetMode] = { width: actual.width, height: actual.height };
+    if (resolved.clamped || !sameBounds(actual, { x, y, width: size.width, height: size.height }, 2)) {
+      markAwaitingEcho(entry);
+      const mode = targetMode;
+      void enqueueReport(entry, () => reportWindow(entry, { mode, ...actual }));
+    }
+    if (DEBUG) writeStderr(`window mode changed from host (${entry.id} -> ${targetMode})`);
+  }
+
   function createEntry(note, remote, index) {
     const { displays, primaryIndex } = primaryDisplayInfo();
-    const desired = hasGeometry(remote) ? remote : undefined;
-    const resolved = resolveWindowBounds({ desired, displays, primaryIndex, index });
+    const active = remote.mode === 'full' ? remote.sizes.full : remote.sizes.title;
+    const desired =
+      Number.isFinite(remote.x) && Number.isFinite(remote.y)
+        ? { x: remote.x, y: remote.y, width: active.width, height: active.height }
+        : undefined;
+    const resolved = resolveWindowBounds({
+      desired,
+      displays,
+      primaryIndex,
+      index,
+      mode: remote.mode,
+      width: active.width,
+      height: active.height,
+    });
     const bounds = resolved.bounds;
-    const win = new BrowserWindow(browserWindowOptions(note, bounds, remote.pinned));
+    const win = new BrowserWindow(browserWindowOptions(note, bounds, remote.pinned, remote.mode));
     const entry = {
       id: note.id,
       note,
       win,
       webContentsId: win.webContents.id,
       window: { pinned: remote.pinned, opacity: remote.opacity },
+      mode: remote.mode,
+      sizes: {
+        title: { width: remote.sizes.title.width, height: remote.sizes.title.height },
+        full: { width: remote.sizes.full.width, height: remote.sizes.full.height },
+      },
       visible: false,
       rendererLoaded: false,
       lastFocusAt: typeof remote.focusAt === 'number' ? remote.focusAt : 0,
@@ -609,6 +762,8 @@ function startApplication() {
       boundsTimer: null,
       visibilityTimer: null,
       resizing: null,
+      moving: null,
+      awaitingEcho: null,
       closedByHost: false,
       closeReported: false,
       closing: false,
@@ -637,10 +792,13 @@ function startApplication() {
 
     const shouldReport = desired === undefined || resolved.clamped || !sameBounds(actual, desired, 2);
     if (shouldReport) {
-      void enqueueReport(entry, () => reportWindow(entry, actual));
+      entry.sizes[entry.mode] = { width: actual.width, height: actual.height };
+      markAwaitingEcho(entry);
+      const mode = entry.mode;
+      void enqueueReport(entry, () => reportWindow(entry, { mode, ...actual }));
     }
     if (DEBUG) {
-      writeStderr(`window created (${note.id}) bounds=${JSON.stringify(actual)} pinned=${remote.pinned}`);
+      writeStderr(`window created (${note.id}) bounds=${JSON.stringify(actual)} pinned=${remote.pinned} mode=${remote.mode}`);
     }
     return entry;
   }
@@ -652,31 +810,63 @@ function startApplication() {
     }
     if (note.updatedAt >= entry.note.updatedAt) entry.note = note;
 
-    if (remote.pinned !== entry.window.pinned) applyPin(entry, remote.pinned);
-    if (remote.opacity !== entry.window.opacity) entry.window.opacity = remote.opacity;
-
     if (typeof remote.focusAt === 'number' && remote.focusAt > entry.lastFocusAt) {
       entry.lastFocusAt = remote.focusAt;
       focusEntry(entry);
     }
 
-    if (entry.resizing === null && hasGeometry(remote) && !sameBounds(remote, entry.lastReportedBounds, 2)) {
-      const { displays, primaryIndex } = primaryDisplayInfo();
-      const resolved = resolveWindowBounds({ desired: remote, displays, primaryIndex, index });
-      try {
-        const current = entry.win.getBounds();
-        if (!sameBounds(current, resolved.bounds, 2)) entry.win.setBounds(resolved.bounds);
-        const actual = entry.win.getBounds();
-        entry.lastReportedBounds = { x: actual.x, y: actual.y, width: actual.width, height: actual.height };
-        entry.window.x = actual.x;
-        entry.window.y = actual.y;
-        entry.window.width = actual.width;
-        entry.window.height = actual.height;
-        if (resolved.clamped || !sameBounds(actual, remote, 2)) {
-          void enqueueReport(entry, () => reportWindow(entry, actual));
+    // A local change (pin/opacity/mode/move/resize) may still be in flight to
+    // the Host. Ignore stale polls until the Host echoes our new local state.
+    if (entry.awaitingEcho !== null) {
+      const echo =
+        remote.mode === entry.mode &&
+        remote.pinned === entry.window.pinned &&
+        Math.abs(remote.opacity - entry.window.opacity) < 0.001 &&
+        (!hasGeometry(remote) || sameBounds(remote, entry.lastReportedBounds, 2));
+      if (echo || Date.now() - entry.awaitingEcho.since > 5000) entry.awaitingEcho = null;
+    }
+    const echoPending = entry.awaitingEcho !== null;
+    const busy = entry.resizing !== null || entry.moving !== null;
+
+    if (!echoPending && !busy) {
+      if (remote.pinned !== entry.window.pinned) applyPin(entry, remote.pinned);
+      if (Math.abs(remote.opacity - entry.window.opacity) > 0.0005) entry.window.opacity = remote.opacity;
+
+      // Remember both modes' sizes as reported by the Host before applying
+      // geometry; the active mode's actual bounds are written back below.
+      entry.sizes.title = { width: remote.sizes.title.width, height: remote.sizes.title.height };
+      entry.sizes.full = { width: remote.sizes.full.width, height: remote.sizes.full.height };
+
+      if (remote.mode !== entry.mode) {
+        applyModeFromRemote(entry, remote, index);
+      } else if (hasGeometry(remote) && !sameBounds(remote, entry.lastReportedBounds, 2)) {
+        const { displays, primaryIndex } = primaryDisplayInfo();
+        const mode = entry.mode;
+        const resolved = resolveWindowBounds({
+          desired: { x: remote.x, y: remote.y, width: remote.width, height: remote.height },
+          displays,
+          primaryIndex,
+          index,
+          mode,
+        });
+        try {
+          const current = entry.win.getBounds();
+          if (!sameBounds(current, resolved.bounds, 2)) entry.win.setBounds(resolved.bounds);
+          const actual = entry.win.getBounds();
+          entry.lastReportedBounds = { x: actual.x, y: actual.y, width: actual.width, height: actual.height };
+          entry.window.x = actual.x;
+          entry.window.y = actual.y;
+          entry.window.width = actual.width;
+          entry.window.height = actual.height;
+          entry.sizes[mode] = { width: actual.width, height: actual.height };
+          if (resolved.clamped || !sameBounds(actual, remote, 2)) {
+            markAwaitingEcho(entry);
+            const expectedMode = mode;
+            void enqueueReport(entry, () => reportWindow(entry, { mode: expectedMode, ...actual }));
+          }
+        } catch (error) {
+          writeStderr(`apply bounds failed: ${error && error.message ? error.message : error}`);
         }
-      } catch (error) {
-        writeStderr(`apply bounds failed: ${error && error.message ? error.message : error}`);
       }
     }
 
@@ -714,16 +904,28 @@ function startApplication() {
 
   function normalizeRemoteWindow(raw) {
     const source = raw !== null && typeof raw === 'object' ? raw : {};
+    const number = key => (typeof source[key] === 'number' && Number.isFinite(source[key]) ? source[key] : undefined);
+    const mode = normalizeMode(source.mode);
+    const title = {
+      width: clamp(Math.round(number('titleWidth') ?? TITLE_DEFAULT_WIDTH), WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH),
+      height: clamp(Math.round(number('titleHeight') ?? TITLE_DEFAULT_HEIGHT), TITLE_MIN_HEIGHT, WINDOW_MAX_HEIGHT),
+    };
+    const full = {
+      width: clamp(Math.round(number('fullWidth') ?? number('width') ?? WINDOW_DEFAULT_WIDTH), WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH),
+      height: clamp(Math.round(number('fullHeight') ?? number('height') ?? WINDOW_DEFAULT_HEIGHT), FULL_MIN_HEIGHT, WINDOW_MAX_HEIGHT),
+    };
     const result = {
+      mode,
+      sizes: { title, full },
       pinned: typeof source.pinned === 'boolean' ? source.pinned : true,
       opacity: normalizeOpacity(source.opacity),
     };
-    if (typeof source.focusAt === 'number' && Number.isFinite(source.focusAt)) result.focusAt = source.focusAt;
-    if (hasGeometry(source)) {
+    if (number('focusAt') !== undefined) result.focusAt = source.focusAt;
+    if (number('x') !== undefined && number('y') !== undefined) {
       result.x = Math.round(source.x);
       result.y = Math.round(source.y);
-      result.width = Math.round(source.width);
-      result.height = Math.round(source.height);
+      result.width = mode === 'full' ? full.width : title.width;
+      result.height = mode === 'full' ? full.height : title.height;
     }
     return result;
   }
@@ -835,7 +1037,7 @@ function startApplication() {
       try {
         const cursor = screen.getCursorScreenPoint();
         const width = clamp(startBounds.width + (cursor.x - startCursor.x), WINDOW_MIN_WIDTH, WINDOW_MAX_WIDTH);
-        const height = clamp(startBounds.height + (cursor.y - startCursor.y), WINDOW_MIN_HEIGHT, WINDOW_MAX_HEIGHT);
+        const height = clamp(startBounds.height + (cursor.y - startCursor.y), minHeightForMode(entry.mode), WINDOW_MAX_HEIGHT);
         const current = entry.win.getBounds();
         if (current.width !== width || current.height !== height) {
           entry.win.setBounds({ x: startBounds.x, y: startBounds.y, width, height });
@@ -865,9 +1067,63 @@ function startApplication() {
       entry.window.y = bounds.y;
       entry.window.width = bounds.width;
       entry.window.height = bounds.height;
-      void enqueueReport(entry, () => reportWindow(entry, bounds));
+      entry.sizes[entry.mode] = { width: bounds.width, height: bounds.height };
+      markAwaitingEcho(entry);
+      const mode = entry.mode;
+      void enqueueReport(entry, () => reportWindow(entry, { mode, ...bounds }));
     } catch {
       /* window closed mid-resize */
+    }
+  }
+
+  // ── local title-bar drag (compact mode needs click-to-expand on the title) ──
+
+  function startMove(entry) {
+    if (entry.moving !== null || entry.resizing !== null || entry.closedByHost || entry.win.isDestroyed() || quitting) return;
+    const startCursor = screen.getCursorScreenPoint();
+    const startBounds = entry.win.getBounds();
+    const move = { startCursor, startBounds, timer: null, safetyTimer: null };
+    move.timer = setInterval(() => {
+      if (entry.moving !== move || entry.win.isDestroyed() || quitting) return;
+      try {
+        const cursor = screen.getCursorScreenPoint();
+        const x = startBounds.x + (cursor.x - startCursor.x);
+        const y = startBounds.y + (cursor.y - startCursor.y);
+        const current = entry.win.getBounds();
+        if (current.x !== x || current.y !== y) {
+          entry.win.setBounds({ x: Math.round(x), y: Math.round(y), width: startBounds.width, height: startBounds.height });
+        }
+      } catch (error) {
+        writeStderr(`move failed: ${error && error.message ? error.message : error}`);
+        stopMove(entry, true);
+      }
+    }, 16);
+    move.timer.unref?.();
+    move.safetyTimer = setTimeout(() => stopMove(entry, true), 30000);
+    move.safetyTimer.unref?.();
+    entry.moving = move;
+  }
+
+  function stopMove(entry, report = true) {
+    const move = entry.moving;
+    if (move === null) return;
+    entry.moving = null;
+    clearInterval(move.timer);
+    clearTimeout(move.safetyTimer);
+    if (entry.win.isDestroyed() || !report || entry.closedByHost || entry.closing) return;
+    try {
+      const bounds = entry.win.getBounds();
+      entry.lastReportedBounds = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+      entry.window.x = bounds.x;
+      entry.window.y = bounds.y;
+      entry.window.width = bounds.width;
+      entry.window.height = bounds.height;
+      entry.sizes[entry.mode] = { width: bounds.width, height: bounds.height };
+      markAwaitingEcho(entry);
+      const mode = entry.mode;
+      void enqueueReport(entry, () => reportWindow(entry, { mode, ...bounds }));
+    } catch {
+      /* window closed mid-move */
     }
   }
 
@@ -902,19 +1158,74 @@ function startApplication() {
       allowed.opacity = normalizeOpacity(patch.opacity);
       any = true;
     }
+    let requestedMode = null;
+    if (patch.mode !== undefined) {
+      if (patch.mode !== 'title' && patch.mode !== 'full') {
+        return { ok: false, error: { code: 'invalid-window', message: "mode 只能是 'title' 或 'full'" } };
+      }
+      requestedMode = patch.mode;
+      any = true;
+    }
     if (!any) return { ok: false, error: { code: 'invalid-window', message: '没有可更新的窗口设置' } };
     if (entry.closedByHost || entry.win.isDestroyed()) {
       return { ok: false, error: { code: 'gone', message: '该便笺窗口已关闭' } };
     }
 
-    const previous = { pinned: entry.window.pinned, opacity: entry.window.opacity };
+    const previous = {
+      pinned: entry.window.pinned,
+      opacity: entry.window.opacity,
+      mode: entry.mode,
+      sizes: { title: { ...entry.sizes.title }, full: { ...entry.sizes.full } },
+      bounds: null,
+    };
+    try {
+      previous.bounds = entry.win.getBounds();
+    } catch {
+      previous.bounds = null;
+    }
     if (allowed.pinned !== undefined) applyPin(entry, allowed.pinned);
     if (allowed.opacity !== undefined) entry.window.opacity = allowed.opacity;
 
-    const result = await enqueueReport(entry, () => reportWindow(entry, allowed));
+    const sent = {};
+    if (allowed.pinned !== undefined) sent.pinned = allowed.pinned;
+    if (allowed.opacity !== undefined) sent.opacity = allowed.opacity;
+    if (requestedMode !== null && requestedMode !== entry.mode) {
+      // Flush any pending resize into the old mode's remembered size first.
+      const at = captureCurrentBounds(entry);
+      const actual = applyModeLocally(entry, requestedMode, at);
+      if (actual === null) return { ok: false, error: { code: 'gone', message: '窗口不可用' } };
+      sent.mode = requestedMode;
+      sent.x = actual.x;
+      sent.y = actual.y;
+      sent.width = actual.width;
+      sent.height = actual.height;
+    } else {
+      requestedMode = null;
+    }
+    if (Object.keys(sent).length === 0) return { ok: true, window: windowStateForRenderer(entry) };
+
+    markAwaitingEcho(entry);
+    const result = await enqueueReport(entry, () => reportWindow(entry, sent));
     if (!result.ok) {
       if (allowed.pinned !== undefined) applyPin(entry, previous.pinned);
       if (allowed.opacity !== undefined) entry.window.opacity = previous.opacity;
+      if (requestedMode !== null) {
+        entry.mode = previous.mode;
+        entry.sizes = previous.sizes;
+        try {
+          entry.win.setMinimumSize(WINDOW_MIN_WIDTH, minHeightForMode(entry.mode));
+          if (previous.bounds !== null) entry.win.setBounds(previous.bounds);
+          const back = entry.win.getBounds();
+          entry.lastReportedBounds = { x: back.x, y: back.y, width: back.width, height: back.height };
+          entry.window.x = back.x;
+          entry.window.y = back.y;
+          entry.window.width = back.width;
+          entry.window.height = back.height;
+        } catch {
+          /* best effort revert */
+        }
+      }
+      entry.awaitingEcho = null;
       if (!entry.win.isDestroyed()) pushStateIfChanged(entry);
       return { ok: false, error: result.error || { code: 'bridge', message: '无法保存窗口设置' } };
     }
@@ -923,6 +1234,27 @@ function startApplication() {
         applyPin(entry, result.window.pinned);
       }
       if (typeof result.window.opacity === 'number') entry.window.opacity = normalizeOpacity(result.window.opacity);
+      if (requestedMode !== null) {
+        // The Host accepted the switch; adopt its canonical mode/sizes and keep
+        // awaiting the echo until the next bootstrap confirms it.
+        if (typeof result.window.mode === 'string') entry.mode = normalizeMode(result.window.mode);
+        for (const key of ['titleWidth', 'titleHeight', 'fullWidth', 'fullHeight']) {
+          if (typeof result.window[key] === 'number' && Number.isFinite(result.window[key])) {
+            if (key === 'titleWidth') entry.sizes.title.width = result.window[key];
+            if (key === 'titleHeight') entry.sizes.title.height = result.window[key];
+            if (key === 'fullWidth') entry.sizes.full.width = result.window[key];
+            if (key === 'fullHeight') entry.sizes.full.height = result.window[key];
+          }
+        }
+        if (['x', 'y', 'width', 'height'].every(key => typeof result.window[key] === 'number' && Number.isFinite(result.window[key]))) {
+          entry.lastReportedBounds = { x: result.window.x, y: result.window.y, width: result.window.width, height: result.window.height };
+          entry.sizes[entry.mode] = { width: result.window.width, height: result.window.height };
+          entry.window.x = result.window.x;
+          entry.window.y = result.window.y;
+          entry.window.width = result.window.width;
+          entry.window.height = result.window.height;
+        }
+      }
     }
     if (!entry.win.isDestroyed()) pushStateIfChanged(entry);
     return { ok: true, window: windowStateForRenderer(entry) };
@@ -983,6 +1315,7 @@ function startApplication() {
       entry.boundsTimer = null;
     }
     if (entry.resizing !== null) stopResize(entry, false);
+    if (entry.moving !== null) stopMove(entry, false);
     // Ask the Host to unpin first (with a couple of retries); even if the
     // bridge is temporarily unavailable the window still closes.
     // Don't keep the user staring at a dead window for many seconds when the
@@ -1067,6 +1400,14 @@ function startApplication() {
     ipcMain.on('tips:resize-end', event => {
       const entry = entryForEvent(event);
       if (entry !== null) stopResize(entry, true);
+    });
+    ipcMain.on('tips:move-start', event => {
+      const entry = entryForEvent(event);
+      if (entry !== null) startMove(entry);
+    });
+    ipcMain.on('tips:move-end', event => {
+      const entry = entryForEvent(event);
+      if (entry !== null) stopMove(entry, true);
     });
   }
 

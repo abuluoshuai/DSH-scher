@@ -23,9 +23,13 @@
   const byId = id => document.getElementById(id);
   const els = {
     stage: byId('stage'),
+    glass: byId('glass'),
     noteTitle: byId('noteTitle'),
     markdown: byId('markdown'),
     emptyState: byId('emptyState'),
+    compactMode: byId('compactMode'),
+    compactOpen: byId('compactOpen'),
+    compactTime: byId('compactTime'),
     viewMode: byId('viewMode'),
     editMode: byId('editMode'),
     titleInput: byId('titleInput'),
@@ -36,6 +40,7 @@
     editBtn: byId('editBtn'),
     closeBtn: byId('closeBtn'),
     resizeGrip: byId('resizeGrip'),
+    modeSwitch: byId('modeSwitch'),
     opacitySlider: byId('opacitySlider'),
     opacityValue: byId('opacityValue'),
     banner: byId('banner'),
@@ -44,13 +49,14 @@
 
   const state = {
     note: null,
-    window: { pinned: true, opacity: OPACITY_DEFAULT },
+    window: { pinned: true, opacity: OPACITY_DEFAULT, mode: 'title' },
     editing: false,
     draft: null, // { title, body, baseUpdatedAt }
     latestRemote: null,
     saving: false,
     closing: false,
     pinPending: false,
+    modePending: false,
   };
 
   let lastRendered = { id: null, updatedAt: NaN, body: '' };
@@ -84,6 +90,24 @@
   function normalizeOpacity(value) {
     if (typeof value !== 'number' || !Number.isFinite(value)) return OPACITY_DEFAULT
     return Math.round(clamp(value, OPACITY_MIN, OPACITY_MAX) * 100) / 100
+  }
+
+  function normalizeMode(value) {
+    return value === 'full' ? 'full' : 'title'
+  }
+
+  function formatCompactTime(value) {
+    const stamp = Number(value)
+    if (!Number.isFinite(stamp) || stamp < 1_000_000_000_000) return ''
+    const date = new Date(stamp)
+    const now = new Date()
+    const hh = String(date.getHours()).padStart(2, '0')
+    const mm = String(date.getMinutes()).padStart(2, '0')
+    if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()) {
+      return `今天 ${hh}:${mm}`
+    }
+    if (date.getFullYear() === now.getFullYear()) return `${date.getMonth() + 1}月${date.getDate()}日 ${hh}:${mm}`
+    return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
   }
 
   // ── toast & banner ───────────────────────────────────────────────────────
@@ -192,24 +216,79 @@
     els.emptyState.hidden = true
   }
 
+  /** Keep the 标题/全文 sliding switch in sync with mode, editing and pending state. */
+  function syncModeSwitch() {
+    const full = state.window.mode === 'full'
+    els.modeSwitch.setAttribute('aria-checked', String(full))
+    els.modeSwitch.disabled = state.editing || state.saving || state.modePending
+    let label
+    if (state.editing) label = '编辑时不能切换显示模式，请先保存或取消'
+    else if (state.modePending) label = '正在切换显示模式…'
+    else label = full ? '当前显示全文；点击切换到只显示标题' : '当前只显示标题；点击切换到全文'
+    els.modeSwitch.title = label
+    els.modeSwitch.setAttribute('aria-label', label)
+  }
+
   function renderView() {
     const note = state.note
-    els.stage.dataset.mode = state.editing ? 'edit' : 'view'
-    els.viewMode.hidden = state.editing
+    const mode = normalizeMode(state.window.mode)
+    els.stage.dataset.mode = mode
+    els.stage.dataset.editing = state.editing ? 'true' : 'false'
+    els.viewMode.hidden = state.editing || mode !== 'full'
     els.editMode.hidden = !state.editing
+    els.compactMode.hidden = state.editing || mode !== 'title'
+    syncModeSwitch()
     if (state.editing) {
       els.noteTitle.textContent = '编辑便笺'
       els.editBtn.disabled = true
       return
     }
-    els.editBtn.disabled = false
+    els.editBtn.disabled = mode !== 'full'
     if (note === null) {
       els.noteTitle.textContent = '便笺'
       return
     }
     els.noteTitle.textContent = note.title || '无标题便笺'
     document.title = note.title || '便笺'
-    renderMarkdownIfNeeded(note)
+    els.compactTime.textContent = formatCompactTime(note.updatedAt)
+    if (mode === 'full') renderMarkdownIfNeeded(note)
+  }
+
+  /**
+   * Switch between the compact title card and the full Markdown view. The
+   * main process resizes the window and persists `mode` + per-mode sizes.
+   */
+  async function requestMode(targetMode) {
+    if (!api || state.modePending || state.closing) return
+    const target = normalizeMode(targetMode)
+    if (state.editing) {
+      if (target === 'title') showToast('编辑时请先保存或取消')
+      return
+    }
+    if (target === state.window.mode) return
+    const previous = state.window.mode
+    state.modePending = true
+    state.window.mode = target
+    hideBanner()
+    hideToast()
+    renderView()
+    let result = null
+    try {
+      result = await api.updateWindow({ mode: target })
+    } catch (error) {
+      result = { ok: false, error: { message: errorMessage(error) } }
+    }
+    state.modePending = false
+    if (result && result.ok && result.window) {
+      if (typeof result.window.mode === 'string') state.window.mode = normalizeMode(result.window.mode)
+      applyRemoteWindow(result.window)
+      renderView()
+    } else {
+      state.window.mode = previous
+      renderView()
+      const message = result && result.error && result.error.message ? result.error.message : '请稍后重试'
+      showBanner({ tone: 'error', text: `切换显示模式失败：${message}` })
+    }
   }
 
   // ── state from main ──────────────────────────────────────────────────────
@@ -282,6 +361,13 @@
     if (typeof raw.opacity === 'number' && Number.isFinite(raw.opacity) && Date.now() >= opacityDirtyUntil) {
       setOpacityUi(raw.opacity)
     }
+    if (typeof raw.mode === 'string' && !state.modePending && !state.editing) {
+      const mode = normalizeMode(raw.mode)
+      if (mode !== state.window.mode) {
+        state.window.mode = mode
+        renderView()
+      }
+    }
   }
 
   function applyState(payload) {
@@ -309,7 +395,8 @@
   // ── editing ──────────────────────────────────────────────────────────────
 
   function beginEdit() {
-    if (!api || state.editing || state.note === null || state.saving) return
+    if (!api || state.editing || state.note === null || state.saving || state.modePending) return
+    if (state.window.mode !== 'full') return
     state.editing = true
     state.draft = {
       title: state.note.title,
@@ -358,6 +445,7 @@
       return
     }
     state.saving = true
+    syncModeSwitch()
     els.saveBtn.disabled = true
     els.cancelBtn.disabled = true
     els.saveBtn.textContent = '保存中…'
@@ -406,6 +494,7 @@
       els.saveBtn.disabled = false
       els.cancelBtn.disabled = false
       els.saveBtn.textContent = '保存'
+      syncModeSwitch()
     }
   }
 
@@ -579,16 +668,103 @@
     api.beginResize()
   }
 
+  // ── compact card: click expands, a drag moves (the title bar is no-drag in
+  //    compact mode so clicks reach the page; movement is tracked in main) ──
+
+  const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, label, [role="switch"], .resize-grip, .banner'
+
+  let cardGesture = null
+
+  function beginCardPointer(event) {
+    if (state.editing || state.window.mode !== 'title' || state.modePending || state.closing) return
+    if (event.button !== undefined && event.button !== 0) return
+    const target = event.target
+    if (target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SELECTOR)) return
+    if (cardGesture !== null) return
+    cardGesture = {
+      pointerId: event.pointerId,
+      startX: event.screenX,
+      startY: event.screenY,
+      dragging: false,
+    }
+    try {
+      els.glass.setPointerCapture(event.pointerId)
+    } catch {
+      /* capture is best-effort */
+    }
+    window.addEventListener('pointermove', onCardPointerMove, true)
+    window.addEventListener('pointerup', onCardPointerUp, true)
+    window.addEventListener('pointercancel', onCardPointerCancel, true)
+    window.addEventListener('blur', onCardPointerCancel)
+  }
+
+  function onCardPointerMove(event) {
+    const gesture = cardGesture
+    if (gesture === null || event.pointerId !== gesture.pointerId || gesture.dragging) return
+    const dx = event.screenX - gesture.startX
+    const dy = event.screenY - gesture.startY
+    if (Math.hypot(dx, dy) > 5) {
+      gesture.dragging = true
+      els.stage.classList.add('is-dragging')
+      try {
+        if (api && typeof api.beginMove === 'function') api.beginMove()
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  function finishCardPointer(event, cancelled) {
+    const gesture = cardGesture
+    if (gesture === null) return
+    if (event && event.pointerId !== undefined && event.pointerId !== gesture.pointerId) return
+    cardGesture = null
+    window.removeEventListener('pointermove', onCardPointerMove, true)
+    window.removeEventListener('pointerup', onCardPointerUp, true)
+    window.removeEventListener('pointercancel', onCardPointerCancel, true)
+    window.removeEventListener('blur', onCardPointerCancel)
+    els.stage.classList.remove('is-dragging')
+    try {
+      if (typeof els.glass.hasPointerCapture === 'function' && els.glass.hasPointerCapture(gesture.pointerId)) {
+        els.glass.releasePointerCapture(gesture.pointerId)
+      }
+    } catch {
+      /* ignore */
+    }
+    if (gesture.dragging) {
+      try {
+        if (api && typeof api.endMove === 'function') api.endMove()
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+    if (!cancelled) void requestMode('full')
+  }
+
+  function onCardPointerUp(event) {
+    finishCardPointer(event, false)
+  }
+
+  function onCardPointerCancel(event) {
+    finishCardPointer(event, true)
+  }
+
   function bindEvents() {
     els.pinBtn.addEventListener('click', () => void togglePin())
     els.editBtn.addEventListener('click', beginEdit)
     els.closeBtn.addEventListener('click', requestClose)
     els.cancelBtn.addEventListener('click', cancelEdit)
     els.saveBtn.addEventListener('click', () => void saveDraft())
+    els.modeSwitch.addEventListener('click', () => {
+      void requestMode(state.window.mode === 'full' ? 'title' : 'full')
+    })
+    els.compactOpen.addEventListener('click', () => void requestMode('full'))
     els.opacitySlider.addEventListener('input', onOpacityInput)
     els.opacitySlider.addEventListener('change', onOpacityChange)
     els.markdown.addEventListener('click', onMarkdownClick)
     els.resizeGrip.addEventListener('pointerdown', beginGripResize)
+    els.glass.addEventListener('pointerdown', beginCardPointer)
     document.addEventListener('keydown', onKeydown)
   }
 
@@ -627,9 +803,13 @@
         title: '周五 · 桌面便笺',
         body: demoBody,
         color: color || 'indigo',
-        updatedAt: 1,
+        updatedAt: Date.now(),
       },
-      window: { pinned: true, opacity: state.window.opacity },
+      window: {
+        pinned: true,
+        opacity: state.window.opacity,
+        mode: normalizeMode(params.get('mode') || 'full'),
+      },
     })
   }
 
@@ -637,6 +817,7 @@
 
   function boot() {
     bindEvents()
+    renderView()
     if (api && typeof api.onState === 'function') {
       api.onState(applyState)
       Promise.resolve(api.ready())

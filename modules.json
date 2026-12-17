@@ -291,7 +291,7 @@
                         "id":  "dsh-tips",
                         "row":  "dsh-tips",
                         "package":  "dsh-tips",
-                        "version":  "0.2.0",
+                        "version":  "0.2.1",
                         "directory":  "plugins/dsh-tips",
                         "title":  {
                                       "zh":  "便笺",
@@ -301,7 +301,7 @@
                                         "zh":  "便笺墙：只显示标题的小卡，点开看 Markdown 详情（标题、列表、表格、代码块、引用、链接等）；支持新建、编辑、删除与六色背景。左上角「便笺」主面板，并在 better-sidebar 右侧栏与底栏的「+」菜单里注册「便笺」标签；三处共用同一份数据。默认开启支持把便笺钉到桌面：置顶、拖动/缩放、半透明磨砂玻璃窗与 30–95% 透明度调节，可在桌面窗内直接编辑。",
                                         "en":  "A sticky-note wall: title-only cards that open into Markdown details (headings, lists, tables, code blocks, quotes, links and more), with create/edit/delete and six background colours. Opens from the top-left Notes main panel and registers as a Notes tab in the better-sidebar right sidebar and bottom workbench; all three views share one list. Enabled by default. Notes can also be pinned to the desktop as topmost, draggable/resizable translucent frosted-glass windows with adjustable 30–95% transparency and in-window editing."
                                     },
-                        "sizeMB":  2.15,
+                        "sizeMB":  2.22,
                         "defaultSelected":  true,
                         "requires":  [
 

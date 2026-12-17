@@ -56,7 +56,7 @@ async function apiHarness(t, options = {}) {
   const dispose = registerRoutes(
     ctx,
     store,
-    { version: '0.2.0' },
+    { version: '0.2.1' },
     undefined,
     options.desktop === undefined ? undefined : { desktop: options.desktop },
   )
@@ -114,7 +114,7 @@ setInterval(async () => {
     const boot = await request('GET', '/bootstrap')
     if (!boot || !boot.ok) return
     for (const id of boot.value.open) {
-      if (!reported.has(id)) { reported.add(id); await request('POST', '/window', { id, x: 120, y: 140, width: 380, height: 460 }) }
+      if (!reported.has(id)) { reported.add(id); await request('POST', '/window', { id, x: 120, y: 140, mode: 'title', width: 340, height: 140 }) }
     }
     for (const id of [...reported]) if (!boot.value.open.includes(id)) reported.delete(id)
   } catch {}
@@ -312,7 +312,7 @@ test('Host apply wires store + desktop manager + routes and disposes cleanly', a
   const { apply, name, VERSION } = await import('../lib/index.js')
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(name, 'dsh-tips')
-  assert.equal(VERSION, '0.2.0')
+  assert.equal(VERSION, '0.2.1')
   assert.equal(pkg.version, VERSION)
   assert.ok(pkg.files.includes('runtime'), 'runtime/ must be published with the plugin')
   assert.equal(pkg.dependencies['@electron/get'] !== undefined, true)
@@ -373,7 +373,7 @@ test('Host apply wires store + desktop manager + routes and disposes cleanly', a
   const id = created.body.value.note.id
   result = await call({ method: 'DELETE', url: `${ROUTE_BASE}/notes/${id}` })
   assert.equal(result.status, 200)
-  assert.ok(logs.some(([level, message]) => level === 'info' && message.includes('dsh-tips v0.2.0')))
+  assert.ok(logs.some(([level, message]) => level === 'info' && message.includes('dsh-tips v0.2.1')))
   assert.ok(logs.some(([level, message]) => level === 'info' && message.includes('desktop.json')))
 
   const disposed = unload()
