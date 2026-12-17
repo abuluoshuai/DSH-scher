@@ -309,6 +309,13 @@ test(
     assert.equal(expand.windowBounds.height, 460)
     assert.equal(expand.alwaysOnTop, true)
 
+    // ── full mode: the title bar is a drag surface, not just compact ───────
+    const fullDrag = smoke.steps.fullDrag
+    assert.equal(fullDrag.mode, 'full')
+    assert.equal(fullDrag.dragging, true, 'full-mode title bar pointer gesture enters dragging state')
+    assert.equal(fullDrag.after, false, 'pointer up leaves dragging state')
+    assert.equal(fullDrag.cursor, 'grabbing', 'full-mode title bar shows the grabbing cursor while dragging')
+
     // ── separate remembered sizes per mode ────────────────────────────────
     assert.equal(smoke.steps.fullResize.hostWindow.mode, 'full')
     assert.equal(smoke.steps.fullResize.hostWindow.width, 420)

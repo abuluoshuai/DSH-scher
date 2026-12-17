@@ -668,18 +668,29 @@
     api.beginResize()
   }
 
-  // ── compact card: click expands, a drag moves (the title bar is no-drag in
-  //    compact mode so clicks reach the page; movement is tracked in main) ──
+  // ── title-bar drag in BOTH modes (compact card: click expands, a drag moves;
+  //    full mode: drag the title bar). Movement is tracked in main so it also
+  //    works with the compact card's click-to-expand gesture. ──
 
   const INTERACTIVE_SELECTOR = 'button, input, textarea, select, a, label, [role="switch"], .resize-grip, .banner'
 
   let cardGesture = null
+  const TITLEBAR_SELECTOR = '.titlebar'
+
+  function isTitlebarTarget(target) {
+    return target !== null && target !== undefined
+      && typeof target.closest === 'function'
+      && target.closest(TITLEBAR_SELECTOR) !== null
+  }
 
   function beginCardPointer(event) {
-    if (state.editing || state.window.mode !== 'title' || state.modePending || state.closing) return
+    if (state.editing || state.modePending || state.closing) return
     if (event.button !== undefined && event.button !== 0) return
     const target = event.target
     if (target && typeof target.closest === 'function' && target.closest(INTERACTIVE_SELECTOR)) return
+    // Compact: the whole non-interactive card is a drag/expand surface.
+    // Full: only the title bar is a drag surface (body text stays selectable).
+    if (state.window.mode !== 'title' && !isTitlebarTarget(target)) return
     if (cardGesture !== null) return
     cardGesture = {
       pointerId: event.pointerId,
@@ -739,7 +750,7 @@
       }
       return
     }
-    if (!cancelled) void requestMode('full')
+    if (!cancelled && state.window.mode === 'title') void requestMode('full')
   }
 
   function onCardPointerUp(event) {

@@ -306,6 +306,38 @@ async function runSmoke(ctx) {
     };
     await capture('smoke-full.png');
 
+    // ── 3b. full-mode title bar also starts the custom drag ────────────────
+    // A synthetic pointer gesture checks the renderer gate and drag state; the
+    // real OS cursor movement is left to the OS-level smoke (it cannot be
+    // simulated through webContents.sendInputEvent because main tracks the
+    // physical screen cursor).
+    const fullDrag = await exec(`(async () => {
+      const titlebar = document.getElementById('titlebar');
+      const stage = document.getElementById('stage');
+      const r = titlebar.getBoundingClientRect();
+      const x = Math.round(r.left + Math.min(r.width / 2, 120));
+      const y = Math.round(r.top + r.height / 2);
+      titlebar.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, pointerId: 91, pointerType: 'mouse', isPrimary: true,
+        button: 0, buttons: 1, clientX: x, clientY: y, screenX: x, screenY: y,
+      }));
+      window.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, pointerId: 91, pointerType: 'mouse', isPrimary: true, buttons: 1,
+        clientX: x + 28, clientY: y + 18, screenX: x + 28, screenY: y + 18,
+      }));
+      await new Promise(resolve => setTimeout(resolve, 80));
+      const dragging = stage.classList.contains('is-dragging');
+      const cursor = getComputedStyle(titlebar).cursor;
+      window.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, pointerId: 91, pointerType: 'mouse', isPrimary: true, button: 0,
+        clientX: x + 28, clientY: y + 18, screenX: x + 28, screenY: y + 18,
+      }));
+      await new Promise(resolve => setTimeout(resolve, 80));
+      return { dragging, after: stage.classList.contains('is-dragging'), cursor, mode: stage.dataset.mode };
+    })()`);
+    await sleep(delayMs);
+    result.steps.fullDrag = fullDrag;
+
     // ── 4. full size 420×500, switch to title, compact size 360×150 ───────
     const fullBefore = win.getBounds();
     win.setBounds({ x: fullBefore.x, y: fullBefore.y, width: 420, height: 500 });

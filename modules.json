@@ -291,7 +291,7 @@
                         "id":  "dsh-tips",
                         "row":  "dsh-tips",
                         "package":  "dsh-tips",
-                        "version":  "0.2.1",
+                        "version":  "0.2.2",
                         "directory":  "plugins/dsh-tips",
                         "title":  {
                                       "zh":  "便笺",

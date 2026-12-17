@@ -42,7 +42,7 @@
 ## Helper 行为
 
 - Electron：优先 `DSH_TIPS_ELECTRON_PATH`，其次 `$DSH_HOME/electron`（与 dsh-pet 共用，默认 45.5.0）；缺失时用 `@electron/get` + `@electron-internal/extract-zip` 按需下载到该目录（可用 `DSH_TIPS_ELECTRON_DIR` / `DSH_TIPS_ELECTRON_MIRROR` / `DSH_TIPS_ELECTRON_VERSION` / `DSH_TIPS_ELECTRON_DOWNLOAD_TIMEOUT_MS` 调整；`DSH_TIPS_ELECTRON_NO_SANDBOX=1` 可在部分 Linux 环境加 `--no-sandbox`）。
-- 窗口：`transparent:true`、`frame:false`、`resizable:true`；默认 `setAlwaysOnTop(true, level)`、`setSkipTaskbar(true)`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`；pin 关闭后取消置顶并允许任务栏显示。全文模式标题栏 `-webkit-app-region: drag`；紧凑模式标题栏/卡片用 5px 挪动阈值的自定义拖动，保证点击展开不被拖动吞掉。
+- 窗口：`transparent:true`、`frame:false`、`resizable:true`；默认 `setAlwaysOnTop(true, level)`、`setSkipTaskbar(true)`、`setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true})`；pin 关闭后取消置顶并允许任务栏显示。**两种模式的标题栏都用 5px 阈值的自定义拖动**（标题栏 `-webkit-app-region:no-drag`，renderer 指针手势 → `beginMove` → main 跟光标移窗）：紧凑模式整张非交互卡片可拖且不吞点击，全文模式只有标题栏可拖（正文可正常选择/操作）；拖动中光标 grabbing，松手写回 x/y。不要改回原生 `drag` region（它嵌在 no-drag 玻璃卡片里时全文模式会拖不动）。
 - 显示模式：紧凑标题模式只显示标题/时间/色点与底部控件（含 pin、关闭、透明度与 `标题 ⇄ 全文` 开关，编辑隐藏）；点卡片主体/标题或拨到全文展开；开关是 `role="switch" aria-checked`，可键盘操作；编辑时禁用开关；切换持久化 `mode`。全文模式点正文不收起。
 - 玻璃：`glass.css` 用六色 CSS 变量 + 多层半透明渐变、SVG 噪点、高光、边框与阴影；`--glass-alpha` 由底部滑杆实时控制（0.30–0.95）。Win10 没有原生背景模糊；不依赖 Win11 acrylic。
 - 编辑：标题/正文保存走 bridge 的 `/note` → Host `store.update`；Helper 对比 `updatedAt` 检测外部修改并让用户选「载入最新 / 仍然保存」。磁盘上 `notes.json` 只由 Host 写。

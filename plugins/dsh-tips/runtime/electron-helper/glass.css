@@ -223,9 +223,15 @@ textarea { font-family: inherit; }
   gap: 9px;
   min-height: 46px;
   padding: 13px 11px 8px 16px;
-  -webkit-app-region: drag;
+  /* Drag is handled by the renderer in both modes so a full note never
+     depends on Electron's native drag region (which stopped working inside
+     the no-drag glass card in full mode). */
+  -webkit-app-region: no-drag;
+  cursor: grab;
   user-select: none;
 }
+.stage.is-dragging .titlebar,
+.stage[data-mode="full"].is-dragging .titlebar { cursor: grabbing; }
 
 .color-dot {
   flex: 0 0 auto;
