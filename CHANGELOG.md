@@ -2,10 +2,11 @@
 
 ## 0.9.51 — 2026-12-17
 
-- **修复 CI 在 Node 22 上 sch-skills 测试失败**（GitHub Actions `verify-install / verify`）：
-  - 根因：`plugins/sch-skills/lib/github.js` 的 `fetchBytes` 对超时定时器调用 `.unref()`。CI 用 Node 22（本地是 Node 24）；Node 22 下注入的 mock `Response` 流读取尚未完成时，事件循环因没有 ref 的 handle 而提前结束，`fetchBytes honors timeout...` 与 `downloadSkillArchive...` 两项被 `cancelledByParent`（45 pass / 2 cancelled），任务退出 1。真实 GitHub 网络请求有 socket 保活，所以普通用户通过 DSH 从 GitHub 安装不受影响；这是测试/Node 版本差异问题，不是安装入口或插件运行错误。
-  - 修复：移除 `timer.unref()`；超时定时器在请求/响应期间保持事件循环，`finally` 里仍会 `clearTimeout`，超时取消逻辑不变。sch-skills 版本 0.2.1。
-  - 在 WSL Ubuntu + Node 22.22.2 复现并验证：dsh-tips 24、sch-skills 47、安装进度助手 6 项全部通过；CI 仍保留 Node 22 以便持续覆盖该运行时。
+- **修复 GitHub Actions `verify-install / verify` 在 sch-skills 测试步骤失败**：
+  - 根因（已复现）：workflow 从未运行依赖安装；`verify-install` 与 dsh-tips 测试不依赖第三方包，但新增的 sch-skills 测试会 `import 'tar'` / `'yaml'`，裸 checkout 没有 `node_modules`，测试以 `ERR_MODULE_NOT_FOUND: Cannot find package 'tar'` 失败（14 pass / 2 fail，步骤退出 1）。这不是版本/API 接口问题，也不阻塞用户从 GitHub 安装：DSH 安装时会自己 `pnpm install`，不会运行 GitHub Actions。
+  - 修复 workflow：加 `pnpm/action-setup@v4` + `pnpm install --ignore-scripts --frozen-lockfile` 后再跑测试。
+  - 另外在 WSL Ubuntu + Node 22.22.2 复现时发现 `fetchBytes` 的定时器 `.unref()` 会让 mock `Response` 流测试在 Node 22 下被 `cancelledByParent`（本地 Windows 是 Node 24 所以没暴露）；已同步修复：移除 `timer.unref()`，`finally` 仍清理定时器，超时取消逻辑不变。sch-skills 0.2.1。
+  - 验证：安装依赖后 Node 22 下 dsh-tips 24、sch-skills 47、安装进度助手 6 项全部通过；CI 保留 Node 22 以持续覆盖该运行时。
 
 ## 0.9.50 — 2026-12-17
 

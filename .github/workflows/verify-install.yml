@@ -12,6 +12,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # sch-skills tests import tar/yaml from the workspace; a bare checkout
+      # has no node_modules (they are gitignored), so install dependencies
+      # first. --ignore-scripts avoids native builds that these tests don't use.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - run: pnpm install --ignore-scripts --frozen-lockfile
       # Dependency-free static check: every Loader row, module entry and
       # package export must be present and tracked, so a fresh clone from
       # GitHub can be installed without missing runtime files.
