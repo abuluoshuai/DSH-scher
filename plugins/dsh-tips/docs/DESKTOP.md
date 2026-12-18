@@ -51,6 +51,6 @@
 
 ## 测试
 
-- `npm test`：64 项（61 通过 + 3 个真实 Electron 测试默认跳过；CI 无图形）。
+- `npm test`：65 项（62 通过 + 3 个真实 Electron 测试默认跳过；CI 无图形）。
 - 本机真实 Electron：`DSH_TIPS_E2E=1 npm run test:e2e`。
 - 排查：查看 DSH 日志里的 `dsh-tips`/Helper 输出；`$DSH_HOME/electron` 缓存是否完整；设置 `DSH_TIPS_ELECTRON_PATH` 指向可执行文件；Linux Wayland 可参考 dsh-pet 的 XWayland 说明。

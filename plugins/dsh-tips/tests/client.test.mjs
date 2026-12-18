@@ -170,3 +170,40 @@ test('http api resolves under the document-relative api/dsh-tips/ prefix', async
   ])
   assert.equal(calls[0].init.credentials, 'same-origin')
 })
+
+test('desktop polling does not emit when nothing changed (editor focus safety)', async () => {
+  let open = []
+  let available = true
+  let calls = 0
+  const api = {
+    async list() { return [] },
+    async create(input) { return input },
+    async update(id, patch) { return { id, ...patch } },
+    async remove(id) { return id },
+    async desktopStatus() { calls++; return { open: [...open], available } },
+    async openDesktop(id) { return { id, open: true } },
+    async closeDesktop(id) { return { id, open: false } },
+  }
+  const { preview } = loadClient({ setInterval: undefined })
+  const store = preview.createTipsStore({ api })
+  let emits = 0
+  store.subscribe(() => { emits++ })
+  await store.load()
+  const afterLoad = emits
+  await store.refreshDesktop()
+  assert.equal(emits, afterLoad, 'unchanged desktop polling must not notify/rerender')
+  assert.ok(calls >= 2)
+
+  open = ['n1']
+  await store.refreshDesktop()
+  assert.equal(emits, afterLoad + 1, 'a changed open set still updates subscribers')
+  assert.deepEqual([...store.getSnapshot().desktopOpen], ['n1'])
+  await store.refreshDesktop()
+  assert.equal(emits, afterLoad + 1, 'the next identical poll is silent again')
+
+  available = false
+  open = []
+  await store.refreshDesktop()
+  assert.equal(emits, afterLoad + 2, 'availability changes still notify')
+  assert.equal(store.getSnapshot().desktopAvailable, false)
+})

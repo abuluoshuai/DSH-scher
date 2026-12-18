@@ -765,13 +765,21 @@ ssh -J jump user@inner
       if (api === undefined || typeof api.desktopStatus !== 'function') return
       try {
         const value = await api.desktopStatus()
-        emit({
-          desktopOpen: Array.isArray(value?.open) ? [...new Set(value.open.filter(id => typeof id === 'string'))] : [],
-          desktopAvailable: value?.available === true,
-          desktopError: typeof value?.error === 'string' && value.error !== '' ? value.error : null,
-        })
+        const nextOpen = Array.isArray(value?.open) ? [...new Set(value.open.filter(id => typeof id === 'string'))] : []
+        const nextAvailable = value?.available === true
+        const nextError = typeof value?.error === 'string' && value.error !== '' ? value.error : null
+        const unchanged = nextAvailable === state.desktopAvailable
+          && nextError === state.desktopError
+          && nextOpen.length === state.desktopOpen.length
+          && nextOpen.every((id, index) => id === state.desktopOpen[index])
+        // Polling must NOT emit on an unchanged answer: every emit re-renders the
+        // app, which would rebuild the editor DOM and steal focus / drop drafts.
+        if (unchanged) return
+        emit({ desktopOpen: nextOpen, desktopAvailable: nextAvailable, desktopError: nextError })
       } catch (error) {
-        emit({ desktopOpen: [], desktopAvailable: false, desktopError: errorText(error) })
+        const nextError = errorText(error)
+        if (state.desktopAvailable === false && state.desktopOpen.length === 0 && state.desktopError === nextError) return
+        emit({ desktopOpen: [], desktopAvailable: false, desktopError: nextError })
       }
     }
     const startDesktopWatch = () => {
@@ -1280,6 +1288,19 @@ ssh -J jump user@inner
     root.addEventListener('click', onToolbarClick)
 
     unsubscribe = store.subscribe(() => {
+      // Never rebuild the editor while the user is typing. Desktop polling and
+      // other background store updates must not replace the focused inputs or
+      // reset them to the editor snapshot (which only holds the opening text).
+      // Only a deleted source note still forces the editor back to the list.
+      if (state.view === 'edit') {
+        if (state.editor?.id !== null && state.editor?.id !== undefined && noteById(state.editor.id) === undefined) {
+          state.view = 'list'
+          state.selectedId = null
+          state.editor = null
+          render()
+        }
+        return
+      }
       if (state.view === 'detail' && state.selectedId !== null && noteById(state.selectedId) === undefined) {
         state.view = 'list'
         state.selectedId = null

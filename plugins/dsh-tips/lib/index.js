@@ -17,7 +17,7 @@ import { createDesktopManager } from './desktop.js'
 export const name = 'dsh-tips'
 
 /** Must equal `package.json`'s version. */
-export const VERSION = '0.2.2'
+export const VERSION = '0.2.3'
 
 /**
  * Mount the Host half.

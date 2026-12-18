@@ -105,7 +105,7 @@ DSH_TIPS_E2E=1 npm run test:e2e
 
 ## 验证记录
 
-- `npm test`：**64 项**（61 通过 + 3 个真实 Electron E2E 默认跳过）；`DSH_TIPS_E2E=1 npm run test:e2e` 时真实 Electron 3/3 通过（默认 compact/点击展开/开关切回/两模式尺寸记忆/编辑/pin/透明度/关闭/重启恢复/Host 生命周期）。原 24 项（Host + API + Client + 注册契约 + 升级数据保护 + Markdown 表格 + HMR 样式刷新）继续通过。
+- `npm test`：**65 项**（62 通过 + 3 个真实 Electron E2E 默认跳过）；`DSH_TIPS_E2E=1 npm run test:e2e` 时真实 Electron 3/3 通过（默认 compact/点击展开/开关切回/两模式尺寸记忆/编辑/pin/透明度/关闭/重启恢复/Host 生命周期）。原 24 项（Host + API + Client + 注册契约 + 升级数据保护 + Markdown 表格 + HMR 样式刷新）继续通过。
 - 真实 DSH（Desktop 0.3.0-rc.2）独立安装 dsh-tips 0.1.0 后实测：
   - 左上角「便笺」→ 主面板；新建 → 详情 Markdown → 返回 → 换色 → 删除二次确认 → 空态；
   - 右侧栏引导卡片「便笺」→ 侧栏内显示（793px 宽容器自动 2 列）并可在侧栏内新建；
