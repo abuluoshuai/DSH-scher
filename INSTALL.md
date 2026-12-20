@@ -88,6 +88,20 @@ node /tmp/dsh-scher-install-progress.mjs begin --modules defaults
 | `terminal-keys` | 仅桌面端体验 | 「在终端里优先保留终端快捷键，不拦截复制/粘贴/中断等按键；不装不影响其它模块」 |
 | `ws-recency` / `better-sidebar` | 不冲突 | 一个管左侧工作区会话栏、一个管右侧栏，可以都要 |
 
+### 侧边对话：官方 sidechat 插件要跟 DSH 同版本
+
+`better-sidebar` 0.35.1 的「侧边对话」调用官方 `@deepseek-ai/dsh-client-ui-sidechat` 的 `remote.sidechat`。
+这个插件必须与 DSH 本身版本匹配（例如 DSH **0.3.0-rc.3** ↔ sidechat **0.3.0-rc.3**）。
+若 profile 里还是旧的 **0.2.3-alpha.3**，点「侧边对话」会被误报为“先在主会话发一条消息，再开启侧边对话”
+（实际是旧插件没有 `remote.sidechat`，better-sidebar 捕获到 `the official side conversation API is unavailable`）。
+在 profile 目录升级即可：
+
+```powershell
+cd C:\Users\sch\.dsh\profiles\desktop
+pnpm add --save-exact @deepseek-ai/dsh-client-ui-sidechat@0.3.0-rc.3
+```
+
+然后刷新 DSH 页面（必要时重启 DSH）。`dsh-tips` 便笺数据与会话内容不受影响。
 ## 2. 装依赖（不挂载任何模块）+ 构建审批
 
 1. **先发开始进度**（在 `install_bundle` 之前）：

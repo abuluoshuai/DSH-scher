@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.56 — 2026-12-20
+
+- **修复 better-sidebar「侧边对话」总是提示“先在主会话发一条消息”（环境兼容性）**
+  - 根因：本机 profile 里的官方插件 `@deepseek-ai/dsh-client-ui-sidechat` 停在 **0.2.3-alpha.3**（旧版只注册 `sidechat` tab，不挂 `remote.sidechat`），而配置的 `dsh-better-sidebar` 0.35.1 已按 DSH 0.3 的新接口调用 `remote.sidechat.fork`；`forkOfficialSidechat` 抛 `the official side conversation API is unavailable`，`Guide.tsx` 的通用 catch 把**任何** fork 失败都显示为 `sideChatNeedsTurn`（“先在主会话发一条消息，再开启侧边对话”），所以与左侧是否说过话无关。
+  - 已把本地 desktop profile 的 `@deepseek-ai/dsh-client-ui-sidechat` 升级到与 DSH 0.3.0-rc.3 匹配的 **0.3.0-rc.3**（同时保留 `dsh-better-sidebar` 0.35.1），刷新页面后实测「侧边对话」正常创建并打开：继承来源历史、右侧栏显示「Side conversation / 以上为继承的历史消息」、可继续输入；不再是误报。
+  - 文档新增官方 sidechat 插件与 DSH 版本匹配/排查说明（旧版 `0.2.3-alpha.3` 会触发此误报）。本项为 profile 依赖升级 + 文档，不改便笺数据、会话内容或 Scher 插件代码。
+
 ## 0.9.55 — 2026-12-18
 
 - **便笺 0.2.3：修复新建/编辑时几秒后光标丢失、输入被清空（用户反馈）**

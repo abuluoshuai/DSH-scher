@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.55-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.56-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -331,6 +331,14 @@ DSH-scher/
   的磨砂是 CSS 视觉而非原生桌面模糊；Win11/macOS 原生材质未在 Windows 10 上验证）。远程/无头/纯 Web
   环境没有图形桌面时不会显示钉按钮（或返回可读错误）。桌面编辑的新输入若遇到 DSH 侧同时修改，会提示
   选择载入最新或仍然保存。
+- **侧边对话**需要官方插件的版本与 DSH 匹配：`dsh-better-sidebar` 0.35.1 的入口调用新版
+  `@deepseek-ai/dsh-client-ui-sidechat` 的 `remote.sidechat`（`sidechat/fork`）。DSH 0.3.0-rc.3 应对应
+  **0.3.0-rc.3**；若 profile 里停在旧的 **0.2.3-alpha.3**，旧插件不挂这个 Remote，点「侧边对话」会因
+  `the official side conversation API is unavailable` 被 better-sidebar 的通用 catch 误报成
+  「先在主会话发一条消息，再开启侧边对话」（与有没有发消息无关）。升级方式：
+  `pnpm --dir C:\Users\sch\.dsh\profiles\desktop add --save-exact @deepseek-ai/dsh-client-ui-sidechat@0.3.0-rc.3`
+  （或 `dsh plugin --profile desktop add ...`），刷新 DSH 页面即可；必要时重启 DSH。本机 2026-12-20 已升级
+  并实测侧边对话可正常打开、继承历史、继续输入。
 - `sch-skills` 的技能安装到 `$DSH_HOME/skills`（DSH 用户技能根，优先级 rank 400）；管理状态、缓存与
   备份在 `$DSH_HOME/sch-skills/`。同名项目技能 `.dsh/skills`（rank 100）、DSH 运行时内置
   `computer-use`（250）以及 `dsh-doc`/`dsh-upgrade-plugin`（300）会优先；页面会提示，不静默覆盖
