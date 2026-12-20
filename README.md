@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.56-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.57-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -332,13 +332,13 @@ DSH-scher/
   环境没有图形桌面时不会显示钉按钮（或返回可读错误）。桌面编辑的新输入若遇到 DSH 侧同时修改，会提示
   选择载入最新或仍然保存。
 - **侧边对话**需要官方插件的版本与 DSH 匹配：`dsh-better-sidebar` 0.35.1 的入口调用新版
-  `@deepseek-ai/dsh-client-ui-sidechat` 的 `remote.sidechat`（`sidechat/fork`）。DSH 0.3.0-rc.3 应对应
-  **0.3.0-rc.3**；若 profile 里停在旧的 **0.2.3-alpha.3**，旧插件不挂这个 Remote，点「侧边对话」会因
+  `@deepseek-ai/dsh-client-ui-sidechat` 的 `remote.sidechat`（`sidechat/fork`）。DSH 0.3.0-rc.4 应对应
+  **0.3.0-rc.4**（0.3.0-rc.3 的插件要求精确 rc.3 peer，会在 rc.4 下被 `incompatible-version` 跳过）；若 profile 里停在旧的 **0.2.3-alpha.3**，旧插件不挂这个 Remote，点「侧边对话」会因
   `the official side conversation API is unavailable` 被 better-sidebar 的通用 catch 误报成
   「先在主会话发一条消息，再开启侧边对话」（与有没有发消息无关）。升级方式：
-  `pnpm --dir C:\Users\sch\.dsh\profiles\desktop add --save-exact @deepseek-ai/dsh-client-ui-sidechat@0.3.0-rc.3`
-  （或 `dsh plugin --profile desktop add ...`），刷新 DSH 页面即可；必要时重启 DSH。本机 2026-12-20 已升级
-  并实测侧边对话可正常打开、继承历史、继续输入。
+  `pnpm --dir C:\Users\sch\.dsh\profiles\desktop add --save-exact @deepseek-ai/dsh-client-ui-sidechat@0.3.0-rc.4`
+  （或 `dsh plugin --profile desktop add ...`），刷新 DSH 页面即可；必要时重启 DSH。本机 2026-12-21 已升级到 **0.3.0-rc.4**
+  并实测侧边对话可正常打开、继承历史、继续输入（tab 标题 Side conversation / Side conversation (1)）。
 - `sch-skills` 的技能安装到 `$DSH_HOME/skills`（DSH 用户技能根，优先级 rank 400）；管理状态、缓存与
   备份在 `$DSH_HOME/sch-skills/`。同名项目技能 `.dsh/skills`（rank 100）、DSH 运行时内置
   `computer-use`（250）以及 `dsh-doc`/`dsh-upgrade-plugin`（300）会优先；页面会提示，不静默覆盖
@@ -346,6 +346,10 @@ DSH-scher/
   无需也不能在 Scher 里额外启用这些行；`chat`/`minimal` 预设不加载 skill。内置目录在
   [sch-skills](https://github.com/abuluoshuai/sch-skills) 仓库的 `catalog.json`（内置使用指南、ElaWidgetTools、liquidglass 与 PPT Master 大型技能）；可在
   本页添加自己的 GitHub 链接或 `skill.md`。
+- 兼容性记录（DSH 0.3.0-rc.4，2026-12-21）：Scher 0.9.56 的 14 个子插件 `engines.dsh` 全部接受 rc.4（13 个已启用行 active；ComfyUI 当前由 profile
+  配置关闭，非版本拒绝）；rc.3→rc.4 的注册升级指南目录没有对应条目，rc.4 发布说明仅优化 Bash 工具参数（可省略 description）；
+  `dsh-better-sidebar` 0.35.1 的侧边对话入口因官方 sidechat rc.3 被拒而暂不可用，升级官方插件到 rc.4 后实测恢复（remote.sidechat / sidechat/fork /
+  sidechat.conversation 插槽与 0.35.1 对齐）；Scher 14 模块自检、便笺 65 项、sch-skills 47 项与安装进度 6 项测试通过。
 - 兼容性记录（DSH 0.3.0-rc.3，2026-12-17）：Scher 既有 13 行全部可加载（ComfyUI 当前由 profile
   配置关闭；审计时临时启用 ComfyUI 成功加载，随后已恢复关闭；不是版本/API 拒绝）；所有 `engines.dsh` 均接受 `0.3.0-rc.3`；升级指南 v0.3.0-rc.2 的
   变更只涉及 CUA 与聊天默认工具，未触及 Scher 使用的接口。唯一与优先级相关的变化是 DSH 内置

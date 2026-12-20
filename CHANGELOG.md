@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.57 — 2026-12-21
+
+- **DSH 0.3.0-rc.4 升级：官方 sidechat 插件从 0.3.0-rc.3 升到 0.3.0-rc.4，Scher 14 子插件兼容性复核**
+  - 升级 profile：`@deepseek-ai/dsh-client-ui-sidechat` 0.3.0-rc.3 → 0.3.0-rc.4（rc.3 的 peerDependencies 要求精确 rc.3，在 rc.4 下被判定 `incompatible-version` 并跳过，`ui-sidechat` 行不加载；这是侧边对话不可用的原因）。
+  - 升级后实测：右侧「侧边对话」成功创建并打开 tab（`Side conversation` / `Side conversation (1)`），显示继承历史，可输入；关闭 tab 正常；无功能报错。
+  - 兼容性复核：DSH 内置包均为 rc.4；Scher 0.9.56 的 14 个子插件 `engines.dsh` 全部接受 rc.4（13 个启用行 active；ComfyUI 由 profile 显式关闭，非版本拒绝）；rc.3→rc.4 无升级指南条目；Scher 自检、便笺 65 项（62 通过 + 3 个真实 Electron E2E 默认跳过）、sch-skills 47 项、安装进度 6 项测试通过；页面冒烟无插件 JS 报错。此次只升级官方 sidechat 依赖并更新文档，不改 Scher 插件代码；profile 中旧的官方 plugin-market 0.2.1-alpha.4 依赖仍停用，未在本次清理。
+
 ## 0.9.56 — 2026-12-20
 
 - **修复 better-sidebar「侧边对话」总是提示“先在主会话发一条消息”（环境兼容性）**
