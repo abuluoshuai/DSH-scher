@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.58 — 2026-12-21
+
+- **ws-recency 0.27.4：当前选中的会话永不历史折叠（用户反馈）**
+  - 场景：旧会话完成未读（变绿）时不会被折叠；点进去读过之后不再是未读，若它还超过 `foldDays`，旧逻辑会在「保持活跃」关闭时把它折回历史区，用户就找不到当前会话所在的工作区。
+  - 现在 `foldRows` 的豁免为 **`未读 || 当前选中（aria-selected）|| (keepActive && 运行中/等待处理)`**：当前会话与未读一样**无条件永不折叠**；切到别的会话后，旧会话恢复按时间折叠。`MutationObserver` 已监听 `aria-selected`，切换选中时立即重算。
+  - 设置项文案改为「运行中 / 等待处理的会话也不折叠（当前会话与未读始终保留）」；README 与 modules 说明同步。`keepActive` 开关只再控制运行中/等待处理的额外豁免。
+  - 测试：`dsh-ws-recency` selfcheck 新增「keepActive 关闭时当前选中会话不折叠、取消选中后恢复折叠」及完成未读/等待交互/异常三种未读状态永不折叠的断言；修复 selfcheck 的 react stub 缺少 `useRef`（原先在搜索页测试处崩溃）。selfcheck + handoff 均通过，并加入根 `verify` 与 GitHub Actions。
+
 ## 0.9.57 — 2026-12-21
 
 - **DSH 0.3.0-rc.4 升级：官方 sidechat 插件从 0.3.0-rc.3 升到 0.3.0-rc.4，Scher 14 子插件兼容性复核**

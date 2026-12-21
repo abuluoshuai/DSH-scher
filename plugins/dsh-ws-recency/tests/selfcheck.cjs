@@ -268,6 +268,7 @@ A.button.addEventListener("click", () => { hostClicks += 1; });
 const react = {
   useEffect(fn) { fn(); },
   useState(initial) { return [initial, function () {}]; },
+  useRef(initial) { return { current: initial }; },
   useMemo(fn) { return fn(); },
   createElement(type, props, ...children) { return { type, props: props || {}, children }; },
 };
@@ -455,6 +456,27 @@ assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), null, "an active ro
 activeDot.remove();
 render();
 assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "it folds again once inactive");
+
+/* the current (selected) session is exempt even when keepActive is off */
+prefs.keepActive = false;
+staleRow.attrs["aria-selected"] = "true";
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), null, "the currently selected session is never folded, regardless of keepActive");
+staleRow.attrs["aria-selected"] = "false";
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "a stale session folds again once it is no longer selected");
+
+/* unread states are never folded, also when keepActive is off */
+for (const state of ["completed", "attention", "error"]) {
+  staleRow.attrs["data-dcs-state"] = state;
+  render();
+  assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), null, `a stale unread row (${state}) is never folded`);
+}
+delete staleRow.attrs["data-dcs-state"];
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "the stale row folds again once it is read and unselected");
+prefs.keepActive = true;
+render();
 
 /* ---------- workspace pinning ------------------------------------------ */
 
@@ -1091,4 +1113,3 @@ function textOf(node) {
   console.error(error);
   process.exit(1);
 });
-
