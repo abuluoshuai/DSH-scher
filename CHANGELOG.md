@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.59 — 2026-12-21
+
+- **ws-recency 0.27.5：修复当前会话豁免在真实 DOM 包裹层下不生效**
+  - 0.27.4 已把当前选中会话加入无条件豁免，但真实侧栏中 `foldRows` 拿到的往往是**包裹行**（`data-row-key="session:…"` 在内层，外层才挂 `data-wsr-hidden`）；`isSelectedRow` 之前只读包裹层自身的 `aria-selected`，所以选中旧会话后仍可能被折回历史。
+  - 现在 `isSelectedRow` 同时检查包裹层自身及其后代 `[aria-selected="true"]`（与 `isUnreadRow` 的写法一致）；`MutationObserver` 已监听 `aria-selected`，点击切换会话即重算。
+  - selfcheck 新增「`aria-selected` 在后代节点时当前会话不折叠」用例；真实 DSH + `keepActive=false` + `foldDays=1` 实测：选中超期会话后收起历史，该会话保持可见、折叠控件消失；切到别的会话后才恢复折叠。
+
 ## 0.9.58 — 2026-12-21
 
 - **ws-recency 0.27.4：当前选中的会话永不历史折叠（用户反馈）**

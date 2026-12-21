@@ -466,6 +466,16 @@ staleRow.attrs["aria-selected"] = "false";
 render();
 assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "a stale session folds again once it is no longer selected");
 
+/* the real host may put aria-selected on a descendant of the wrapper foldRows sees */
+const selectedDescendant = el("span");
+selectedDescendant.attrs["aria-selected"] = "true";
+staleRow.append(selectedDescendant);
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), null, "a selected descendant keeps the wrapper row visible");
+selectedDescendant.remove();
+render();
+assert.strictEqual(staleRow.getAttribute("data-wsr-hidden"), "true", "the wrapper row folds again once the selected descendant is gone");
+
 /* unread states are never folded, also when keepActive is off */
 for (const state of ["completed", "attention", "error"]) {
   staleRow.attrs["data-dcs-state"] = state;

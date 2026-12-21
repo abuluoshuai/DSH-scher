@@ -37,7 +37,7 @@
                         "id":  "ws-recency",
                         "row":  "ws-recency",
                         "package":  "dsh-ws-recency",
-                        "version":  "0.27.4",
+                        "version":  "0.27.5",
                         "directory":  "plugins/dsh-ws-recency",
                         "title":  {
                                       "zh":  "工作区最近顺序侧栏",
@@ -59,8 +59,8 @@
 
                                      ],
                         "notes":  {
-                                      "zh":  "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠；当前选中的会话同样永不折叠（不受 keepActive 开关影响），点进旧会话后不会因已读被折回历史而找不到所在工作区。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.4)。 源码随 Scher 一起保留。",
-                                      "en":  "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. The currently selected session also never folds, regardless of keepActive, so opening an old session never hides it back into history. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.4). Source is kept inside Scher."
+                                      "zh":  "会接管左侧工作区会话栏；与 dsh-better-sidebar（右侧栏）互不冲突。 历史 Tab 读完整会话日志（含压缩前提问）；搜索页打开时自动聚焦输入框。 历史折叠豁免“完成未读 / 手动未读 / 等待交互 / 异常”的会话：未读会话永不折叠，状态变化时立即重算折叠；当前选中的会话同样永不折叠（不受 keepActive 开关影响；检测同时覆盖宿主行包裹层后代 [aria-selected=true]），点进旧会话后不会因已读被折回历史而找不到所在工作区。 保留自定义工作区拖拽置顶，扩展引擎到 DSH 0.3 (0.27.4)。 源码随 Scher 一起保留。",
+                                      "en":  "Owns the left workspace/session column; independent of the right sidebar. History reads the full session log (including pre-compaction prompts); opening search focuses the input. History folding exempts completed-unread, manually-unread, waiting and error sessions: unread sessions never fold, and a state change immediately re-runs the fold pass. The currently selected session also never folds, regardless of keepActive, including when aria-selected sits on a descendant of the host row wrapper, so opening an old session never hides it back into history. Keeps custom drag-pin workspace UX; engine widened for DSH 0.3 (0.27.4). Source is kept inside Scher."
                                   }
                     },
                     {

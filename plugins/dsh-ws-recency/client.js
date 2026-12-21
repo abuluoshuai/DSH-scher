@@ -965,8 +965,12 @@
         }
 
         function isSelectedRow(row) {
-          if (typeof row.getAttribute !== "function") return false;
-          return row.getAttribute("aria-selected") === "true";
+          // The row handed to foldRows can be either the host's session row or
+          // a wrapper that carries data-row-key only on a descendant. Check the
+          // element itself first and then the subtree, like isUnreadRow does.
+          if (typeof row.getAttribute === "function" && row.getAttribute("aria-selected") === "true") return true;
+          if (typeof row.querySelector !== "function") return false;
+          return row.querySelector('[aria-selected="true"]') !== null;
         }
 
         // dsh-color-style publishes the session's unread/attention state on the
