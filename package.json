@@ -1,6 +1,6 @@
 {
   "name": "dsh-scher",
-  "version": "0.9.59",
+  "version": "0.9.60",
   "description": "Scher 个人插件整合包：工作区侧栏、配色方案（含完成时闪烁任务栏）、右侧栏、远程工作区、下班倒计时、系统监控、全局待办、便笺（含桌面磨砂玻璃窗）、技能管理、桌面宠物（dsh-pet）、IM 机器人、ComfyUI 工作台；支持从 GitHub 直接安装，可按模块启用/停用。",
   "license": "MIT",
   "type": "module",

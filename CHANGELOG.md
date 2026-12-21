@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.60 — 2026-12-21
+
+- **ws-recency 0.27.6：修复「通用设置 → 历史折叠天数」标题/说明被压成竖排的问题**
+  - 原因：`.wsr-setRow` 是单行 flex，`.wsr-setText` 没有分配伸缩宽度，而 `.wsr-controls` 是一大块 `flex:none` 的按钮 + 输入框 + 复选框长文案；窄设置栏里文字块被压到最小内容宽度，中文标题与说明变成一字一行。
+  - 修复：设置行允许换行（`flex-wrap:wrap`、`align-items:flex-start`）；文字块 `flex:1 1 240px;min-width:0` 占满可用宽度；控件区可换行并在空间不足时整体落到下一行（`flex-wrap:wrap;flex:0 1 auto;max-width:100%`），复选框标签 `min-width:0;max-width:100%`。三个设置行（折叠、置顶、参数归因）统一受益。
+  - 真实 DSH 验证：设置 → 通用设置中「历史折叠天数」标题/说明现在横向完整显示（530px 宽），下方为 `− 3 + ☑ 运行中 / 等待处理…` 控件行；「置顶的工作区」「把工具参数计入主 agent」排版正常。selfcheck / handoff 通过。
+
 ## 0.9.59 — 2026-12-21
 
 - **ws-recency 0.27.5：修复当前会话豁免在真实 DOM 包裹层下不生效**

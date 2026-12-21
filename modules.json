@@ -37,7 +37,7 @@
                         "id":  "ws-recency",
                         "row":  "ws-recency",
                         "package":  "dsh-ws-recency",
-                        "version":  "0.27.5",
+                        "version":  "0.27.6",
                         "directory":  "plugins/dsh-ws-recency",
                         "title":  {
                                       "zh":  "工作区最近顺序侧栏",
