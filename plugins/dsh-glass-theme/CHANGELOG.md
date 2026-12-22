@@ -1,6 +1,6 @@
 # 更新记录
 
-## 0.1.5 — 2026-12-22（本地验证版，未推送）
+## 0.1.5 — 2026-12-22
 
 - **便笺墙卡片毛玻璃化**：`.dsh-tips-root .tips-card` 改为保留便签色相的毛玻璃卡：`--nc-bg` 46% tint + 斜向高光 + 柔和 blur + 便签强调色 hairline + 内高光/阴影；hover 仍抬起并保留原 `--nc-soft` 光晕。不再是不透明深色块，观感与便笺「钉到桌面」的玻璃卡一致（桌面置顶窗本身已玻璃，不在此插件控制范围）。
 - **玻璃配色系统**：
@@ -10,7 +10,7 @@
   - 新增 CSS 变量 `--dsh-glass-scene-1..3`、`--dsh-glass-glow-1..4` 驱动 body / 预览 / 自定义色板；`glassPresetId`、`glassPresets` 随其它偏好存入 localStorage + cookie。
 - 自检更新：预置配色变量应用、自定义颜色校验/非法回退、多套保存、删除后回落、未知配色回落、持久化默认值（含 glassPresetId / glassPresets）与相关 CSS 钩子/便笺玻璃规则。
 
-## 0.1.4 — 2026-12-22（本地验证版，未推送）
+## 0.1.4 — 2026-12-22
 
 - **底部滚动三方案做成设置选项**：`bottomMode` = `a`（内容渐隐，默认）/ `b`（Dock 玻璃带）/ `c`（同色渐隐遮罩），设置页新增可点选的 A/B/C 单选卡片；偏好随其它设置一起持久化，验证后再决定保留哪个。
   - A 使用 `viewArea` 的 `mask-image`；由 scroll/resize 监听把视口高度与 `scrollTop` 写入 `--dsh-glass-scroll-h` / `--dsh-glass-scroll-top`，使 100px 渐隐带始终贴在视口底部，不遮 composer，也不影响 sticky composer。
