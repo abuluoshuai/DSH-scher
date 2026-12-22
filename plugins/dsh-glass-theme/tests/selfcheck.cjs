@@ -151,6 +151,9 @@ assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-glow-1) 95%, transpar
 assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #f7f9ff)'), 'light scene derives a pastel version from the same palette');
 assert.ok(css.includes('--dsh-glass-scroll-top') && css.includes('--dsh-glass-scroll-h'), 'bottom mode A pins its mask to the scroll viewport');
 assert.ok(source.includes('updateConversationFade') && source.includes('--dsh-glass-scroll-top'), 'bottom mode A tracks scrollTop/clientHeight at runtime');
+assert.ok(css.includes('var(--dsh-glass-fade-start, calc(100% - 232px))') && css.includes('var(--dsh-glass-fade-end, calc(100% - 134px))'), 'bottom mode A mask boundaries come from dynamic fade vars');
+assert.ok(css.includes('var(--dsh-glass-bottom-gap, 72px)'), 'dock / scrim bands shrink to the dynamic button-to-composer gap');
+assert.ok(source.includes('lowestBottom') && source.includes('toBottom') && source.includes('_mark') && source.includes('composerTop'), 'fade gap is measured from content controls while floating jump buttons are ignored');
 assert.ok(!css.includes('[class*="_sidebarCol"] [class*="_newSession"]'), 'new-session styling is scoped to the button, not its nested labels');
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
 for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {

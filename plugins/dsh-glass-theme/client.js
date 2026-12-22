@@ -305,8 +305,8 @@ html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="
 
 /* ===== bottom scrolling treatments: A content fade · B glass dock · C tinted scrim ===== */
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-content] [class*="_scrollBody"] [class*="_viewArea"] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 256px), transparent calc(100% - 152px), transparent 100%) !important;
-  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 256px), transparent calc(100% - 152px), transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--dsh-glass-fade-start, calc(100% - 232px)), transparent var(--dsh-glass-fade-end, calc(100% - 134px)), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, #000 0, #000 var(--dsh-glass-fade-start, calc(100% - 232px)), transparent var(--dsh-glass-fade-end, calc(100% - 134px)), transparent 100%) !important;
   -webkit-mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
   mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
   -webkit-mask-repeat: no-repeat !important;
@@ -325,7 +325,7 @@ html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerSea
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerSeat"]::before {
   content: "";
   position: absolute;
-  inset: -72px 0 0;
+  inset: calc(var(--dsh-glass-bottom-gap, 72px) * -1) 0 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--dsw-alias-bg-layer-2) 18%, transparent) 30%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 58%, transparent) 52%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 78%, transparent) 100%);
@@ -340,7 +340,7 @@ html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerSta
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerSeat"]::before {
   content: "";
   position: absolute;
-  inset: -72px 0 0;
+  inset: calc(var(--dsh-glass-bottom-gap, 72px) * -1) 0 0;
   z-index: -1;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 64%, transparent) 24%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 96%, transparent) 52%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 98%, transparent) 100%);
@@ -767,8 +767,39 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
         if (body === null) return;
         const html = document.documentElement;
-        html.style.setProperty('--dsh-glass-scroll-h', body.clientHeight + 'px');
+        const rect = body.getBoundingClientRect();
+        const height = body.clientHeight;
+        html.style.setProperty('--dsh-glass-scroll-h', height + 'px');
         html.style.setProperty('--dsh-glass-scroll-top', body.scrollTop + 'px');
+        const composerCard = body.querySelector('[class*="_composerStack"] [class*="_card"]') || body.querySelector('[class*="_composerSeat"]');
+        if (rect.height < 1 || composerCard === null) return;
+        let composerTop = composerCard.getBoundingClientRect().top;
+        composerTop = Math.min(rect.bottom, Math.max(rect.top, composerTop));
+        let lowestBottom = -1;
+        const controls = body.querySelectorAll('button, [role="button"]');
+        for (let i = 0; i < controls.length; i += 1) {
+          const el = controls[i];
+          const cls = typeof el.className === 'string' ? el.className : '';
+          const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
+          // Floating jump controls must not shrink the fade gap; message action rows and
+          // other content controls (copy / like / dislike / branch, diff-card buttons…)
+          // must stay crisp.
+          if (/toBottom|_mark|markActive|markUnloaded/i.test(cls) || /回到底部|跳转到第|加载并跳转到/.test(aria)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          if (r.top < rect.top - 2 || r.bottom > composerTop + 1) continue;
+          if (r.bottom > lowestBottom) lowestBottom = r.bottom;
+        }
+        let gap;
+        if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
+        else gap = currentPrefs.bottomMode === 'a' ? 100 : 72;
+        gap = Math.max(0, Math.min(120, gap));
+        const composerOffset = Math.max(0, Math.round(rect.bottom - composerTop));
+        const fadeEnd = Math.max(0, height - composerOffset - 2);
+        const fadeStart = Math.max(0, Math.min(fadeEnd, height - composerOffset - gap));
+        html.style.setProperty('--dsh-glass-bottom-gap', gap.toFixed(1) + 'px');
+        html.style.setProperty('--dsh-glass-fade-start', fadeStart.toFixed(1) + 'px');
+        html.style.setProperty('--dsh-glass-fade-end', fadeEnd.toFixed(1) + 'px');
       } catch (error) {
         /* no conversation is open */
       }
@@ -1143,6 +1174,9 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
                 html.style.removeProperty('--dsh-glass-blur');
                 html.style.removeProperty('--dsh-glass-scroll-h');
                 html.style.removeProperty('--dsh-glass-scroll-top');
+                html.style.removeProperty('--dsh-glass-bottom-gap');
+                html.style.removeProperty('--dsh-glass-fade-start');
+                html.style.removeProperty('--dsh-glass-fade-end');
                 for (const key of PRESET_COLOR_KEYS) html.style.removeProperty('--dsh-glass-' + (key.startsWith('base') ? 'scene-' : 'glow-') + key.slice(-1));
               }
               notifyNativeTitlebar();
