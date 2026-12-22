@@ -20,18 +20,17 @@ window.__ModuleLoader__.load({
     const DEFAULTS = { enabled: true, alpha: 48, blur: 28 };
 
     const CSS = `
-/* DSH glass-theme v2 prototype — one continuous frosted sheet for the whole window */
+/* DSH glass-theme — one smooth, clean glass sheet for the whole window (no grain) */
 html[data-dsh-glass-theme="on"] {
   --dsh-glass-alpha: 0.48;
   --dsh-glass-blur: 28px;
-  --dsh-glass-edge: rgba(255,255,255,.17);
-  --dsh-glass-edge-strong: rgba(255,255,255,.3);
-  --dsh-glass-highlight: rgba(255,255,255,.42);
+  --dsh-glass-edge: rgba(255,255,255,.22);
+  --dsh-glass-edge-strong: rgba(255,255,255,.34);
+  --dsh-glass-highlight: rgba(255,255,255,.5);
   --dsh-glass-hairline: rgba(255,255,255,.085);
   --dsh-glass-hairline-strong: rgba(255,255,255,.14);
   --dsh-glass-shadow: 0 30px 64px -30px rgba(0,0,0,.75), 0 12px 24px -14px rgba(0,0,0,.5);
   --dsh-glass-soft-shadow: 0 18px 36px -22px rgba(0,0,0,.55), 0 4px 10px -6px rgba(0,0,0,.25);
-  --dsh-glass-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   --dsh-glass-sheen: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 18%, rgba(255,255,255,.01) 32%, rgba(255,255,255,0) 44%);
 }
 body:not([data-ds-dark-theme]) {
@@ -45,39 +44,38 @@ body:not([data-ds-dark-theme]) {
   --dsh-glass-sheen: linear-gradient(135deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.24) 20%, rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 48%);
 }
 
-/* the scene behind the whole-window glass: palette base + generous soft colour fields */
+/* the clean scene behind the glass, matching the settings preview: vivid blue → violet → teal fields, no grain */
 html[data-dsh-glass-theme="on"] body {
-  background-color: var(--dsw-alias-bg-base) !important;
+  background-color: #1d2d57 !important;
   background-image:
-    radial-gradient(70vw 78vh at 4% -8%, rgba(67,111,232,.72), transparent 66%),
-    radial-gradient(64vw 74vh at 102% 106%, rgba(166,84,232,.64), transparent 64%),
-    radial-gradient(56vw 62vh at 98% 2%, rgba(22,169,164,.44), transparent 64%),
-    radial-gradient(48vw 54vh at -2% 100%, rgba(232,126,88,.27), transparent 64%),
-    radial-gradient(90vw 90vh at 50% 50%, transparent 45%, rgba(0,0,0,.34)) !important;
+    radial-gradient(60vw 62vh at 12% 18%, rgba(75,121,255,.95), transparent 64%),
+    radial-gradient(64vw 66vh at 88% 84%, rgba(176,88,255,.9), transparent 64%),
+    radial-gradient(54vw 56vh at 78% 8%, rgba(30,196,184,.64), transparent 62%),
+    radial-gradient(44vw 46vh at 8% 94%, rgba(255,137,94,.38), transparent 62%),
+    linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%) !important;
   background-attachment: fixed !important;
 }
 html[data-dsh-glass-theme="on"] body[data-ds-dark-theme] {
   background-image:
-    radial-gradient(72vw 82vh at 3% -10%, rgba(68,116,255,.78), transparent 66%),
-    radial-gradient(66vw 76vh at 103% 108%, rgba(175,86,255,.68), transparent 64%),
-    radial-gradient(56vw 64vh at 100% 0%, rgba(30,196,184,.44), transparent 64%),
-    radial-gradient(46vw 52vh at -4% 102%, rgba(255,137,94,.24), transparent 64%),
-    radial-gradient(92vw 92vh at 50% 50%, transparent 44%, rgba(0,0,0,.42)) !important;
+    radial-gradient(60vw 62vh at 12% 18%, rgba(75,121,255,.95), transparent 64%),
+    radial-gradient(64vw 66vh at 88% 84%, rgba(176,88,255,.9), transparent 64%),
+    radial-gradient(54vw 56vh at 78% 8%, rgba(30,196,184,.64), transparent 62%),
+    radial-gradient(44vw 46vh at 8% 94%, rgba(255,137,94,.38), transparent 62%),
+    linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%) !important;
 }
 body:not([data-ds-dark-theme]) {
   background-image:
-    radial-gradient(70vw 78vh at 4% -8%, rgba(126,166,255,.68), transparent 66%),
-    radial-gradient(64vw 74vh at 102% 106%, rgba(206,168,255,.62), transparent 64%),
-    radial-gradient(56vw 62vh at 98% 2%, rgba(143,229,220,.56), transparent 64%),
-    radial-gradient(48vw 54vh at -2% 100%, rgba(255,200,165,.52), transparent 64%),
-    radial-gradient(90vw 90vh at 50% 50%, transparent 48%, rgba(40,50,85,.12)) !important;
+    radial-gradient(60vw 62vh at 12% 18%, rgba(126,174,255,.94), transparent 64%),
+    radial-gradient(64vw 66vh at 88% 84%, rgba(214,178,255,.88), transparent 64%),
+    radial-gradient(54vw 56vh at 78% 8%, rgba(154,236,228,.78), transparent 62%),
+    radial-gradient(44vw 46vh at 8% 94%, rgba(255,205,176,.72), transparent 62%),
+    linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%) !important;
 }
 
 /* ============ ONE SHEET: only the app frame carries the frosted material ============ */
 html[data-dsh-glass-theme="on"] [class*="_frame"]:has(> [class*="_sidebarCol"]) {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent) !important;
-  background-image: var(--dsh-glass-sheen), var(--dsh-glass-noise) !important;
-  background-blend-mode: normal, overlay !important;
+  background-image: var(--dsh-glass-sheen) !important;
   -webkit-backdrop-filter: blur(var(--dsh-glass-blur)) saturate(148%) !important;
   backdrop-filter: blur(var(--dsh-glass-blur)) saturate(148%) !important;
   box-shadow: inset 0 0 0 1px var(--dsh-glass-edge), inset 0 1px 0 var(--dsh-glass-highlight) !important;
@@ -193,8 +191,7 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_modal"],
 html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_dialog"],
 html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 78%, transparent) !important;
-  background-image: var(--dsh-glass-sheen), var(--dsh-glass-noise) !important;
-  background-blend-mode: normal, overlay !important;
+  background-image: var(--dsh-glass-sheen) !important;
   -webkit-backdrop-filter: blur(calc(var(--dsh-glass-blur) * 1.15)) saturate(160%) !important;
   backdrop-filter: blur(calc(var(--dsh-glass-blur) * 1.15)) saturate(160%) !important;
   border: 1px solid var(--dsh-glass-edge) !important;
@@ -236,7 +233,10 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
 /* whole-window preview: the mock scene + exactly one glass sheet */
 .dgt-preview { position:relative; height:186px; border-radius:16px; overflow:hidden; isolation:isolate; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.2)); background:linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%); }
 .dgt-preview::before { content:""; position:absolute; inset:-30%; background:radial-gradient(circle at 12% 18%, rgba(75,121,255,.9), transparent 38%), radial-gradient(circle at 88% 84%, rgba(176,88,255,.82), transparent 42%), radial-gradient(circle at 78% 8%, rgba(30,196,184,.6), transparent 40%), radial-gradient(circle at 8% 94%, rgba(255,137,94,.36), transparent 36%); filter:blur(10px); z-index:-1; }
+body:not([data-ds-dark-theme]) .dgt-preview { background:linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%); }
+body:not([data-ds-dark-theme]) .dgt-preview::before { background:radial-gradient(circle at 12% 18%, rgba(126,174,255,.94), transparent 38%), radial-gradient(circle at 88% 84%, rgba(214,178,255,.88), transparent 42%), radial-gradient(circle at 78% 8%, rgba(154,236,228,.78), transparent 40%), radial-gradient(circle at 8% 94%, rgba(255,205,176,.72), transparent 36%); }
 .dgt-preview-window { position:absolute; inset:14px; display:flex; overflow:hidden; border-radius:12px; border:1px solid var(--dsh-glass-edge, rgba(255,255,255,.24)); background-color:color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dgt-alpha, .48) * 100%), transparent); background-image:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%); box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 18px 40px -22px rgba(0,0,0,.65); -webkit-backdrop-filter:blur(var(--dgt-blur, 28px)) saturate(148%); backdrop-filter:blur(var(--dgt-blur, 28px)) saturate(148%); }
+body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,0) 46%); }
 .dgt-preview-side { width:29%; min-width:104px; padding:13px 10px; display:flex; flex-direction:column; gap:8px; border-right:1px solid rgba(255,255,255,.12); }
 .dgt-preview-main { flex:1; padding:14px 15px; display:flex; flex-direction:column; gap:8px; }
 .dgt-preview-bar { height:6px; border-radius:99px; background:rgba(255,255,255,.36); }
@@ -260,7 +260,7 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
         nav: '毛玻璃主题',
         title: '毛玻璃主题',
         intro:
-          '把整个 DSH 窗口做成一块连续的毛玻璃：整窗共用同一层底色、模糊、噪点与高光，侧栏、顶栏、输入区和卡片只用细线轻轻分隔，不再各自套玻璃边框。只改材质、不定义配色，也不触碰 Markdown 的文字、表格、代码与语法配色，可与「配色方案」任意组合。',
+          '把整个 DSH 窗口做成一块平滑、干净的连续毛玻璃：整窗共用同一层底色、模糊、柔光高光与亮边，背景是通透的蓝紫青色场——和上面的预览一致，没有颗粒噪点。侧栏、顶栏、输入区和卡片只用细线轻轻分隔，不再各自套玻璃边框。只改材质、不定义配色，也不触碰 Markdown 的文字、表格、代码与语法配色，可与「配色方案」任意组合。',
         enable: '启用整窗毛玻璃',
         enableHint: '关闭后恢复 DSH 原本的框架外观；配色方案与 Markdown 样式不受影响。',
         alpha: '玻璃浓度',
@@ -269,14 +269,17 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
         blurHint: '整块窗口共用的背景模糊半径，数值越大越“雾”。',
         preview: '整窗预览',
         reset: '恢复默认',
-        resetHint: '浓度 48% · 模糊 28px · 开启',
+        resetHint: '恢复默认（浓度 48% · 模糊 28px）',
+        current: '当前',
+        stateOn: '开启',
+        stateOff: '已关闭',
         note: '仅样式：不写入 DSH 安装目录，不修改会话或 Markdown 内容。偏好保存在本机浏览器。',
       },
       en: {
         nav: 'Glass theme',
         title: 'Frosted glass theme',
         intro:
-          'Turns the whole DSH window into one continuous sheet of frosted glass: a single tint, blur, grain and sheen across the entire window, with only fine hairlines separating the sidebar, header, composer and cards. Frame material only — no colour palette and never touches Markdown text, tables, code or syntax colours, so it combines with any Colour scheme.',
+          'Turns the whole DSH window into one smooth, clean continuous glass sheet: a single tint, blur, soft sheen and rim across the entire window, over a luminous blue–violet–teal field just like the preview above — no grain or speckle. Only fine hairlines separate the sidebar, header, composer and cards — no per-module glass. Frame material only, no colour palette, and Markdown text, tables, code and syntax colours stay untouched, so it combines with any Colour scheme.',
         enable: 'Enable whole-window frosted glass',
         enableHint: 'Turning this off restores the stock DSH frame; colour schemes and Markdown remain untouched.',
         alpha: 'Glass tint density',
@@ -285,7 +288,10 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
         blurHint: 'One backdrop blur radius shared by the whole glass sheet.',
         preview: 'Whole-window preview',
         reset: 'Restore defaults',
-        resetHint: '48% tint · 28px blur · enabled',
+        resetHint: 'Restore defaults (48% tint · 28px blur)',
+        current: 'Current',
+        stateOn: 'on',
+        stateOff: 'off',
         note: 'Styling only: no DSH installation files, notes or Markdown are modified. Preferences stay in this browser.',
       },
     };
@@ -529,8 +535,8 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
           ),
         ),
         h('div', { className: 'dgt-actions' },
-          h('div', { className: 'dgt-note' }, t('note') + ' · ' + t('resetHint')),
-          h('button', { type: 'button', className: 'dgt-btn', onClick: () => resetPrefs() }, t('reset')),
+          h('div', { className: 'dgt-note' }, t('note') + ' · ' + t('current') + ' ' + prefs.alpha + '% / ' + prefs.blur + 'px · ' + (prefs.enabled ? t('stateOn') : t('stateOff'))),
+          h('button', { type: 'button', className: 'dgt-btn', title: t('resetHint'), onClick: () => resetPrefs() }, t('reset')),
         ),
       );
     }

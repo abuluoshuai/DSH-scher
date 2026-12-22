@@ -149,13 +149,16 @@ const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ sele
 const sheet = blocks.find((block) => block.selector.includes('_frame') && block.selector.includes('_sidebarCol'));
 assert.ok(sheet, 'a single selector picks the whole app frame');
 assert.ok(/backdrop-filter:\s*blur\(var\(--dsh-glass-blur\)\)/.test(sheet.body), 'the app frame carries the one whole-window blur');
-assert.ok(sheet.body.includes('var(--dsh-glass-sheen)') && sheet.body.includes('var(--dsh-glass-noise)'), 'the sheet owns the shared sheen and grain');
+assert.ok(sheet.body.includes('var(--dsh-glass-sheen)'), 'the sheet owns the shared soft sheen');
+assert.ok(!css.includes('--dsh-glass-noise') && !css.includes('feTurbulence') && !css.includes('background-blend-mode'), 'the material is clean and smooth: no grain/noise texture');
+assert.ok(css.includes('linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%)') && css.includes('radial-gradient(60vw 62vh at 12% 18%'), 'the dark scene matches the clean blue–violet–teal preview field');
+assert.ok(css.includes('linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%)'), 'the light scene has a matching pastel field');
 for (const moduleToken of ['_sidebarCol', '_rightbarCol', 'header[class*="_header"]', '_composerStack', '_paneCard']) {
   const moduleBlocks = blocks.filter((block) => block.selector.includes(moduleToken) && !block.selector.includes('_frame'));
   assert.ok(moduleBlocks.length > 0, 'has transparent structural rules for ' + moduleToken);
   for (const block of moduleBlocks) {
     assert.ok(!/backdrop-filter:\s*blur\(/.test(block.body), 'module must not carry its own glass blur: ' + block.selector.replace(/\s+/g, ' ').slice(0, 100));
-    assert.ok(!block.body.includes('var(--dsh-glass-sheen)') && !block.body.includes('var(--dsh-glass-noise)'), 'module must not repeat sheet sheen/grain: ' + block.selector.replace(/\s+/g, ' ').slice(0, 100));
+    assert.ok(!block.body.includes('var(--dsh-glass-sheen)') && !block.body.includes('backdrop-filter: blur('), 'module must not repeat the sheet glass: ' + block.selector.replace(/\s+/g, ' ').slice(0, 100));
   }
 }
 const sidebarRule = blocks.find((block) => block.selector.includes('[class*="_sidebarCol"]') && !block.selector.includes('_frame') && block.body.includes('background-color: transparent !important'));
@@ -213,4 +216,4 @@ sheetEffect.cleanup();
 assert.strictEqual(document.getElementById('dsh-glass-theme-sheet'), null, 'teardown removes the stylesheet');
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), null, 'teardown removes the attribute');
 
-console.log('glass-theme selfcheck ok: frame-only CSS, palette-derived tint, settings, defaults, persistence, clamping, teardown');
+console.log('glass-theme selfcheck ok: one smooth whole-window sheet, no grain, preview-matched scene, palette-derived tint, settings, defaults, persistence, clamping, teardown');
