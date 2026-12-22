@@ -301,44 +301,14 @@ html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="
 }
 
 /* ===== bottom scrolling treatments: A content fade · B glass dock · C tinted scrim ===== */
-/* A paints the same static scene + tint over the bottom band only, then fades that
-   paint in with a mask on the tiny composerSeat pseudo. No viewport-sized mask on
-   the conversation is moved or repainted while scrolling. */
-html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerSeat"]::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--dsh-glass-bottom-gap, 72px) * -1) 0 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: var(--dsh-glass-scene-1);
-  background-image:
-    var(--dsh-glass-sheen),
-    linear-gradient(color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent), color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent)),
-    radial-gradient(60vw 62vh at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 95%, transparent), transparent 64%),
-    radial-gradient(64vw 66vh at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 90%, transparent), transparent 64%),
-    radial-gradient(54vw 56vh at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 64%, transparent), transparent 62%),
-    radial-gradient(44vw 46vh at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 38%, transparent), transparent 62%),
-    linear-gradient(135deg, var(--dsh-glass-scene-1) 0%, var(--dsh-glass-scene-2) 48%, var(--dsh-glass-scene-3) 100%);
-  background-attachment: fixed;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 var(--dsh-glass-bottom-gap, 72px), #000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0px, #000 var(--dsh-glass-bottom-gap, 72px), #000 100%);
-}
-html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] body:not([data-ds-dark-theme]) [class*="_composerSeat"]::before {
-  background-color: color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #f7f9ff);
-  background-image:
-    var(--dsh-glass-sheen),
-    linear-gradient(color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent), color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent)),
-    radial-gradient(60vw 62vh at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 55%, #ffffff), transparent 64%),
-    radial-gradient(64vw 66vh at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 52%, #ffffff), transparent 64%),
-    radial-gradient(54vw 56vh at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 48%, #ffffff), transparent 62%),
-    radial-gradient(44vw 46vh at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 46%, #ffffff), transparent 62%),
-    linear-gradient(135deg, color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #ffffff) 0%, color-mix(in srgb, var(--dsh-glass-scene-2) 28%, #ffffff) 48%, color-mix(in srgb, var(--dsh-glass-scene-3) 28%, #ffffff) 100%);
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-content] [class*="_scrollBody"] [class*="_viewArea"] {
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
 }
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerStack"] [class*="_card"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
   border-color: var(--dsh-glass-hairline-strong) !important;
 }
-html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerSeat"],
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerSeat"],
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerSeat"] {
   isolation: isolate;
@@ -777,25 +747,39 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     }
 
     /**
-     * Bottom treatments exist only while the glass theme is enabled. All three are
-     * local composerSeat pseudo-elements driven by one CSS variable
-     * (--dsh-glass-bottom-gap); nothing on the huge conversation subtree or <html>
-     * is restyled during scrolling.
+     * Bottom treatments exist only while the glass theme is enabled.
      *
-     * The gap is measured once after scrolling settles, on apply and on resize. While
-     * scrolling down it collapses to 8px immediately so action buttons never enter the
-     * band; scrolling up leaves the band alone because buttons move away from it.
+     * Perf note: writing inherited custom properties on <html> during every scroll
+     * invalidated the whole conversation subtree (thousands of nodes → thousands of
+     * style recalculations). Now:
+     *  - mode A masks the content viewArea with a viewport-sized gradient and only
+     *    updates that element's inline mask-position (rAF-throttled, no inherited vars);
+     *  - mode B/C write the dynamic gap only on the small composerSeat subtree;
+     *  - listeners are installed only for an enabled theme and removed on disable.
      */
     let fadeListenersInstalled = false;
+    let fadeRafId = 0;
+    let fadeRafKind = '';
+    let fadeFramePending = false;
     let fadeTimeoutId = 0;
-    let fadeSettleId = 0;
-    let fadeScrollTop = 0;
-    let fadeCollapsed = false;
     let fadeOnScroll = null;
     let fadeOnResize = null;
+    let maskedViewArea = null;
     let gapSeat = null;
+    let lastMaskImage = '';
+    let lastMaskSize = '';
+    let lastMaskPosition = '';
     let lastBottomGap = '';
+    const MASK_PROPS = ['-webkit-mask-image', 'mask-image', '-webkit-mask-size', 'mask-size', '-webkit-mask-position', 'mask-position'];
 
+    function clearMaskedViewArea() {
+      if (maskedViewArea === null) return;
+      for (const prop of MASK_PROPS) maskedViewArea.style.removeProperty(prop);
+      maskedViewArea = null;
+      lastMaskImage = '';
+      lastMaskSize = '';
+      lastMaskPosition = '';
+    }
     function clearGapSeat() {
       if (gapSeat === null) return;
       gapSeat.style.removeProperty('--dsh-glass-bottom-gap');
@@ -803,15 +787,10 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       lastBottomGap = '';
     }
     function clearConversationFadeGeometry() {
+      clearMaskedViewArea();
       clearGapSeat();
     }
-
-    /**
-     * Full measurement (after a scroll settles, on apply or on resize): scan the
-     * content controls once and derive the button-safe gap. Never called per scroll
-     * frame — that scan was the main remaining source of scroll jank.
-     */
-    function updateConversationFade(quickGap) {
+    function updateConversationFade() {
       try {
         if (typeof document === 'undefined' || document.documentElement === null) return;
         if (!currentPrefs.enabled) {
@@ -824,36 +803,69 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
           return;
         }
         const rect = body.getBoundingClientRect();
-        if (rect.height < 1) return;
-        fadeScrollTop = body.scrollTop;
+        const height = body.clientHeight;
+        if (rect.height < 1 || height < 1) return;
         const mode = currentPrefs.bottomMode;
         const composerCard = body.querySelector('[class*="_composerStack"] [class*="_card"]') || body.querySelector('[class*="_composerSeat"]');
         if (composerCard === null) return;
         let composerTop = composerCard.getBoundingClientRect().top;
         composerTop = Math.min(rect.bottom, Math.max(rect.top, composerTop));
-        let gap;
-        if (typeof quickGap === 'number') {
-          gap = quickGap;
-        } else {
-          let lowestBottom = -1;
-          const controls = body.querySelectorAll('button, [role="button"]');
-          for (let i = 0; i < controls.length; i += 1) {
-            const el = controls[i];
-            const cls = typeof el.className === 'string' ? el.className : '';
-            const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
-            // Floating jump controls must not shrink the fade gap; message action rows and
-            // other content controls (copy / like / dislike / branch, diff-card buttons…)
-            // must stay crisp.
-            if (/toBottom|_mark|markActive|markUnloaded/i.test(cls) || /回到底部|跳转到第|加载并跳转到/.test(aria)) continue;
-            const r = el.getBoundingClientRect();
-            if (r.width < 1 || r.height < 1) continue;
-            if (r.top < rect.top - 2 || r.bottom > composerTop + 1) continue;
-            if (r.bottom > lowestBottom) lowestBottom = r.bottom;
-          }
-          if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
-          else gap = mode === 'a' ? 100 : 72;
+        let lowestBottom = -1;
+        const controls = body.querySelectorAll('button, [role="button"]');
+        for (let i = 0; i < controls.length; i += 1) {
+          const el = controls[i];
+          const cls = typeof el.className === 'string' ? el.className : '';
+          const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
+          // Floating jump controls must not shrink the fade gap; message action rows and
+          // other content controls (copy / like / dislike / branch, diff-card buttons…)
+          // must stay crisp.
+          if (/toBottom|_mark|markActive|markUnloaded/i.test(cls) || /回到底部|跳转到第|加载并跳转到/.test(aria)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          if (r.top < rect.top - 2 || r.bottom > composerTop + 1) continue;
+          if (r.bottom > lowestBottom) lowestBottom = r.bottom;
         }
+        let gap;
+        if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
+        else gap = mode === 'a' ? 100 : 72;
         gap = Math.max(0, Math.min(120, gap));
+        const composerOffset = Math.max(0, Math.round(rect.bottom - composerTop));
+        if (mode === 'a') {
+          clearGapSeat();
+          const viewArea = body.querySelector('[class*="_viewArea"]');
+          if (viewArea === null) {
+            clearMaskedViewArea();
+            return;
+          }
+          if (maskedViewArea !== viewArea) {
+            clearMaskedViewArea();
+            maskedViewArea = viewArea;
+          }
+          const fadeEnd = Math.max(0, height - composerOffset - 2);
+          const fadeStart = Math.max(0, Math.min(fadeEnd, height - composerOffset - gap));
+          const maskImage = 'linear-gradient(to bottom, #000 0px, #000 ' + fadeStart.toFixed(1) + 'px, transparent ' + fadeEnd.toFixed(1) + 'px, transparent 100%)';
+          const maskSize = '100% ' + height + 'px';
+          const maskPosition = '0px ' + body.scrollTop + 'px';
+          if (maskImage !== lastMaskImage) {
+            viewArea.style.setProperty('-webkit-mask-image', maskImage, 'important');
+            viewArea.style.setProperty('mask-image', maskImage, 'important');
+            lastMaskImage = maskImage;
+          }
+          if (maskSize !== lastMaskSize) {
+            viewArea.style.setProperty('-webkit-mask-size', maskSize, 'important');
+            viewArea.style.setProperty('mask-size', maskSize, 'important');
+            lastMaskSize = maskSize;
+          }
+          if (maskPosition !== lastMaskPosition) {
+            viewArea.style.setProperty('-webkit-mask-position', maskPosition, 'important');
+            viewArea.style.setProperty('mask-position', maskPosition, 'important');
+            lastMaskPosition = maskPosition;
+          }
+          return;
+        }
+        // modes B/C: the dock/scrim pseudo-element is positioned by a gap variable
+        // scoped to the small composerSeat subtree (never the document root).
+        clearMaskedViewArea();
         const seat = body.querySelector('[class*="_composerSeat"]');
         if (seat === null) {
           clearGapSeat();
@@ -872,39 +884,34 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         /* no conversation is open */
       }
     }
-
-    /**
-     * No measurement or style writes happen per scroll frame: A/B/C are local
-     * composerSeat overlays that stay put while the content scrolls. When scrolling
-     * down, immediately collapse the band to a safe 8px so action buttons can never
-     * enter it; when scrolling stops, measure once and restore the full gap.
-     */
-    function onConversationScroll() {
-      if (!currentPrefs.enabled || typeof document === 'undefined') return;
-      const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
-      if (body === null) return;
-      const top = body.scrollTop;
-      const down = top > fadeScrollTop + 1;
-      fadeScrollTop = top;
-      if (down && !fadeCollapsed) {
-        fadeCollapsed = true;
-        updateConversationFade(8);
+    function scheduleConversationFade() {
+      if (!currentPrefs.enabled || fadeFramePending) return;
+      fadeFramePending = true;
+      const raf = typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame.bind(window) : null;
+      if (raf !== null) {
+        fadeRafKind = 'raf';
+        fadeRafId = raf(() => {
+          fadeFramePending = false;
+          fadeRafId = 0;
+          fadeRafKind = '';
+          updateConversationFade();
+        });
+      } else {
+        fadeRafKind = 'timeout';
+        fadeRafId = setTimeout(() => {
+          fadeFramePending = false;
+          fadeRafId = 0;
+          fadeRafKind = '';
+          updateConversationFade();
+        }, 16);
       }
-      if (fadeSettleId !== 0) clearTimeout(fadeSettleId);
-      fadeSettleId = setTimeout(() => {
-        fadeSettleId = 0;
-        fadeCollapsed = false;
-        if (currentPrefs.enabled) updateConversationFade();
-      }, 140);
     }
     function ensureConversationFadeListeners() {
       if (!currentPrefs.enabled || fadeListenersInstalled || typeof document === 'undefined') return;
       fadeListenersInstalled = true;
       try {
-        fadeOnScroll = onConversationScroll;
-        fadeOnResize = () => {
-          if (currentPrefs.enabled) updateConversationFade();
-        };
+        fadeOnScroll = scheduleConversationFade;
+        fadeOnResize = scheduleConversationFade;
         document.addEventListener('scroll', fadeOnScroll, true);
         if (typeof window !== 'undefined') window.addEventListener('resize', fadeOnResize, { passive: true });
       } catch (error) {
@@ -912,12 +919,13 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       }
     }
     function stopConversationFade() {
-      if (fadeSettleId !== 0) {
-        clearTimeout(fadeSettleId);
-        fadeSettleId = 0;
+      if (fadeFramePending) {
+        if (fadeRafKind === 'raf' && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(fadeRafId);
+        else clearTimeout(fadeRafId);
       }
-      fadeCollapsed = false;
-      fadeScrollTop = 0;
+      fadeFramePending = false;
+      fadeRafId = 0;
+      fadeRafKind = '';
       if (fadeTimeoutId !== 0) {
         clearTimeout(fadeTimeoutId);
         fadeTimeoutId = 0;
@@ -930,76 +938,6 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       fadeOnScroll = null;
       fadeOnResize = null;
       clearConversationFadeGeometry();
-    }
-
-    /**
-     * The bottom-panel toggle carries both a DSH custom tooltip (aria-label) and a native
-     * `title`. While the glass theme is on the native browser tooltip would show up as a
-     * second, unstyled label next to our glass tooltip, so strip the redundant `title`
-     * on hover and restore it when the theme is switched off / unloaded.
-     */
-    const NATIVE_BOTTOM_TITLE_SELECTOR = '[data-dsh-bottom-toggle], button[title][aria-label*="底部面板"]';
-    let nativeTitleGuardInstalled = false;
-    let nativeTitlePointerHandler = null;
-    let nativeTitleObserver = null;
-    function stripNativeBottomTitle(el) {
-      if (el === null || typeof el.getAttribute !== 'function') return;
-      const title = el.getAttribute('title');
-      if (!title) return;
-      el.setAttribute('data-dsh-glass-native-title', title);
-      el.removeAttribute('title');
-    }
-    function installNativeBottomTitleGuard() {
-      if (nativeTitleGuardInstalled || typeof document === 'undefined') return;
-      nativeTitleGuardInstalled = true;
-      try {
-        nativeTitlePointerHandler = (event) => {
-          const target = event.target;
-          if (target === null || typeof target.closest !== 'function') return;
-          stripNativeBottomTitle(target.closest(NATIVE_BOTTOM_TITLE_SELECTOR));
-        };
-        document.addEventListener('pointerover', nativeTitlePointerHandler, true);
-        if (typeof document.querySelectorAll === 'function') {
-          const els = document.querySelectorAll(NATIVE_BOTTOM_TITLE_SELECTOR);
-          for (let i = 0; i < els.length; i += 1) stripNativeBottomTitle(els[i]);
-        }
-        if (typeof MutationObserver === 'function' && document.body) {
-          nativeTitleObserver = new MutationObserver(() => {
-            if (typeof document.querySelectorAll !== 'function') return;
-            const els = document.querySelectorAll(NATIVE_BOTTOM_TITLE_SELECTOR);
-            for (let i = 0; i < els.length; i += 1) stripNativeBottomTitle(els[i]);
-          });
-          nativeTitleObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['title'] });
-        }
-      } catch (error) {
-        /* optional progressive enhancement */
-      }
-    }
-    function removeNativeBottomTitleGuard() {
-      try {
-        if (typeof document !== 'undefined') {
-          if (nativeTitleObserver !== null) {
-            nativeTitleObserver.disconnect();
-            nativeTitleObserver = null;
-          }
-          if (nativeTitleGuardInstalled && nativeTitlePointerHandler !== null && typeof document.removeEventListener === 'function') {
-            document.removeEventListener('pointerover', nativeTitlePointerHandler, true);
-          }
-          if (typeof document.querySelectorAll === 'function') {
-            const els = document.querySelectorAll('[data-dsh-glass-native-title]');
-            for (let i = 0; i < els.length; i += 1) {
-              const el = els[i];
-              const title = el.getAttribute('data-dsh-glass-native-title');
-              el.removeAttribute('data-dsh-glass-native-title');
-              if (title !== null && !el.hasAttribute('title')) el.setAttribute('title', title);
-            }
-          }
-        }
-      } catch (error) {
-        /* optional progressive enhancement */
-      }
-      nativeTitleGuardInstalled = false;
-      nativeTitlePointerHandler = null;
     }
 
     function applyTheme() {
@@ -1027,8 +965,6 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         html.style.removeProperty('--dsh-glass-alpha');
         html.style.removeProperty('--dsh-glass-blur');
       }
-      if (currentPrefs.enabled) installNativeBottomTitleGuard();
-      else removeNativeBottomTitleGuard();
       notifyNativeTitlebar();
       if (currentPrefs.enabled) {
         ensureConversationFadeListeners();
@@ -1359,7 +1295,6 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
           ensureStyle();
           applyTheme();
           return () => {
-            removeNativeBottomTitleGuard();
             stopConversationFade();
             if (typeof document !== 'undefined') {
               const style = document.getElementById(STYLE_ID);

@@ -1,13 +1,5 @@
 # Changelog
 
-## 0.9.69 — 2026-12-23
-
-- **`dsh-glass-theme` 0.1.8：滚动彻底轻量化 + 修复底部面板双 tooltip**
-  - A 模式从「`viewArea` 大遮罩（滚动驱动动画）」改为**输入框上方的局部玻璃渐变层**：在 `composerSeat::before` 重画整窗同一组固定场景 + 底色 + sheen，再用小 mask 渐入；视觉仍是内容淡出到玻璃，但滚动时没有任何大层 mask、动画或样式写入。
-  - 滚动时不再测量：scroll settle 140ms 后扫描一次按钮算安全 gap；向下滚动立即收到 8px，避免按钮进入渐隐带，停下恢复动态 gap；向上滚动不写样式。实测 A 滚动 p95 16.8ms、0 long task（此前 33–66ms 且偶发长任务），与 C/B/关闭主题持平。
-  - 底部面板的两个悬浮标签：DSH 按钮同时有 `aria-label`（自定义玻璃 tooltip）与原生 `title`；主题开启时去掉冗余 `title`，关闭/卸载恢复，hover 只剩一个玻璃 tooltip。
-  - 自检/文档/设置说明同步更新；安装到桌面 profile，CI 通过后推送（commit 见仓库）。
-
 ## 0.9.68 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.7：滚动/点击卡顿的主要性能根因修复**
