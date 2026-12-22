@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.64 — 2026-12-22
+
+- **`dsh-glass-theme` 0.1.3：顶部两处与左侧栏底部过渡融入整窗玻璃**
+  - 左上角：移除 `dsh-color-style` 品牌作用域在 `_logoRow` 上的不透明底色块；修正 `_newSession` 选择器过宽导致 label/shortcut 被层层套深色框的问题，只给实际按钮透明底 + hairline + 12px 圆角（hover 轻亮）。
+  - 顶部 `IDE 模式`（dsh-remote 内联样式按钮）：不再用不透明 `bg-layer-2` 深色按钮，改为透明安静 chip；hover 才有极淡 tint/hairline，`aria-pressed=true` 仅轻量高亮。
+  - 左侧栏底部：隐藏原生不透明 `_scrollFade`，改用 `_scrollArea` 的 52px `mask-image` 渐隐，列表内容自然溶入整窗玻璃（Dracula + brand/chrome scope 实测）。
+  - 自检新增整合规则断言；整窗单层、无噪点、无 Markdown 选择器、token 混色、持久化断言保留；`verify` 与 GitHub Actions 通过。
+
 ## 0.9.63 — 2026-12-22
 
 - **`dsh-glass-theme` 0.1.2：去掉高斯噪点，实际窗口对齐「整窗预览」的干净通透效果**

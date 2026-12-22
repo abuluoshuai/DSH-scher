@@ -137,6 +137,10 @@ assert.ok(css.includes('--dsh-glass-alpha') && css.includes('--dsh-glass-blur'),
 for (const selector of ['_frame', '_sidebarCol', '_rightbarCol', '_header', '_composerStack', '_paneCard', '_overlay', 'role="menu"', 'role="dialog"']) {
   assert.ok(css.includes(selector), 'theme targets ' + selector);
 }
+for (const selector of ['[class*="_logoRow"]', 'button[class*="_newSession"]', 'button[data-rw-ide-toggle]', '[class*="_scrollFade"]', '[class*="_scrollArea"]']) {
+  assert.ok(css.includes(selector), 'top-left / top-chip / sidebar-fade integration is present: ' + selector);
+}
+assert.ok(!css.includes('[class*="_sidebarCol"] [class*="_newSession"]'), 'new-session styling is scoped to the button, not its nested labels');
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
 for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {
   assert.ok(!css.includes(forbidden), 'no Markdown selector or syntax styling: ' + forbidden);

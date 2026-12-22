@@ -153,13 +153,57 @@ html[data-dsh-glass-theme="on"] [class*="_composerStack"] [class*="_card"] {
   border: 1px solid var(--dsh-glass-hairline-strong) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 38px -30px rgba(0,0,0,.6) !important;
 }
-html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] [class*="_newSession"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-3) 22%, transparent) !important;
+/* top-left: keep the brand lockup and the new-session button on the same sheet.
+   DSH-color-style's brand scope paints an opaque fill on _logoRow; that plate
+   (and nested fills from the old _newSession selector) looked like a dark box. */
+html[data-dsh-glass-theme="on"] [class*="_logoRow"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] button[class*="_newSession"] {
+  background-color: transparent !important;
   background-image: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-  border: 1px solid var(--dsh-glass-hairline-strong) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.12) !important;
+  border: 1px solid var(--dsh-glass-hairline) !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] button[class*="_newSession"]:hover {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent) !important;
+  border-color: var(--dsh-glass-hairline-strong) !important;
+}
+/* remote's IDE toggle carries inline palette fills; turn it into a quiet header chip */
+html[data-dsh-glass-theme="on"] header[class*="_header"] [class*="_headerActions"] button[data-rw-ide-toggle] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 68%, transparent) !important;
+  border-radius: 999px !important;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+html[data-dsh-glass-theme="on"] header[class*="_header"] [class*="_headerActions"] button[data-rw-ide-toggle]:hover {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent) !important;
+  border-color: var(--dsh-glass-hairline) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+html[data-dsh-glass-theme="on"] header[class*="_header"] [class*="_headerActions"] button[data-rw-ide-toggle][aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent) !important;
+  border-color: var(--dsh-glass-hairline-strong) !important;
+  color: var(--dsw-alias-label-primary) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+/* sidebar list: replace the opaque native bottom fade with a mask that dissolves into the glass */
+html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] [class*="_scrollFade"] {
+  display: none !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] [class*="_scrollArea"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 52px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 52px), transparent 100%) !important;
 }
 html[data-dsh-glass-theme="on"] [class*="_paneCard"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 20%, transparent) !important;
