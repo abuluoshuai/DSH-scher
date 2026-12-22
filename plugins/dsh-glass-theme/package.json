@@ -1,6 +1,6 @@
 {
   "name": "dsh-glass-theme",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "A smooth, clean whole-window glass sheet for DeepSeek Harness: one shared tint, backdrop blur, soft sheen and bright rim across the entire app frame, over a vivid blue-violet-teal field that matches the settings preview — no grain or speckle, and only hairlines separating the sidebar, header, composer and cards (no per-module glass seams). Adjustable tint density and blur. Frame-only styling — it defines no colour palette and leaves Markdown text, tables and code colours untouched, so it combines with any DSH-color-style reading palette.",
   "type": "module",
   "license": "MIT",
