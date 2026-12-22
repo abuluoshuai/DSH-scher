@@ -37,17 +37,17 @@
                         "id":  "glass-theme",
                         "row":  "glass-theme",
                         "package":  "dsh-glass-theme",
-                        "version":  "0.1.0",
+                        "version":  "0.1.1",
                         "directory":  "plugins/dsh-glass-theme",
                         "title":  {
                                       "zh":  "毛玻璃主题",
                                       "en":  "Frosted glass frame"
                                   },
                         "summary":  {
-                                        "zh":  "仅框架材质的毛玻璃主题：侧栏、顶栏、输入区、面板卡片、菜单与弹层变成半透明磨砂玻璃，可调玻璃不透明度（30–95%）与模糊强度（6–40px）；不定义配色、不改 Markdown 文字/表格/代码/语法颜色，可与 color-style 的十套配色任意组合。",
-                                        "en":  "A frame-only frosted-glass theme: translucent blurred sidebars, header, composer, cards, menus and dialogs with adjustable glass opacity (30–95%) and blur (6–40px). It defines no palette and leaves Markdown typography, tables, code and syntax colours untouched, so it layers with any color-style reading palette."
+                                        "zh":  "把整个 DSH 窗口做成一块连续的毛玻璃：整窗共用同一层底色、背景模糊、噪点、高光与亮边，侧栏、顶栏、输入区和卡片只用细线分隔，不再分模块套玻璃、不留玻璃交界的接缝。可调玻璃浓度（24–85%）与整窗模糊（6–40px）；不定义配色、不改 Markdown 文字/表格/代码/语法颜色，可与 color-style 的十套配色任意组合。",
+                                        "en":  "One continuous whole-window frosted-glass sheet for DSH: a single shared tint, backdrop blur, grain, sheen and rim across the entire app frame, with hairlines instead of per-module glass panes (no seams). Adjustable tint density (24–85%) and whole-window blur (6–40px). It defines no palette and leaves Markdown typography, tables, code and syntax colours untouched, so it layers with any color-style reading palette."
                                     },
-                        "sizeMB":  0.05,
+                        "sizeMB":  0.06,
                         "defaultSelected":  true,
                         "requires":  [
 
@@ -56,14 +56,14 @@
                                            "color-style"
                                        ],
                         "recommendsWhy":  {
-                                              "color-style":  "可选组合：color-style 负责颜色与 Markdown 阅读配色，毛玻璃只负责框架材质；单独开启也会使用当前深浅主题的 token。"
+                                              "color-style":  "可选组合：color-style 负责颜色与 Markdown 阅读配色，毛玻璃只负责整窗框架材质；单独开启也会使用当前深浅主题的 token。"
                                           },
                         "external":  [
 
                                      ],
                         "notes":  {
-                                      "zh":  "风格而非配色：主题 CSS 仅作用于框架结构（_sidebarCol / _rightbarCol / _header / _composerStack / _paneCard / _overlay / role=menu,dialog 等），玻璃底色由 --dsw-alias-bg-layer-* token 混出，不写 Markdown 选择器。设置 → 毛玻璃主题：启用开关、玻璃不透明度 30–95%（默认 62%）、模糊强度 6–40px（默认 22px）、实时预览、恢复默认。偏好存 localStorage（dsh.glass-theme.prefs.v1）并镜像 cookie（跨本地端口）；默认开启，关闭即完整移除属性与样式表。Host 半边为空；无外部依赖。依赖 DSH CSS Module 后缀，DSH 改结构时需适配。",
-                                      "en":  "Style, not colour: the stylesheet targets only frame structure (_sidebarCol / _rightbarCol / _header / _composerStack / _paneCard / _overlay / role=menu,dialog, etc.), mixes its glass tint from --dsw-alias-bg-layer-* tokens, and contains no Markdown selectors. Settings → Glass theme: enable toggle, glass opacity 30–95% (default 62), blur 6–40px (default 22), live preview, reset. Preferences live in localStorage (dsh.glass-theme.prefs.v1) mirrored to a cookie (survives local port changes); enabled by default and fully removed when off. Host half is inert; no dependencies. Depends on DSH CSS Module suffixes."
+                                      "zh":  "整窗一整块毛玻璃：只有应用外框（_frame:has(\u003e _sidebarCol)）带 backdrop-filter、底色、噪点与高光；侧栏/右侧栏/顶栏/底部面板/输入区/中央根节点全部 transparent，只留 1px hairline；输入卡片/ newSession / paneCard 仅极淡内嵌底色（无 blur、无独立玻璃阴影）；菜单/对话框/设置窗口是同家族更浓一档的浮层玻璃。不写 Markdown 选择器、不覆盖墨色 token。设置 → 毛玻璃主题：启用开关、玻璃浓度 24–85%（默认 48%）、整窗模糊 6–40px（默认 28%）、整窗预览、恢复默认；偏好 localStorage（dsh.glass-theme.prefs.v1）+ cookie，默认开启，关闭即移除属性与样式表。Host 半边为空；无外部依赖。依赖 DSH CSS Module 后缀。",
+                                      "en":  "One whole-window glass sheet: only the app frame (_frame:has(\u003e _sidebarCol)) carries backdrop-filter, tint, grain and sheen; sidebar/rightbar/header/bottom panel/composer/center root are transparent with 1px hairlines; composer/newSession/paneCard are faint inline trays (no blur, no separate glass shadow); menus/dialogs/settings use the same family at a denser floating strength. No Markdown selectors, no ink-token overrides. Settings → Glass theme: enable, tint density 24–85% (default 48), whole-window blur 6–40px (default 28), whole-window preview, reset; preferences in localStorage (dsh.glass-theme.prefs.v1) + cookie, enabled by default, fully removed when off. Inert Host; no dependencies; depends on DSH CSS Module suffixes."
                                   }
                     },
                     {

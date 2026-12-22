@@ -1,7 +1,7 @@
 {
   "name": "dsh-glass-theme",
-  "version": "0.1.0",
-  "description": "Frosted-glass frame material for DeepSeek Harness: translucent blurred sidebars, header, composer, cards, menus and dialogs with adjustable opacity and blur. Frame-only styling — it defines no colour palette and leaves Markdown text, tables and code colours untouched, so it combines with any DSH-color-style reading palette.",
+  "version": "0.1.1",
+  "description": "One continuous whole-window frosted-glass sheet for DeepSeek Harness: a single shared tint, backdrop blur, grain and sheen across the entire app frame, with only hairlines separating the sidebar, header, composer and cards (no per-module glass seams). Adjustable tint density and blur. Frame-only styling — it defines no colour palette and leaves Markdown text, tables and code colours untouched, so it combines with any DSH-color-style reading palette.",
   "type": "module",
   "license": "MIT",
   "author": "abuluoshuai",

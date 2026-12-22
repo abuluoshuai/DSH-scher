@@ -38,10 +38,11 @@
     - id: color-style
       name: './plugins/dsh-color-style/lib/index.js'
 
-    # ── 毛玻璃框架主题（dsh-glass-theme 0.1.0）──────────────────────────────
-    # 仅框架材质（侧栏/顶栏/输入区/面板/弹层）：不定义配色，不改 Markdown
-    # 文字、表格、代码与语法配色，可与 color-style 任意叠加。
-    # 设置 → 毛玻璃主题；偏好存浏览器本地。
+    # ── 整窗毛玻璃主题（dsh-glass-theme 0.1.1）─────────────────────────────
+    # 整个 DSH 窗口是一整块毛玻璃：只有应用外框带模糊/底色/噪点/高光，
+    # 侧栏/顶栏/输入区/卡片只用 hairline 分隔，不再分模块套玻璃留接缝。
+    # 不定义配色，不改 Markdown 文字、表格、代码与语法配色，可与
+    # color-style 任意叠加。设置 → 毛玻璃主题；偏好存浏览器本地。
     - id: glass-theme
       name: './plugins/dsh-glass-theme/lib/index.js'
 

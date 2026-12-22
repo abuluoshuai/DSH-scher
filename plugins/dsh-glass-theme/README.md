@@ -1,18 +1,23 @@
 # dsh-glass-theme · 毛玻璃主题
 
-为 DeepSeek Harness 的**框架**加一层半透明磨砂玻璃材质：左侧栏、右侧栏、顶栏、输入区、面板卡片、菜单、弹层与设置窗口。它**只定义材质，不定义配色**；所有玻璃底色由当前 `--dsw-*` 表面 token 混出，因此可以和 [DSH-color-style](https://github.com/abuluoshuai/DSH-color-style) 的十套 Markdown 配色任意组合，**不改 Markdown 的文字、表格、代码块与语法高亮颜色**。
+把**整个 DSH 窗口**做成**一整块连续的毛玻璃**：整窗只有**一层**毛玻璃材质——同一层底色、同一层背景模糊、同一层噪点与高光。左侧栏、右侧栏、顶栏、输入区与卡片都只是这块玻璃上的内容，用极细的 hairline 轻轻分隔，**不再分别套玻璃背景、模糊、圆角边框或阴影**，所以不会出现一块块玻璃交界的接缝。
 
-## 功能
+它只定义**框架材质**，不定义配色：玻璃底色由当前 `--dsw-alias-bg-layer-*` 表面 token 混出，可与 [DSH-color-style](https://github.com/abuluoshuai/DSH-color-style) 的十套 Markdown 阅读配色任意组合；**没有任何 Markdown / 消息正文选择器**，不改文字、表格、代码块与语法高亮颜色。
 
-- **毛玻璃框架材质**：侧栏 / 右侧栏 / 顶栏 / 输入卡片 / 控件卡片 / 菜单与弹层采用半透明玻璃底、背景模糊、细噪点、斜向高光、亮边和内阴影；窗口画布叠加柔和的蓝紫青环境光。
-- **与配色方案解耦**：不覆盖 `--dsw-alias-label-*`、不写 Markdown 选择器；玻璃的 `background-color` 用 `color-mix(in srgb, var(--dsw-alias-bg-layer-*) …, transparent)` 从当前配色表面混出，所以换配色方案时玻璃底色跟着变，Markdown 阅读配色保持原样。深色与浅色方案分别有独立的边线/高光强度。
-- **可调**：设置 → **毛玻璃主题**（独立设置分区）：
-  - **启用毛玻璃框架**开关；
-  - **玻璃不透明度** 30%–95%（默认 62%，只调玻璃底色，文字保持不透明）；
-  - **模糊强度** 6–40px（默认 22px）；
-  - 实时材质预览、恢复默认。
-- **持久化**：偏好写入 `localStorage`（`dsh.glass-theme.prefs.v1`）并镜像到 cookie，DSH 本地端口变化后仍保留；默认开启。
-- **无副作用**：不写 DSH 安装目录，不修改会话、便笺或 Markdown；关闭开关即移除属性与样式表，恢复原样。Host 半边为空。
+## 设计
+
+- **一整块玻璃**：`[class*="_frame"]`（整个应用外框）是唯一带 `backdrop-filter`、底色、噪点与高光的表面；背景是柔和的蓝 / 紫 / 青 / 暖橙环境光场（深色与浅色各一套）。
+- **结构全部透明**：侧栏、右侧栏、顶栏、底部面板、中央会话根节点、输入区都 `background: transparent`，没有各自的模糊或玻璃边框；分隔只剩 `1px` 的 hairline。
+- **轻量内嵌区**：输入卡片、`newSession` 按钮和 pane 卡片只保留极淡的同色系底色与 hairline（无模糊、无独立玻璃阴影），看起来仍属于同一块玻璃。
+- **仅浮层更浓**：菜单、对话框、设置窗口使用同家族但更浓一档的玻璃（同一套 sheen/noise/edge），因为它们是盖在整窗之上的浮层，不属于框架分块。
+- **与配色方案解耦**：不覆盖 `--dsw-alias-label-*` 等墨色 token；玻璃底色 `color-mix(in srgb, var(--dsw-alias-bg-layer-*) …, transparent)` 随 palette 改变；深色/浅色各自适配边线与高光。
+- **可调**：设置 → **毛玻璃主题**（独立设置分区，配色方案之后）：
+  - **启用整窗毛玻璃**开关；
+  - **玻璃浓度** 24%–85%（默认 48%）；
+  - **整窗模糊强度** 6–40px（默认 28px）；
+  - 整窗材质预览、恢复默认。
+- **持久化**：偏好写入 `localStorage`（`dsh.glass-theme.prefs.v1`）并镜像 cookie（DSH 本地端口变化后仍保留）；默认开启；关闭即移除属性与样式表，恢复 DSH 原样。
+- **无副作用**：不写 DSH 安装目录，不修改会话、便笺或 Markdown；Host 半边为空。
 
 ## 安装
 
@@ -22,24 +27,25 @@
 
 ## 与 DSH-color-style 的组合
 
-- 两者独立：`dsh-color-style` 负责**颜色**（十套 Markdown 阅读配色、会话状态色、任务栏闪烁）；`dsh-glass-theme` 只负责**框架材质**（半透明、模糊、高光、边线、圆角/阴影）。
-- 同时开启时实际顺序由样式层叠决定；`dsh-glass-theme` 用 `!important` 固定框架层的材质，并仅对结构容器（`_sidebarCol`、`_rightbarCol`、`_header`、`_composerStack`、`_paneCard`、`_overlay`、`role=menu/dialog` 等）生效，**没有** Markdown / 消息正文选择器。
-- 想回到纯配色：关闭「启用毛玻璃框架」即可，配色方案不受影响；反之停用配色方案，毛玻璃仍使用当前默认深浅主题的 token。
+- `dsh-color-style` 负责**颜色**（Markdown 阅读配色、会话状态色、任务栏闪烁）；`dsh-glass-theme` 只负责**整窗框架材质**。
+- 同时开启：整窗玻璃底色从 color-style 的表面 token 混出；抽查 `h2 / p / a / code / pre / th / td` 的计算样式，开启与关闭毛玻璃前后颜色、字体、字号、字重完全一致。
+- 想回到纯配色：关闭「启用整窗毛玻璃」即可；配色方案不受影响。停用配色方案时，整窗毛玻璃使用当前深浅主题的 token。
 
 ## 已知边界
 
-- 依赖 DSH 的 CSS Module 类名后缀与结构（如 `_sidebarCol`、`_rightbarCol`、`_composerStack`、`_paneCard`、`_overlay`），这些在 DSH 0.3.0-rc.4 上核对；DSH 改结构后需跟着适配。
+- 依赖 DSH 的 CSS Module 类名后缀与结构（`_frame`、`_sidebarCol`、`_rightbarCol`、`_header`、`_composerStack`、`_paneCard`、`_overlay` 等），在 DSH 0.3.0-rc.4 上核对；DSH 改结构后需跟着适配。
+- 整窗 `backdrop-filter` 是一层大范围模糊，不再叠加多个模块级滤镜；低端 GPU 上如觉得开销高，可降低「整窗模糊强度」或关闭主题。
 - 只支持 Web/Electron 客户端的 Chromium（`backdrop-filter`、`color-mix`）；终端等纯 Xterm 内容不会被改色。
-- 模糊是客户端的背景模糊，不是系统级桌面透明；大量 `backdrop-filter` 在低端 GPU 上可能略增开销，可降低「模糊强度」或关闭主题。
 - 仅框架材质，不改变字体、字号、间距或 Markdown 排版；配色、字体大小仍由 DSH 与 DSH-color-style 控制。
 
 ## 文件
 
 ```
-client.js          主题 CSS、设置分区页面、偏好存储与开关（唯一运行逻辑）
+client.js          整窗主题 CSS、设置分区页面、偏好存储与开关（唯一运行逻辑）
 lib/index.js       Host 空入口（插件行仍需要）
 icon.svg           主题图标
 cordis.patch.yml   独立安装时的 Loader patch
+tests/selfcheck.cjs 无浏览器自检（单层结构、无 Markdown 选择器、设置与持久化）
 ```
 
 ## 许可

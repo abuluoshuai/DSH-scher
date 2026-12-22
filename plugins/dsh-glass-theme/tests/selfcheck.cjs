@@ -134,8 +134,8 @@ assert.ok(style, 'stylesheet is injected');
 const css = style.textContent;
 assert.ok(css.includes('html[data-dsh-glass-theme="on"]'), 'theme is gated by the html attribute');
 assert.ok(css.includes('--dsh-glass-alpha') && css.includes('--dsh-glass-blur'), 'opacity and blur are CSS variables');
-for (const selector of ['_sidebarCol', '_rightbarCol', '_header', '_composerStack', '_paneCard', '_overlay', 'role="menu"', 'role="dialog"']) {
-  assert.ok(css.includes(selector), 'glass material targets ' + selector);
+for (const selector of ['_frame', '_sidebarCol', '_rightbarCol', '_header', '_composerStack', '_paneCard', '_overlay', 'role="menu"', 'role="dialog"']) {
+  assert.ok(css.includes(selector), 'theme targets ' + selector);
 }
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
 for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {
@@ -143,9 +143,27 @@ for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBod
 }
 assert.ok(!css.includes('--dsw-alias-label-primary:') && !css.includes('--dsw-alias-label-primary :'), 'does not override the ink tokens');
 
+// Whole-window single sheet: only the app frame carries the backdrop blur; the
+// structural modules and inner trays must not grow their own frosted panes.
+const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));
+const sheet = blocks.find((block) => block.selector.includes('_frame') && block.selector.includes('_sidebarCol'));
+assert.ok(sheet, 'a single selector picks the whole app frame');
+assert.ok(/backdrop-filter:\s*blur\(var\(--dsh-glass-blur\)\)/.test(sheet.body), 'the app frame carries the one whole-window blur');
+assert.ok(sheet.body.includes('var(--dsh-glass-sheen)') && sheet.body.includes('var(--dsh-glass-noise)'), 'the sheet owns the shared sheen and grain');
+for (const moduleToken of ['_sidebarCol', '_rightbarCol', 'header[class*="_header"]', '_composerStack', '_paneCard']) {
+  const moduleBlocks = blocks.filter((block) => block.selector.includes(moduleToken) && !block.selector.includes('_frame'));
+  assert.ok(moduleBlocks.length > 0, 'has transparent structural rules for ' + moduleToken);
+  for (const block of moduleBlocks) {
+    assert.ok(!/backdrop-filter:\s*blur\(/.test(block.body), 'module must not carry its own glass blur: ' + block.selector.replace(/\s+/g, ' ').slice(0, 100));
+    assert.ok(!block.body.includes('var(--dsh-glass-sheen)') && !block.body.includes('var(--dsh-glass-noise)'), 'module must not repeat sheet sheen/grain: ' + block.selector.replace(/\s+/g, ' ').slice(0, 100));
+  }
+}
+const sidebarRule = blocks.find((block) => block.selector.includes('[class*="_sidebarCol"]') && !block.selector.includes('_frame') && block.body.includes('background-color: transparent !important'));
+assert.ok(sidebarRule && sidebarRule.body.includes('background-color: transparent !important'), 'the sidebar is cut out of the single sheet, not a second glass pane');
+
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), 'on', 'theme is enabled by default');
-assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.62');
-assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '22px');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.48');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '28px');
 
 const section = slots.find((item) => item.meta.name === 'settings.section' && item.meta.id === 'glass-theme');
 const icon = slots.find((item) => item.meta.name === 'settings.section.icon' && item.meta.id === 'glass-theme');
@@ -157,19 +175,19 @@ assert.ok(dictionaries['settings.glass-theme'].zh.intro.includes('Markdown'), 'C
 
 const api = window.__DSH_GLASS_THEME__;
 assert.ok(api, 'test/preview seam is present');
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 62, blur: 22 });
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28 });
 
-api.setPrefs({ alpha: 80, blur: 30 });
-assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.8');
+api.setPrefs({ alpha: 70, blur: 30 });
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.7');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '30px');
 let stored = JSON.parse(localStorageMap.get('dsh.glass-theme.prefs.v1'));
-assert.deepStrictEqual(stored, { enabled: true, alpha: 80, blur: 30 });
+assert.deepStrictEqual(stored, { enabled: true, alpha: 70, blur: 30 });
 assert.ok(cookieMap.has('dsh.glass-theme.prefs.v1'), 'cookie mirror is written');
 const cookieValue = decodeURIComponent(cookieMap.get('dsh.glass-theme.prefs.v1'));
-assert.deepStrictEqual(JSON.parse(cookieValue), { enabled: true, alpha: 80, blur: 30 });
+assert.deepStrictEqual(JSON.parse(cookieValue), { enabled: true, alpha: 70, blur: 30 });
 
 api.setPrefs({ alpha: 1, blur: 999 });
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 30, blur: 40 }, 'alpha and blur are clamped');
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 24, blur: 40 }, 'alpha and blur are clamped');
 
 api.setPrefs({ enabled: false });
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), null, 'switching off removes the theme attribute');
@@ -177,17 +195,17 @@ assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-
 assert.strictEqual(api.readPrefs().enabled, false, 'disabled preference is readable');
 assert.ok(document.getElementById('dsh-glass-theme-sheet'), 'stylesheet stays ready for re-enabling');
 
-api.setPrefs({ enabled: true, alpha: 62, blur: 22 });
+api.setPrefs({ enabled: true, alpha: 48, blur: 28 });
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), 'on');
 
 // Cookie fallback survives a local port change (new origin => empty localStorage).
 localStorageMap.clear();
 const fromCookie = api.readPrefs();
-assert.deepStrictEqual(fromCookie, { enabled: true, alpha: 62, blur: 22 }, 'cookie fallback restores preferences when localStorage is empty');
+assert.deepStrictEqual(fromCookie, { enabled: true, alpha: 48, blur: 28 }, 'cookie fallback restores preferences when localStorage is empty');
 
 api.resetPrefs();
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 62, blur: 22 }, 'reset returns to defaults');
-assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '22px');
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28 }, 'reset returns to defaults');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '28px');
 
 const sheetEffect = effects.find((item) => item.label === 'glass-theme: stylesheet');
 assert.ok(sheetEffect && typeof sheetEffect.cleanup === 'function', 'stylesheet effect has a cleanup');
