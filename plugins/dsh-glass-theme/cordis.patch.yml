@@ -1,0 +1,5 @@
+# dsh-glass-theme — standalone bundle patch
+# Contributes exactly one Loader row (`glass-theme`); all UI lives in client.js.
+- insert:
+    - id: glass-theme
+      name: 'dsh-glass-theme'

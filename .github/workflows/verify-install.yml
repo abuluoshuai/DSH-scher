@@ -28,3 +28,4 @@ jobs:
       - run: node --test "scripts/install-progress.test.mjs"
       - run: node plugins/dsh-ws-recency/tests/selfcheck.cjs
       - run: node plugins/dsh-ws-recency/tests/handoff.cjs
+      - run: node plugins/dsh-glass-theme/tests/selfcheck.cjs

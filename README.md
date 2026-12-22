@@ -8,14 +8,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.60-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.61-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
 
 # 这是什么
 
-把 14 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 14 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
+把 15 个日常插件收进同一个项目、同一个 bundle：在 DeepSeek Harness 里安装一次，Plugins 页只多出一个 **Scher** 条目，它下面挂着 15 个插件行，行为与分别安装这些插件时一致；从 GitHub 自主安装时按 [modules.json](modules.json) 逐个询问用户要哪些模块。
 
 **所有插件代码都是直接落盘的**——`plugins/` 里放的就是整合前正在运行的那一份（含本地定制），
 不通过 git clone / submodule 跟随上游。原因很简单：其中若干包（`dsh-ws-recency`、
@@ -27,7 +27,7 @@
 
 - `plugins/` 下每个插件都是完整、独立的包，原来的 `package.json`、`exports`、
   `dsh.client`、`locale`、`icon` 原样保留；
-- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 14 个 Host 行
+- 根目录的 `cordis.patch.yml` 用相对路径行（`./plugins/<包名>/<入口>.js`）把 15 个 Host 行
   插进 Loader；
 - Client 半边按「最近的 `package.json`」认定身份，所以每个插件继续用**自己原来的包名**
   注册客户端模块——槽位、locale、图标、`/plugins/<包名>/…` 资源路由都与单独安装时一样；
@@ -41,6 +41,7 @@
 | --- | --- | --- | --- |
 | `dsh-ws-recency` | 0.27.6 | [chyxhtc/dsh-ws-recency](https://github.com/chyxhtc/dsh-ws-recency) | 侧栏工作区按最近活跃排序；**本地定制**：拖动或表头图钉把整个工作区固定顶部，去掉颜色标记与「全局置顶」区；保留过期历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；新增「历史」Tab：直接读会话日志列出全部真人提问（过滤系统注入），进入时停在最近提问，点击气泡跳回原消息；搜索页打开时自动聚焦输入框；当前选中会话与未读会话永不折叠 |
 | `dsh-color-style` | 0.8.5 | [abuluoshuai/dsh-color-style](https://github.com/abuluoshuai/DSH-color-style) | 十种 Markdown 阅读配色：整窗背景、正文排版、左上角主题色；对话中历史用户消息气泡的文字颜色与背景色可单独自定义；**Host 半边**在会话完成一轮、或需要你审批/回答提问而窗口不在前台时闪烁 Windows 任务栏图标（可单独关）；**本地修复**：异常会话打开后不再残留红色，历史错误重挂载不会重复标红；会话状态配色发布为 `--dcs-status-*` CSS 变量，供待办等面板联动；当前会话行加 1px 左上角主题色边框 |
+| `dsh-glass-theme` | 0.1.0 | 自研（本仓库） | 毛玻璃**框架**主题：左侧栏、右侧栏、顶栏、输入区、面板卡片、菜单与弹层变成半透明磨砂玻璃（可调不透明度 30–95% 与模糊 6–40px）；只改材质、不定义配色，不触碰 Markdown 文字/表格/代码/语法颜色，可与 `dsh-color-style` 的十套配色任意组合；默认开启，设置 → 毛玻璃主题 |
 | `dsh-better-sidebar` | 0.35.1 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 右侧栏：文件树、编辑器、变更、任务、侧边对话，每个会话独立。**本地定制**：底部终端 Shell 选择器（含 remote ssh）与分屏到右侧双列；已合并上游 0.35.1，适配 DSH 0.3 的 foldSurface 迁移与 engines.dsh；源码与构建配置见「源码与构建产物」 |
 | `dsh-remote` | 1.6.15 | [flymysql/dsh-remote](https://github.com/flymysql/dsh-remote) | SSH 远程工作区、远程终端、远程文件浏览与搜索；**本地同步到上游 1.6.7**（入口重组为 boot → main，新增本地工作区 / 连接摘要模块），并保留注册进右侧栏、**本地 X11 转发（仅 `remote ssh` 终端；默认开启 `-X`，可在机器设置取消，支持 -Y、DISPLAY 与 WSLg 自动发现）**、macOS 主机支持、远程文件树 VS Code 风格图标；**本地 UI 定制**：远程目录选择器改为服务器列表 + 可展开目录树（上一级 / 主目录 / 刷新），本机按钮为「浏览文件夹」；**本地新增** `dshRemote.exec({cwd, command, timeoutMs})`，供 system-monitor 复用远程 SSH 池采集远程主机指标；远程工作区选择器为 SSH 主机 chips + 目录树，并接管新版 DSH 的目录流座位；**本地新增**「统计文件夹大小」：资源管理器工具栏一键递归统计（POSIX `du` / 远程 Windows 一次 PowerShell 枚举 / 本地宿主遍历），一次返回整棵树、每行常显大小 |
 | `dsh-offwork-countdown` | 0.2.6 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
@@ -68,7 +69,7 @@
 | `dsh-ws-recency` | `client.js`、`index.js`、`tests/`、`tools/` | plain JS 源码 |
 | `dsh-offwork-countdown` | `client.js`、`index.js`、`assets/`、`scripts/` | plain JS 源码 |
 
-作者自研插件（`dsh-color-style`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`、`dsh-tips`、`sch-skills`）仍按原方式维护，不在上述第三方源码清单内。`dsh-tips` 随包保留 `lib/`、`client.js`、`tests/`、`runtime/electron-helper/`、`docs/`、`design/`（设计规格、界面示意图与可交互原型），可在 `plugins/dsh-tips/` 内直接 `node --check` 与 `node --test "tests/*.test.mjs"`。
+作者自研插件（`dsh-color-style`、`dsh-glass-theme`、`dsh-comfyui-workspace`、`dsh-feishu-notify`、`dsh-system-monitor`、`dsh-terminal-keys`、`dsh-tips`、`sch-skills`）仍按原方式维护，不在上述第三方源码清单内。`dsh-tips` 随包保留 `lib/`、`client.js`、`tests/`、`runtime/electron-helper/`、`docs/`、`design/`（设计规格、界面示意图与可交互原型），可在 `plugins/dsh-tips/` 内直接 `node --check` 与 `node --test "tests/*.test.mjs"`。
 
 > 第三方子插件不要带会忽略运行产物的嵌套 `.gitignore`（例如 `dsh-better-sidebar` 上游 `.gitignore` 会忽略 `lib/`）。GitHub/pnpm 打包会按这些规则排除文件，导致安装后的插件缺少 `lib/index.js`；运行产物必须随仓库提交。
 
@@ -102,7 +103,7 @@
    **允许构建**后继续/重试即可。`ssh2` 的原生加密绑定是可选的，crypto 绑定构建失败会回退
    纯 JS，不影响使用；用 Agent 安装时，待用户确认后把工具返回的 `pendingBuilds` **原样**
    作为 `approvedBuilds` 重试。
-3. 安装完成后 Plugins 页出现 **Scher**，展开可见 14 个插件行。直接安装会启用全部 14 行；
+3. 安装完成后 Plugins 页出现 **Scher**，展开可见 15 个插件行。直接安装会启用全部 15 行；
    建议关闭不用/未配置的 `xmanrui-dsh-im`、`feishu-notify`、`comfyui-workspace`
    （或让 Agent 按 [INSTALL.md](INSTALL.md) 逐模块选择，默认即这三项关闭）。
 4. 若页面没有出现新行、或提示旧模块路径（`Cannot find package ...`），完全退出并重新打开
@@ -111,7 +112,7 @@
    （客户端模块 id 会撞车）；装过独立 `dsh-tips` 的也请先停用它。
 
 > 实测记录（0.9.46）：在干净的 DSH web profile 里只从 GitHub 安装本仓库，批准
-> `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 14 行加载，便笺、表格与现有数据
+> `cpu-features`/`ssh2` 构建后安装成功；启动后 Scher 的 15 行加载，便笺、表格与现有数据
 > 正常。0.9.47 起新增安装自检脚本与本文档更新，功能未变。
 
 **让 Agent 从 GitHub 代装时的进度播报**：Agent 会先发一条带进度条的「开始安装」消息（说明拉依赖约需
@@ -125,7 +126,7 @@
 
 1. 打开 **Plugins** 页 → **Add plugin**，选择本目录 `DSH-scher`；
    或者让 Agent 用 `plugin_manager` `install_bundle` 指向本目录。
-2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 14 个插件行。
+2. 安装完成后，Plugins 页出现 **Scher** 组合包，展开可见 15 个插件行。
 3. 如果之前分别装过这些插件，请把原来那些组合包**停用**，避免同一个插件挂两份
    （客户端模块 id 会撞车）。
 
@@ -145,11 +146,11 @@
 3. **开始进度**：`node scripts/install-progress.mjs begin --modules <选中 ids | defaults | none>`，
    把输出发到对话（含初始进度条、长耗时提示、将安装/未选择清单）。
 4. **只落依赖、不挂载**：`plugin_manager` 的 `install_bundle`，`target` 指向本仓库（本地目录
-   或 GitHub 地址），`enabled: false`。这样不会先把 14 个模块全挂上再拆。从 GitHub 安装若返回
+   或 GitHub 地址），`enabled: false`。这样不会先把 15 个模块全挂上再拆。从 GitHub 安装若返回
    `pendingBuilds`（实测为 `cpu-features`、`ssh2`），先请用户确认构建，再带
    `approvedBuilds` 重试。依赖装好后执行 `node scripts/install-progress.mjs prepared` 并把输出
    发到对话。
-5. **逐个启用并播报**：`set_bundle target="dsh-scher" enabled=true`，先关闭全部 14 行，再按
+5. **逐个启用并播报**：`set_bundle target="dsh-scher" enabled=true`，先关闭全部 15 行，再按
    `modules.json` 顺序对选中的模块逐个 `set_plugin ... enabled=true`；**每成功一个**，执行
    `node scripts/install-progress.mjs next --module <id>` 并立刻把输出发到对话。完整步骤与
    row 对照见 [INSTALL.md](INSTALL.md) 第 3 节。
@@ -168,6 +169,7 @@
 | `dsh-tips` | 推荐同时装 `better-sidebar` | 右侧栏与底栏的「便笺」标签依赖 better-sidebar 的标签注册服务；只装 dsh-tips 时左上角主面板仍可用，只是没有侧栏/底栏入口 |
 | `system-monitor` | 推荐同时装 `remote` | 想监控**远程工作区所在主机**的资源，需要 remote 提供远程会话；只装本模块只看本机 |
 | `color-style` | 仅 Windows 的能力 | 配色全平台可用；其中的任务栏闪烁只在 Windows、依赖系统 PowerShell，可在 `taskbarFlash.enabled` 单独关闭 |
+| `glass-theme` | 推荐搭配 `color-style`（可选） | 只改框架材质，不定义配色；与配色方案任意组合，单独开启时使用当前深浅主题 token |
 | `im` | 外部前提 | 各平台自己的机器人凭据（token／应用 ID 与密钥／扫码）与网络；体积最大（约 22 MB 代码 + 40 MB 依赖） |
 | `feishu-notify` | 依赖 `im` + 飞书机器人 | 复用 dsh-im 里已配置的飞书机器人；没有 IM 或没配机器人时跳过推送；多台个人电脑各自配置机器人即可 |
 | `comfyui` | 外部前提 | 一个可访问的 ComfyUI 服务（默认 `http://127.0.0.1:8188`）；没有它面板能开、任务跑不了 |
@@ -190,7 +192,7 @@
 node scripts/verify-install.mjs
 ```
 
-检查 14 个 Loader 行、14 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
+检查 15 个 Loader 行、15 个模块、各插件 package 入口是否存在且已纳入 git，嵌套 `.gitignore`
 没有误忽略运行产物；每次 push 由 GitHub Actions 自动运行。发版前可运行 `npm run verify`
 （另跑便笺测试 65 项 [默认 62 通过 + 3 个真实 Electron E2E 可选]、sch-skills 测试 47 项与安装进度助手测试 6 项）。
 
@@ -228,13 +230,14 @@ DSH-scher/
 ├── package.json          # bundle 清单：dsh.bundle.patch / engines / icon / locale
 ├── modules.json          # 模块目录：id / 行 id / 版本 / 体积 / 相互依赖与外部前提
 ├── scripts/              # select-modules.mjs：维护模块选择；install-progress.mjs：安装进度播报
-├── cordis.patch.yml      # 十四个 Host 行的唯一配置层（相对路径行）
+├── cordis.patch.yml      # 十五个 Host 行的唯一配置层（相对路径行）
 ├── pnpm-workspace.yaml   # plugins/* 的依赖工作区
 ├── locale/               # 组合包在 Plugins 页的标题与说明（en / zh）
 ├── icon/                 # 组合包图标（Scher）
 └── plugins/
     ├── dsh-ws-recency/
     ├── dsh-color-style/
+    ├── dsh-glass-theme/             # 毛玻璃框架主题（仅材质，不定义配色）
     ├── dsh-better-sidebar/
     ├── dsh-tips/                   # 便笺：主面板 + better-sidebar 侧栏/底栏
     ├── sch-skills/                 # 技能管理：技能卡片 + catalog.json + GitHub / skill.md
@@ -259,11 +262,12 @@ DSH-scher/
 
 # 配置
 
-十四个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
+十五个行 id 都可被 profile 的 `cordis.patch.yml` 按 id 覆盖（`config` 是整体替换，不深合并）：
 
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
 | `color-style` | 配色方案 + 任务栏闪烁 | `taskbarFlash.enabled`、`.ignoreSubagents`、`.onlyWhenUnfocused`、`.onInteraction`、`.flashCount`、`.cooldownMs`、`.processName`、`.powerShellCommand`、`.log`（用户消息气泡颜色走浏览器 localStorage，不在行 config 里） |
+| `glass-theme` | 毛玻璃主题 | 无行 config；开关、不透明度与模糊在「设置 → 毛玻璃主题」里调，偏好存浏览器 localStorage + cookie |
 | `global-todo` | 全局待办 | `storePath`、`dispatchDir`、`activityLimit`、`requireExistingFiles`、`guidance`、`toolGroups`、`browseRoot`、`sync.dir`、`sync.intervalMinutes` |
 | `dsh-tips` | 便笺 | `home`（空 = `$DSH_HOME/dsh-tips/notes.json`） |
 | `sch-skills` | 技能管理 | `catalogUrl`（空 = 本插件仓库 `main` 分支 `catalog.json`）、`home`、`skillsDir`、`stateDir`（调试/测试用） |

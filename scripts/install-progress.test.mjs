@@ -79,10 +79,10 @@ test('begin → prepared → next → finish emits a progress bar and one messag
 test('defaults preset selects defaultSelected modules and records skipped ones', t => {
   const state = tempState(t)
   const begin = run(['begin', '--modules', 'defaults', '--state', state])
-  assert.match(begin, /共 12 步（1 步依赖准备 \+ 11 个模块）/)
+  assert.match(begin, /共 13 步（1 步依赖准备 \+ 12 个模块）/)
   assert.match(begin, /未选择：/)
   const saved = JSON.parse(readFileSync(state, 'utf8'))
-  assert.equal(saved.selected.length, 11)
+  assert.equal(saved.selected.length, 12)
   assert.equal(saved.selected.includes('im'), false)
   assert.equal(saved.selected.includes('feishu-notify'), false)
   assert.equal(saved.selected.includes('comfyui'), false)
@@ -147,7 +147,7 @@ test('embedded module snapshot stays in sync with modules.json and works for a s
     cwd: dir,
     encoding: 'utf8',
   })
-  assert.match(out, /共 12 步（1 步依赖准备 \+ 11 个模块）/)
+  assert.match(out, /共 13 步（1 步依赖准备 \+ 12 个模块）/)
   const saved = JSON.parse(readFileSync(state, 'utf8'))
   assert.deepEqual(saved.selected, modules.filter(module => module.defaultSelected !== false).map(module => module.id))
   assert.ok(saved.selected.includes('dsh-tips'))

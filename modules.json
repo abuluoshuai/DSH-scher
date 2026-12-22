@@ -34,6 +34,39 @@
                                   }
                     },
                     {
+                        "id":  "glass-theme",
+                        "row":  "glass-theme",
+                        "package":  "dsh-glass-theme",
+                        "version":  "0.1.0",
+                        "directory":  "plugins/dsh-glass-theme",
+                        "title":  {
+                                      "zh":  "毛玻璃主题",
+                                      "en":  "Frosted glass frame"
+                                  },
+                        "summary":  {
+                                        "zh":  "仅框架材质的毛玻璃主题：侧栏、顶栏、输入区、面板卡片、菜单与弹层变成半透明磨砂玻璃，可调玻璃不透明度（30–95%）与模糊强度（6–40px）；不定义配色、不改 Markdown 文字/表格/代码/语法颜色，可与 color-style 的十套配色任意组合。",
+                                        "en":  "A frame-only frosted-glass theme: translucent blurred sidebars, header, composer, cards, menus and dialogs with adjustable glass opacity (30–95%) and blur (6–40px). It defines no palette and leaves Markdown typography, tables, code and syntax colours untouched, so it layers with any color-style reading palette."
+                                    },
+                        "sizeMB":  0.05,
+                        "defaultSelected":  true,
+                        "requires":  [
+
+                                     ],
+                        "recommends":  [
+                                           "color-style"
+                                       ],
+                        "recommendsWhy":  {
+                                              "color-style":  "可选组合：color-style 负责颜色与 Markdown 阅读配色，毛玻璃只负责框架材质；单独开启也会使用当前深浅主题的 token。"
+                                          },
+                        "external":  [
+
+                                     ],
+                        "notes":  {
+                                      "zh":  "风格而非配色：主题 CSS 仅作用于框架结构（_sidebarCol / _rightbarCol / _header / _composerStack / _paneCard / _overlay / role=menu,dialog 等），玻璃底色由 --dsw-alias-bg-layer-* token 混出，不写 Markdown 选择器。设置 → 毛玻璃主题：启用开关、玻璃不透明度 30–95%（默认 62%）、模糊强度 6–40px（默认 22px）、实时预览、恢复默认。偏好存 localStorage（dsh.glass-theme.prefs.v1）并镜像 cookie（跨本地端口）；默认开启，关闭即完整移除属性与样式表。Host 半边为空；无外部依赖。依赖 DSH CSS Module 后缀，DSH 改结构时需适配。",
+                                      "en":  "Style, not colour: the stylesheet targets only frame structure (_sidebarCol / _rightbarCol / _header / _composerStack / _paneCard / _overlay / role=menu,dialog, etc.), mixes its glass tint from --dsw-alias-bg-layer-* tokens, and contains no Markdown selectors. Settings → Glass theme: enable toggle, glass opacity 30–95% (default 62), blur 6–40px (default 22), live preview, reset. Preferences live in localStorage (dsh.glass-theme.prefs.v1) mirrored to a cookie (survives local port changes); enabled by default and fully removed when off. Host half is inert; no dependencies. Depends on DSH CSS Module suffixes."
+                                  }
+                    },
+                    {
                         "id":  "ws-recency",
                         "row":  "ws-recency",
                         "package":  "dsh-ws-recency",

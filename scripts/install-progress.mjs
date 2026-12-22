@@ -33,6 +33,7 @@ const BAR_WIDTH = 10
 // suite compares it with the actual catalog.
 const FALLBACK_MODULES = [
   { id: 'color-style', row: 'color-style', defaultSelected: true, title: { zh: '配色方案 + 完成时闪烁任务栏' } },
+  { id: 'glass-theme', row: 'glass-theme', defaultSelected: true, title: { zh: '毛玻璃主题' } },
   { id: 'ws-recency', row: 'ws-recency', defaultSelected: true, title: { zh: '工作区最近顺序侧栏' } },
   { id: 'terminal-keys', row: 'terminal-keys', defaultSelected: true, title: { zh: '终端快捷键优先' } },
   { id: 'better-sidebar', row: 'better-sidebar', defaultSelected: true, title: { zh: '右侧栏' } },

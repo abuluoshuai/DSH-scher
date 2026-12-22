@@ -1,6 +1,6 @@
 {
   "name": "dsh-scher",
-  "version": "0.9.60",
+  "version": "0.9.61",
   "description": "Scher 个人插件整合包：工作区侧栏、配色方案（含完成时闪烁任务栏）、右侧栏、远程工作区、下班倒计时、系统监控、全局待办、便笺（含桌面磨砂玻璃窗）、技能管理、桌面宠物（dsh-pet）、IM 机器人、ComfyUI 工作台；支持从 GitHub 直接安装，可按模块启用/停用。",
   "license": "MIT",
   "type": "module",
@@ -33,7 +33,8 @@
     "test:sch-skills": "node --test \"plugins/sch-skills/tests/*.test.mjs\"",
     "test:progress": "node --test \"scripts/install-progress.test.mjs\"",
     "test:ws-recency": "node plugins/dsh-ws-recency/tests/selfcheck.cjs && node plugins/dsh-ws-recency/tests/handoff.cjs",
-    "verify": "npm run verify:install && npm run test:tips && npm run test:sch-skills && npm run test:progress && npm run test:ws-recency"
+    "test:glass-theme": "node plugins/dsh-glass-theme/tests/selfcheck.cjs",
+    "verify": "npm run verify:install && npm run test:tips && npm run test:sch-skills && npm run test:progress && npm run test:ws-recency && npm run test:glass-theme"
   },
   "dependencies": {
     "ws": "^8.22.1",

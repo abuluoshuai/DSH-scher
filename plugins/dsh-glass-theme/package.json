@@ -1,0 +1,58 @@
+{
+  "name": "dsh-glass-theme",
+  "version": "0.1.0",
+  "description": "Frosted-glass frame material for DeepSeek Harness: translucent blurred sidebars, header, composer, cards, menus and dialogs with adjustable opacity and blur. Frame-only styling — it defines no colour palette and leaves Markdown text, tables and code colours untouched, so it combines with any DSH-color-style reading palette.",
+  "type": "module",
+  "license": "MIT",
+  "author": "abuluoshuai",
+  "icon": "./icon.svg",
+  "homepage": "https://github.com/abuluoshuai/DSH-Scher",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "theme",
+    "glass",
+    "frosted-glass",
+    "glassmorphism",
+    "毛玻璃"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "client.js",
+    "lib",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node tests/selfcheck.cjs"
+  }
+}

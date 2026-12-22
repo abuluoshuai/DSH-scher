@@ -5,7 +5,7 @@
 > 2. **相互依赖 / 外部前提必须重点提醒**；
 > 3. **全程播报进度**：不能静默到最后才说话。先发开始消息，依赖装好后发一条，**每启用一个模块就发一条**，最后再发完成消息。
 >
-> 不要一次性把 14 个模块全装上再问。进度消息用
+> 不要一次性把 15 个模块全装上再问。进度消息用
 > [`scripts/install-progress.mjs`](scripts/install-progress.mjs) 生成（带进度条），把它的 stdout **原样发到对话里**。
 
 ## 0. 进度播报协议（先读，强制）
@@ -26,13 +26,13 @@ node scripts/install-progress.mjs next --module <模块 id>
 node scripts/install-progress.mjs finish
 ```
 
-- `begin` 的 `--modules` 传**最终要安装的模块**（`defaults` = 默认 11 个；用户逐项选择时传选中的 id 列表；一个都没选传 `none`）。`begin` 会打印「共 N 步 + 进度条 + 将安装/未选择清单 + 长耗时提示」，**在调用 `install_bundle` 之前发出去**。
+- `begin` 的 `--modules` 传**最终要安装的模块**（`defaults` = 默认 12 个；用户逐项选择时传选中的 id 列表；一个都没选传 `none`）。`begin` 会打印「共 N 步 + 进度条 + 将安装/未选择清单 + 长耗时提示」，**在调用 `install_bundle` 之前发出去**。
 - **`install_bundle` 运行期间 Agent 无法发言**——所以 `begin` 的消息必须提前说明「约 1–3 分钟可能没有新输出，不是卡住；若弹出构建审批我会先来问你」。`install_bundle` 一返回就发 `prepared` 的消息；有 `pendingBuilds` 时先告知用户正在等构建审批，别让用户干等。
 - 之后**逐个启用**（见第 3 节）：每成功 `set_plugin` 打开一个模块，就执行 `next --module <id>` 并**立刻**把它输出的那一两行发到对话（含 `进度 [██░░░░░░░░] k/N` 与 `✅ 便笺（dsh-tips）已安装并启用`）。失败或跳过时**不要**调用 `next`，先告诉用户卡在哪。
 - 全部完成后发 `finish` 的输出（满进度条 + 已安装/未选择清单 + 重启复核提醒）。
 - 进度消息要短；不要用「马上就好」代替真实进度，也不要把每个模块的消息合并成最后一条。`--json` 可给脚本使用；`--state <文件>` 默认按 `DSH_PROFILE` 放在系统临时目录，一般不用传。
 - **只更新已有安装**：不要重跑模块选择器。先 `begin --modules <当前已启用的模块 id>`；依赖更新后发 `prepared`；确认这些行仍处于 active 后逐个 `next`（它们保持启用，不需要先关再开）并发消息，最后 `finish`。如果用户可能不知道当前启用集合，先用 `select-modules.mjs status` / `list_plugins` 查。
-- **直接在最左边的 Plugins 页点 Add plugin 安装**（没有 Agent 在对话里）不适用这套脚本：由 DSH 自己的安装界面显示进度，装完 14 行都会启用，用户再在 Plugins 页关掉不需要的模块。只有 Agent 代装流程才逐条播报。
+- **直接在最左边的 Plugins 页点 Add plugin 安装**（没有 Agent 在对话里）不适用这套脚本：由 DSH 自己的安装界面显示进度，装完 15 行都会启用，用户再在 Plugins 页关掉不需要的模块。只有 Agent 代装流程才逐条播报。
 
 **还没有本仓库的本地副本？** `begin` 要在 `install_bundle` 之前运行，此时只需把**单个脚本**下载到临时目录；本地没有 `modules.json` 时它会使用与仓库同步维护的内置模块快照（`id`/`row`/默认选择/中文名），无需联网、无需 clone。例如：
 
@@ -68,7 +68,7 @@ node /tmp/dsh-scher-install-progress.mjs begin --modules defaults
 
 - 回答「不要」就记下来，不要装；**问完所有模块后再开始安装**（这样 `begin --modules` 才能带上最终选中集合）。
 - 每组依赖在问到**后面的模块时**再强调一次（见下表），不要只靠用户自己想起来。
-- 用户不想逐个选时，提供预设：`默认`（除 `im`、`feishu-notify`、`comfyui` 外的 11 个）、`最小`（只装 `color-style`）、`全部`（14 个）。默认预设的 id 列表可用 `--modules defaults`。
+- 用户不想逐个选时，提供预设：`默认`（除 `im`、`feishu-notify`、`comfyui` 外的 12 个）、`最小`（只装 `color-style`）、`全部`（15 个）。默认预设的 id 列表可用 `--modules defaults`。
 - 不要替用户默认勾选 `im`（体积最大：约 22 MB 代码 + 40 MB 运行时依赖）、`feishu-notify`（依赖 IM 和飞书机器人）或 `comfyui`（需要外部 ComfyUI 服务）。
 - 用户逐项选择时，记录最终选中模块的 `id`；不需要用户理解 `row`/包名，播报由助手负责。
 
@@ -128,7 +128,7 @@ pnpm add --save-exact @deepseek-ai/dsh-client-ui-sidechat@0.3.0-rc.4
 ### A. 用 plugin_manager（推荐，能真正逐模块播报）
 
 1. `set_bundle target="dsh-scher" enabled=true` 挂载 bundle。
-2. **先关闭全部 14 行**，这样接下来每启用一个才是真正的一步。对 `modules.json` 中每个模块的 `row` 执行：
+2. **先关闭全部 15 行**，这样接下来每启用一个才是真正的一步。对 `modules.json` 中每个模块的 `row` 执行：
    ```
    set_plugin target="include:<row>" enabled=false
    ```
@@ -154,10 +154,10 @@ node scripts/select-modules.mjs apply --modules color-style,ws-recency,better-si
 
 ## 4. 验证并汇报
 
-- `list_plugins` 确认 `dsh-scher` 的 14 行里，用户要的是 `active`、不要的是 `disabled`。`verify-install.mjs`（CI 每次 push 运行）可检查运行入口/跟踪状态。
+- `list_plugins` 确认 `dsh-scher` 的 15 行里，用户要的是 `active`、不要的是 `disabled`。`verify-install.mjs`（CI 每次 push 运行）可检查运行入口/跟踪状态。
 - 汇报格式：装了哪些（含版本）、跳过了哪些、**每个已装模块的外部前提**（SSH 主机、ComfyUI 服务、IM 凭据、仅 Windows 的闪烁）以及重启/刷新要求。
 - 不要声称用户已经测试过功能；只报告「已安装、已启用、需要用户自己确认的项」。
-- **启用时报 `Cannot find package '@deepseek-ai/dsh-settings'` 之类的 import 错误**（常见于同一台机器上刚从本地 `link:` 安装切换到 GitHub 安装）：包其实已经装好，只是正在运行的进程还缓存着旧安装的模块路径（`better-sidebar`、`dsh-remote` 最容易中招）。让用户**完全退出并重新打开 DSH 应用**，重启后这 14 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
+- **启用时报 `Cannot find package '@deepseek-ai/dsh-settings'` 之类的 import 错误**（常见于同一台机器上刚从本地 `link:` 安装切换到 GitHub 安装）：包其实已经装好，只是正在运行的进程还缓存着旧安装的模块路径（`better-sidebar`、`dsh-remote` 最容易中招）。让用户**完全退出并重新打开 DSH 应用**，重启后这 15 行会从新副本正常加载；重启后再用 `list_plugins` 复核一次即可。
 - 需要用户重启时，先把「已完成/未完成」和「为什么需要重启」说清楚，不要只丢一句「重启一下」。
 
 ## 附：模块与行 id 对照

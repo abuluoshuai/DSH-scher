@@ -415,6 +415,8 @@ importers:
 
   plugins/dsh-feishu-notify: {}
 
+  plugins/dsh-glass-theme: {}
+
   plugins/dsh-global-todo: {}
 
   plugins/dsh-im:

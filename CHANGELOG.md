@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.61 — 2026-12-22
+
+- **新增 `dsh-glass-theme` 0.1.0：毛玻璃框架主题（仅材质，不定义配色）**
+  - 侧栏、右侧栏、顶栏、输入卡片、面板卡片、菜单/弹层与设置窗口变为半透明磨砂玻璃：`color-mix` 从当前 `--dsw-alias-bg-layer-*` token 混出玻璃底色，`backdrop-filter` 模糊，叠加细噪点、斜向高光、亮边与内阴影；画布增加蓝紫青柔和环境光，深/浅配色各自适配。**没有任何 Markdown / 消息正文选择器**，不覆盖 `--dsw-alias-label-*` 墨色 token，可与 `dsh-color-style` 十套配色任意组合。
+  - 设置 → 新增「毛玻璃主题」独立分区（配色方案之后）：启用开关、玻璃不透明度 30–95%（默认 62%）、模糊强度 6–40px（默认 22px）、实时材质预览、恢复默认；偏好 localStorage + cookie 双写（跨本地端口），默认开启，关闭即移除属性与样式表。
+  - 模块目录 / Loader 行 / README / INSTALL / 安装进度内置快照与测试计数同步到 **15 个模块（默认 12 个）**；新增 `dsh-glass-theme/tests/selfcheck.cjs` 并纳入 `npm run verify` 与 GitHub Actions；模块默认启用、推荐搭配 `color-style`（可选）。
+
 ## 0.9.60 — 2026-12-21
 
 - **ws-recency 0.27.6：修复「通用设置 → 历史折叠天数」标题/说明被压成竖排的问题**
