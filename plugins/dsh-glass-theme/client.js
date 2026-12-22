@@ -87,12 +87,10 @@ html[data-dsh-glass-theme="on"] body:not([data-ds-dark-theme]) {
     linear-gradient(135deg, color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #ffffff) 0%, color-mix(in srgb, var(--dsh-glass-scene-2) 28%, #ffffff) 48%, color-mix(in srgb, var(--dsh-glass-scene-3) 28%, #ffffff) 100%) !important;
 }
 
-/* ============ ONE SHEET: only the app frame carries the frosted material ============ */
+/* ============ ONE STATIC SHEET: the app frame paints the frosted material once ============ */
 html[data-dsh-glass-theme="on"] [class*="_frame"]:has(> [class*="_sidebarCol"]) {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dsh-glass-alpha) * 100%), transparent) !important;
   background-image: var(--dsh-glass-sheen) !important;
-  -webkit-backdrop-filter: blur(var(--dsh-glass-blur)) saturate(148%) !important;
-  backdrop-filter: blur(var(--dsh-glass-blur)) saturate(148%) !important;
   box-shadow: inset 0 0 0 1px var(--dsh-glass-edge), inset 0 1px 0 var(--dsh-glass-highlight) !important;
 }
 
@@ -221,13 +219,12 @@ html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] [class*="_scrollArea"] {
   mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 52px), transparent 100%) !important;
 }
 
-/* hover cards & tooltips: the same glass family, a touch denser and soft-edged */
+/* hover cards & tooltips: same glass family, densely tinted so they stay readable
+   without a live backdrop blur (blurring these tiny popups was costing input latency) */
 html[data-dsh-glass-theme="on"] [role="tooltip"],
 html[data-dsh-glass-theme="on"] [class*="_compact"][class*="_copyable"][role="button"] {
-  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 84%, transparent) !important;
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 94%, transparent) !important;
   background-image: var(--dsh-glass-sheen) !important;
-  -webkit-backdrop-filter: blur(calc(var(--dsh-glass-blur) * .8)) saturate(150%) !important;
-  backdrop-filter: blur(calc(var(--dsh-glass-blur) * .8)) saturate(150%) !important;
   border: 1px solid var(--dsh-glass-edge) !important;
   box-shadow: 0 16px 36px -20px rgba(0,0,0,.6), 0 6px 16px -10px rgba(0,0,0,.35), inset 0 1px 0 var(--dsh-glass-highlight) !important;
   color: var(--dsw-alias-label-primary) !important;
@@ -305,14 +302,8 @@ html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="
 
 /* ===== bottom scrolling treatments: A content fade · B glass dock · C tinted scrim ===== */
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-content] [class*="_scrollBody"] [class*="_viewArea"] {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--dsh-glass-fade-start, calc(100% - 232px)), transparent var(--dsh-glass-fade-end, calc(100% - 134px)), transparent 100%) !important;
-  mask-image: linear-gradient(to bottom, #000 0, #000 var(--dsh-glass-fade-start, calc(100% - 232px)), transparent var(--dsh-glass-fade-end, calc(100% - 134px)), transparent 100%) !important;
-  -webkit-mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
-  mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
   -webkit-mask-repeat: no-repeat !important;
   mask-repeat: no-repeat !important;
-  -webkit-mask-position: 0px var(--dsh-glass-scroll-top, 0px) !important;
-  mask-position: 0px var(--dsh-glass-scroll-top, 0px) !important;
 }
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerStack"] [class*="_card"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
@@ -495,13 +486,13 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         nav: '毛玻璃主题',
         title: '毛玻璃主题',
         intro:
-          '把整个 DSH 窗口做成一块平滑、干净的连续毛玻璃：整窗共用同一层底色、模糊、柔光高光与亮边，背景是通透的蓝紫青色场——和上面的预览一致，没有颗粒噪点。侧栏、顶栏、输入区和卡片只用细线轻轻分隔，不再各自套玻璃边框。只改材质、不定义配色，也不触碰 Markdown 的文字、表格、代码与语法配色，可与「配色方案」任意组合。',
+          '把整个 DSH 窗口做成一块平滑、干净的静态毛玻璃：整窗共用同一层底色、柔光高光与亮边，背景是通透的蓝紫青色场——和上面的预览一致，没有颗粒噪点；整窗材质只绘制一次，不再逐像素实时模糊。侧栏、顶栏、输入区和卡片只用细线轻轻分隔，不再各自套玻璃边框。只改材质、不定义配色，也不触碰 Markdown 的文字、表格、代码与语法配色，可与「配色方案」任意组合。',
         enable: '启用整窗毛玻璃',
         enableHint: '关闭后恢复 DSH 原本的框架外观；配色方案与 Markdown 样式不受影响。',
         alpha: '玻璃浓度',
         alphaHint: '整块窗口共用的毛玻璃底色深浅；越低越能透出背后的环境光，文字保持不透明。',
-        blur: '整窗模糊强度',
-        blurHint: '整块窗口共用的背景模糊半径，数值越大越“雾”。',
+        blur: '浮层 / Dock 局部模糊',
+        blurHint: '仅用于底部 Dock、菜单与对话框等浮层的局部模糊；整窗材质是静态的，不会每帧重算。',
         bottomTitle: '底部滚动内容处理',
         bottomHint: '向上滚动会话时，内容进入输入区附近怎么处理。三种方案都保留整窗玻璃，只影响底部过渡；先都做成选项，选定后可以只留一个。',
         bottomA: 'A · 内容渐隐（推荐）',
@@ -554,13 +545,13 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         nav: 'Glass theme',
         title: 'Frosted glass theme',
         intro:
-          'Turns the whole DSH window into one smooth, clean continuous glass sheet: a single tint, blur, soft sheen and rim across the entire window, over a luminous blue–violet–teal field just like the preview above — no grain or speckle. Only fine hairlines separate the sidebar, header, composer and cards — no per-module glass. Frame material only, no colour palette, and Markdown text, tables, code and syntax colours stay untouched, so it combines with any Colour scheme.',
+          'Turns the whole DSH window into one smooth, clean static glass sheet: a single tint, soft sheen and rim across the entire window, over a luminous blue–violet–teal field just like the preview above — no grain or speckle. The window sheet is painted once rather than re-blurred pixel by pixel every frame. Only fine hairlines separate the sidebar, header, composer and cards — no per-module glass. Frame material only, no colour palette, and Markdown text, tables, code and syntax colours stay untouched, so it combines with any Colour scheme.',
         enable: 'Enable whole-window frosted glass',
         enableHint: 'Turning this off restores the stock DSH frame; colour schemes and Markdown remain untouched.',
         alpha: 'Glass tint density',
         alphaHint: 'One tint shared by the entire window; lower lets more of the ambient light through. Text stays opaque.',
-        blur: 'Whole-window blur',
-        blurHint: 'One backdrop blur radius shared by the whole glass sheet.',
+        blur: 'Local overlay / dock blur',
+        blurHint: 'Only for the bottom dock and floating menus/dialogs. The window sheet itself is static and never re-blurred every frame.',
         bottomTitle: 'Bottom scrolling treatment',
         bottomHint: 'How transcript content behaves near the composer as you scroll up. All three keep the single glass sheet; pick the one you like and we can keep just that.',
         bottomA: 'A · Content fade (recommended)',
@@ -756,23 +747,67 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     }
 
     /**
-     * Bottom mode A pins the fade band to the scroll viewport: the content wrapper is
-     * masked with a viewport-sized gradient whose Y position follows scrollTop, so
-     * the sticky composer (a sibling) stays untouched.
+     * Bottom treatments exist only while the glass theme is enabled.
+     *
+     * Perf note: writing inherited custom properties on <html> during every scroll
+     * invalidated the whole conversation subtree (thousands of nodes → thousands of
+     * style recalculations). Now:
+     *  - mode A masks the content viewArea with a viewport-sized gradient and only
+     *    updates that element's inline mask-position (rAF-throttled, no inherited vars);
+     *  - mode B/C write the dynamic gap only on the small composerSeat subtree;
+     *  - listeners are installed only for an enabled theme and removed on disable.
      */
     let fadeListenersInstalled = false;
+    let fadeRafId = 0;
+    let fadeRafKind = '';
+    let fadeFramePending = false;
+    let fadeTimeoutId = 0;
+    let fadeOnScroll = null;
+    let fadeOnResize = null;
+    let maskedViewArea = null;
+    let gapSeat = null;
+    let lastMaskImage = '';
+    let lastMaskSize = '';
+    let lastMaskPosition = '';
+    let lastBottomGap = '';
+    const MASK_PROPS = ['-webkit-mask-image', 'mask-image', '-webkit-mask-size', 'mask-size', '-webkit-mask-position', 'mask-position'];
+
+    function clearMaskedViewArea() {
+      if (maskedViewArea === null) return;
+      for (const prop of MASK_PROPS) maskedViewArea.style.removeProperty(prop);
+      maskedViewArea = null;
+      lastMaskImage = '';
+      lastMaskSize = '';
+      lastMaskPosition = '';
+    }
+    function clearGapSeat() {
+      if (gapSeat === null) return;
+      gapSeat.style.removeProperty('--dsh-glass-bottom-gap');
+      gapSeat = null;
+      lastBottomGap = '';
+    }
+    function clearConversationFadeGeometry() {
+      clearMaskedViewArea();
+      clearGapSeat();
+    }
     function updateConversationFade() {
       try {
         if (typeof document === 'undefined' || document.documentElement === null) return;
+        if (!currentPrefs.enabled) {
+          clearConversationFadeGeometry();
+          return;
+        }
         const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
-        if (body === null) return;
-        const html = document.documentElement;
+        if (body === null) {
+          clearConversationFadeGeometry();
+          return;
+        }
         const rect = body.getBoundingClientRect();
         const height = body.clientHeight;
-        html.style.setProperty('--dsh-glass-scroll-h', height + 'px');
-        html.style.setProperty('--dsh-glass-scroll-top', body.scrollTop + 'px');
+        if (rect.height < 1 || height < 1) return;
+        const mode = currentPrefs.bottomMode;
         const composerCard = body.querySelector('[class*="_composerStack"] [class*="_card"]') || body.querySelector('[class*="_composerSeat"]');
-        if (rect.height < 1 || composerCard === null) return;
+        if (composerCard === null) return;
         let composerTop = composerCard.getBoundingClientRect().top;
         composerTop = Math.min(rect.bottom, Math.max(rect.top, composerTop));
         let lowestBottom = -1;
@@ -792,27 +827,117 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         }
         let gap;
         if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
-        else gap = currentPrefs.bottomMode === 'a' ? 100 : 72;
+        else gap = mode === 'a' ? 100 : 72;
         gap = Math.max(0, Math.min(120, gap));
         const composerOffset = Math.max(0, Math.round(rect.bottom - composerTop));
-        const fadeEnd = Math.max(0, height - composerOffset - 2);
-        const fadeStart = Math.max(0, Math.min(fadeEnd, height - composerOffset - gap));
-        html.style.setProperty('--dsh-glass-bottom-gap', gap.toFixed(1) + 'px');
-        html.style.setProperty('--dsh-glass-fade-start', fadeStart.toFixed(1) + 'px');
-        html.style.setProperty('--dsh-glass-fade-end', fadeEnd.toFixed(1) + 'px');
+        if (mode === 'a') {
+          clearGapSeat();
+          const viewArea = body.querySelector('[class*="_viewArea"]');
+          if (viewArea === null) {
+            clearMaskedViewArea();
+            return;
+          }
+          if (maskedViewArea !== viewArea) {
+            clearMaskedViewArea();
+            maskedViewArea = viewArea;
+          }
+          const fadeEnd = Math.max(0, height - composerOffset - 2);
+          const fadeStart = Math.max(0, Math.min(fadeEnd, height - composerOffset - gap));
+          const maskImage = 'linear-gradient(to bottom, #000 0px, #000 ' + fadeStart.toFixed(1) + 'px, transparent ' + fadeEnd.toFixed(1) + 'px, transparent 100%)';
+          const maskSize = '100% ' + height + 'px';
+          const maskPosition = '0px ' + body.scrollTop + 'px';
+          if (maskImage !== lastMaskImage) {
+            viewArea.style.setProperty('-webkit-mask-image', maskImage, 'important');
+            viewArea.style.setProperty('mask-image', maskImage, 'important');
+            lastMaskImage = maskImage;
+          }
+          if (maskSize !== lastMaskSize) {
+            viewArea.style.setProperty('-webkit-mask-size', maskSize, 'important');
+            viewArea.style.setProperty('mask-size', maskSize, 'important');
+            lastMaskSize = maskSize;
+          }
+          if (maskPosition !== lastMaskPosition) {
+            viewArea.style.setProperty('-webkit-mask-position', maskPosition, 'important');
+            viewArea.style.setProperty('mask-position', maskPosition, 'important');
+            lastMaskPosition = maskPosition;
+          }
+          return;
+        }
+        // modes B/C: the dock/scrim pseudo-element is positioned by a gap variable
+        // scoped to the small composerSeat subtree (never the document root).
+        clearMaskedViewArea();
+        const seat = body.querySelector('[class*="_composerSeat"]');
+        if (seat === null) {
+          clearGapSeat();
+          return;
+        }
+        if (gapSeat !== seat) {
+          clearGapSeat();
+          gapSeat = seat;
+        }
+        const gapValue = gap.toFixed(1) + 'px';
+        if (gapValue !== lastBottomGap) {
+          gapSeat.style.setProperty('--dsh-glass-bottom-gap', gapValue);
+          lastBottomGap = gapValue;
+        }
       } catch (error) {
         /* no conversation is open */
       }
     }
+    function scheduleConversationFade() {
+      if (!currentPrefs.enabled || fadeFramePending) return;
+      fadeFramePending = true;
+      const raf = typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame.bind(window) : null;
+      if (raf !== null) {
+        fadeRafKind = 'raf';
+        fadeRafId = raf(() => {
+          fadeFramePending = false;
+          fadeRafId = 0;
+          fadeRafKind = '';
+          updateConversationFade();
+        });
+      } else {
+        fadeRafKind = 'timeout';
+        fadeRafId = setTimeout(() => {
+          fadeFramePending = false;
+          fadeRafId = 0;
+          fadeRafKind = '';
+          updateConversationFade();
+        }, 16);
+      }
+    }
     function ensureConversationFadeListeners() {
-      if (fadeListenersInstalled || typeof document === 'undefined') return;
+      if (!currentPrefs.enabled || fadeListenersInstalled || typeof document === 'undefined') return;
       fadeListenersInstalled = true;
       try {
-        document.addEventListener('scroll', updateConversationFade, true);
-        if (typeof window !== 'undefined') window.addEventListener('resize', updateConversationFade, { passive: true });
+        fadeOnScroll = scheduleConversationFade;
+        fadeOnResize = scheduleConversationFade;
+        document.addEventListener('scroll', fadeOnScroll, true);
+        if (typeof window !== 'undefined') window.addEventListener('resize', fadeOnResize, { passive: true });
       } catch (error) {
         /* listeners are only an optimisation */
       }
+    }
+    function stopConversationFade() {
+      if (fadeFramePending) {
+        if (fadeRafKind === 'raf' && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(fadeRafId);
+        else clearTimeout(fadeRafId);
+      }
+      fadeFramePending = false;
+      fadeRafId = 0;
+      fadeRafKind = '';
+      if (fadeTimeoutId !== 0) {
+        clearTimeout(fadeTimeoutId);
+        fadeTimeoutId = 0;
+      }
+      if (fadeListenersInstalled && typeof document !== 'undefined') {
+        if (fadeOnScroll !== null) document.removeEventListener('scroll', fadeOnScroll, true);
+        if (typeof window !== 'undefined' && fadeOnResize !== null) window.removeEventListener('resize', fadeOnResize);
+      }
+      fadeListenersInstalled = false;
+      fadeOnScroll = null;
+      fadeOnResize = null;
+      clearConversationFadeGeometry();
     }
 
     function applyTheme() {
@@ -841,10 +966,18 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         html.style.removeProperty('--dsh-glass-blur');
       }
       notifyNativeTitlebar();
-      ensureConversationFadeListeners();
-      updateConversationFade();
-      if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
-        window.setTimeout(updateConversationFade, 450);
+      if (currentPrefs.enabled) {
+        ensureConversationFadeListeners();
+        updateConversationFade();
+        if (fadeTimeoutId !== 0) clearTimeout(fadeTimeoutId);
+        if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
+          fadeTimeoutId = window.setTimeout(() => {
+            fadeTimeoutId = 0;
+            if (currentPrefs.enabled) updateConversationFade();
+          }, 450);
+        }
+      } else {
+        stopConversationFade();
       }
     }
 
@@ -1162,6 +1295,7 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
           ensureStyle();
           applyTheme();
           return () => {
+            stopConversationFade();
             if (typeof document !== 'undefined') {
               const style = document.getElementById(STYLE_ID);
               if (style !== null) style.remove();
@@ -1172,11 +1306,6 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
                 html.removeAttribute('data-dsh-glass-titlebar');
                 html.style.removeProperty('--dsh-glass-alpha');
                 html.style.removeProperty('--dsh-glass-blur');
-                html.style.removeProperty('--dsh-glass-scroll-h');
-                html.style.removeProperty('--dsh-glass-scroll-top');
-                html.style.removeProperty('--dsh-glass-bottom-gap');
-                html.style.removeProperty('--dsh-glass-fade-start');
-                html.style.removeProperty('--dsh-glass-fade-end');
                 for (const key of PRESET_COLOR_KEYS) html.style.removeProperty('--dsh-glass-' + (key.startsWith('base') ? 'scene-' : 'glow-') + key.slice(-1));
               }
               notifyNativeTitlebar();

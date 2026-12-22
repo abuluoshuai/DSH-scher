@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license" />
-<img src="https://img.shields.io/badge/version-0.9.67-informational.svg" alt="version" />
+<img src="https://img.shields.io/badge/version-0.9.68-informational.svg" alt="version" />
   <img src="https://img.shields.io/badge/DSH-0.2.2--rc.1%2B-4d6bfe" alt="DSH" />
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-view-informational.svg" alt="changelog" /></a>
 </p>
@@ -41,7 +41,7 @@
 | --- | --- | --- | --- |
 | `dsh-ws-recency` | 0.27.6 | [chyxhtc/dsh-ws-recency](https://github.com/chyxhtc/dsh-ws-recency) | 侧栏工作区按最近活跃排序；**本地定制**：拖动或表头图钉把整个工作区固定顶部，去掉颜色标记与「全局置顶」区；保留过期历史折叠、归档与回收站、Token 统计、移动工作区、交接到新会话、会话内容搜索；新增「历史」Tab：直接读会话日志列出全部真人提问（过滤系统注入），进入时停在最近提问，点击气泡跳回原消息；搜索页打开时自动聚焦输入框；当前选中会话与未读会话永不折叠 |
 | `dsh-color-style` | 0.8.5 | [abuluoshuai/dsh-color-style](https://github.com/abuluoshuai/DSH-color-style) | 十种 Markdown 阅读配色：整窗背景、正文排版、左上角主题色；对话中历史用户消息气泡的文字颜色与背景色可单独自定义；**Host 半边**在会话完成一轮、或需要你审批/回答提问而窗口不在前台时闪烁 Windows 任务栏图标（可单独关）；**本地修复**：异常会话打开后不再残留红色，历史错误重挂载不会重复标红；会话状态配色发布为 `--dcs-status-*` CSS 变量，供待办等面板联动；当前会话行加 1px 左上角主题色边框 |
-| `dsh-glass-theme` | 0.1.6 | 自研（本仓库） | **整窗一整块平滑毛玻璃**：整个 DSH 窗口共用同一层底色、背景模糊、柔光高光与亮边，背景色场由所选**玻璃配色**驱动（内置 6 套 + 自定义多套）；侧栏/顶栏/输入区/卡片只用极细 hairline 分隔；品牌区/新会话/IDE 切换/侧栏底部渐隐已融入；悬浮提示与会话悬浮卡片同家族玻璃；行内 code 底色改半透明 tint（文字色不动）；自动化任务/便笺/技能/演示文稿/插件主面板去黑底，便笺墙卡片改毛玻璃卡；底部内容处理 A/B/C 可选（默认 A 渐隐，**按最下方内容控件/操作按钮与输入框之间的空隙动态定渐隐带，复制/点赞/点踩/分享按钮永不被模糊**）、顶部标题栏毛玻璃可选（默认开，Windows 桌面）；可调玻璃浓度 24–85% 与整窗模糊 6–40px；设置 → 毛玻璃主题 |
+| `dsh-glass-theme` | 0.1.7 | 自研（本仓库） | **整窗一整块平滑毛玻璃（性能版）**：整个 DSH 窗口共用一层**静态**材质（底色、柔光高光与亮边；不再做整窗实时逐像素 backdrop 模糊），背景色场由所选**玻璃配色**驱动（内置 6 套 + 自定义多套）；侧栏/顶栏/输入区/卡片只用极细 hairline 分隔；悬浮提示与会话悬浮卡片改为高浓度静态玻璃（不再实时模糊）；行内 code 底色改半透明 tint；自动化任务/便笺/技能/演示文稿/插件主面板去黑底，便笺墙卡片改毛玻璃卡；底部 A/B/C 可选（默认 A 渐隐，按最下方操作按钮与输入框的空隙动态定渐隐带，**按钮不被模糊**；滚动只更新 `_viewArea` 内联 mask，不再改根变量，**主题关闭即停止监听并清掉 mask**）、顶部标题栏毛玻璃可选；可调玻璃浓度 24–85% 与局部模糊 6–40px；设置 → 毛玻璃主题 |
 | `dsh-better-sidebar` | 0.35.1 | [omdsh-dev/DSH-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar) | 右侧栏：文件树、编辑器、变更、任务、侧边对话，每个会话独立。**本地定制**：底部终端 Shell 选择器（含 remote ssh）与分屏到右侧双列；已合并上游 0.35.1，适配 DSH 0.3 的 foldSurface 迁移与 engines.dsh；源码与构建配置见「源码与构建产物」 |
 | `dsh-remote` | 1.6.15 | [flymysql/dsh-remote](https://github.com/flymysql/dsh-remote) | SSH 远程工作区、远程终端、远程文件浏览与搜索；**本地同步到上游 1.6.7**（入口重组为 boot → main，新增本地工作区 / 连接摘要模块），并保留注册进右侧栏、**本地 X11 转发（仅 `remote ssh` 终端；默认开启 `-X`，可在机器设置取消，支持 -Y、DISPLAY 与 WSLg 自动发现）**、macOS 主机支持、远程文件树 VS Code 风格图标；**本地 UI 定制**：远程目录选择器改为服务器列表 + 可展开目录树（上一级 / 主目录 / 刷新），本机按钮为「浏览文件夹」；**本地新增** `dshRemote.exec({cwd, command, timeoutMs})`，供 system-monitor 复用远程 SSH 池采集远程主机指标；远程工作区选择器为 SSH 主机 chips + 目录树，并接管新版 DSH 的目录流座位；**本地新增**「统计文件夹大小」：资源管理器工具栏一键递归统计（POSIX `du` / 远程 Windows 一次 PowerShell 枚举 / 本地宿主遍历），一次返回整棵树、每行常显大小 |
 | `dsh-offwork-countdown` | 0.2.6 | [ZydFirst/dsh-offwork-countdown](https://github.com/ZydFirst/dsh-offwork-countdown) | 输入框下方的下班倒计时胶囊，到点转为加班计时；**本地定制**：设置存 Host 侧不再被重启重置，到点先闪任务栏、回到前台再放烟花；支持 9 种样式（经典爆裂/心形/五角星/圆环/双环/柳枝/螺旋/笑脸/随机混合）与范围/密度/时长，设置里可预览 |
@@ -267,7 +267,7 @@ DSH-scher/
 | 行 id | 插件 | 可配置项 |
 | --- | --- | --- |
 | `color-style` | 配色方案 + 任务栏闪烁 | `taskbarFlash.enabled`、`.ignoreSubagents`、`.onlyWhenUnfocused`、`.onInteraction`、`.flashCount`、`.cooldownMs`、`.processName`、`.powerShellCommand`、`.log`（用户消息气泡颜色走浏览器 localStorage，不在行 config 里） |
-| `glass-theme` | 毛玻璃主题 | 无行 config；整窗开关、玻璃浓度/模糊、玻璃配色（内置 6 + 自定义多套保存）、顶部标题栏毛玻璃、底部 A/B/C 模式在「设置 → 毛玻璃主题」里调，偏好存浏览器 localStorage + cookie |
+| `glass-theme` | 毛玻璃主题 | 无行 config；整窗开关、玻璃浓度、浮层/Dock 局部模糊、玻璃配色（内置 6 + 自定义多套保存）、顶部标题栏毛玻璃、底部 A/B/C 模式在「设置 → 毛玻璃主题」里调，偏好存浏览器 localStorage + cookie |
 | `global-todo` | 全局待办 | `storePath`、`dispatchDir`、`activityLimit`、`requireExistingFiles`、`guidance`、`toolGroups`、`browseRoot`、`sync.dir`、`sync.intervalMinutes` |
 | `dsh-tips` | 便笺 | `home`（空 = `$DSH_HOME/dsh-tips/notes.json`） |
 | `sch-skills` | 技能管理 | `catalogUrl`（空 = 本插件仓库 `main` 分支 `catalog.json`）、`home`、`skillsDir`、`stateDir`（调试/测试用） |

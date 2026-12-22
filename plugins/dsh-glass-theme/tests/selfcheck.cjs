@@ -27,6 +27,19 @@ const elements = new Map();
 const attrs = new Map();
 const localStorageMap = new Map();
 const cookieMap = new Map();
+const docListeners = [];
+const winListeners = [];
+
+function trackListener(list, add) {
+  return (type, listener) => {
+    if (add) {
+      list.push({ type, listener });
+    } else {
+      const index = list.findIndex((item) => item.type === type && item.listener === listener);
+      if (index >= 0) list.splice(index, 1);
+    }
+  };
+}
 
 global.window = {
   __ModuleLoader__: {
@@ -38,6 +51,8 @@ global.window = {
     removeItem(key) { localStorageMap.delete(key); },
   },
   location: { reload() {} },
+  addEventListener: trackListener(winListeners, true),
+  removeEventListener: trackListener(winListeners, false),
 };
 
 const documentStub = {
@@ -62,6 +77,9 @@ const documentStub = {
     };
   },
   getElementById(id) { return elements.has(id) ? elements.get(id) : null; },
+  querySelector() { return null; },
+  addEventListener: trackListener(docListeners, true),
+  removeEventListener: trackListener(docListeners, false),
 };
 Object.defineProperty(documentStub, 'cookie', {
   get() {
@@ -149,11 +167,15 @@ for (const selector of ['--dsh-glass-scene-1: #1d2d57', '--dsh-glass-glow-4: #ff
 assert.ok(css.includes('linear-gradient(135deg, var(--dsh-glass-scene-1) 0%, var(--dsh-glass-scene-2) 48%, var(--dsh-glass-scene-3) 100%)'), 'the window scene follows the selected glass palette variables');
 assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-glow-1) 95%, transparent)'), 'dark scene glows derive from palette glow colours');
 assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #f7f9ff)'), 'light scene derives a pastel version from the same palette');
-assert.ok(css.includes('--dsh-glass-scroll-top') && css.includes('--dsh-glass-scroll-h'), 'bottom mode A pins its mask to the scroll viewport');
-assert.ok(source.includes('updateConversationFade') && source.includes('--dsh-glass-scroll-top'), 'bottom mode A tracks scrollTop/clientHeight at runtime');
-assert.ok(css.includes('var(--dsh-glass-fade-start, calc(100% - 232px))') && css.includes('var(--dsh-glass-fade-end, calc(100% - 134px))'), 'bottom mode A mask boundaries come from dynamic fade vars');
+assert.ok(css.includes('data-dsh-glass-bottom="a"') && css.includes('mask-repeat: no-repeat !important'), 'bottom mode A uses a viewport-sized mask on the content viewArea');
+assert.ok(source.includes("const maskPosition = '0px ' + body.scrollTop + 'px'") && source.includes("const maskImage = 'linear-gradient"), 'mode A updates only the viewArea inline mask from scrollTop and the measured gap');
+assert.ok(!css.includes('--dsh-glass-scroll-top') && !css.includes('--dsh-glass-scroll-h') && !css.includes('--dsh-glass-fade-start') && !css.includes('--dsh-glass-fade-end'), 'there are no inherited fade variables on the document root');
+assert.ok(!source.includes("html.style.setProperty('--dsh-glass-scroll-top'") && !source.includes("html.style.setProperty('--dsh-glass-bottom-gap'"), 'scroll updates never write inherited variables on <html>');
 assert.ok(css.includes('var(--dsh-glass-bottom-gap, 72px)'), 'dock / scrim bands shrink to the dynamic button-to-composer gap');
+assert.ok(source.includes("gapSeat.style.setProperty('--dsh-glass-bottom-gap'"), 'the B/C gap is scoped to the small composerSeat subtree');
 assert.ok(source.includes('lowestBottom') && source.includes('toBottom') && source.includes('_mark') && source.includes('composerTop'), 'fade gap is measured from content controls while floating jump buttons are ignored');
+assert.ok(source.includes('scheduleConversationFade') && source.includes('requestAnimationFrame') && source.includes('stopConversationFade'), 'scroll-driven fade work is rAF-throttled and removable');
+assert.ok(source.includes('if (!currentPrefs.enabled || fadeListenersInstalled') && source.includes('removeEventListener'), 'fade listeners are gated by the enabled theme and removed when off');
 assert.ok(!css.includes('[class*="_sidebarCol"] [class*="_newSession"]'), 'new-session styling is scoped to the button, not its nested labels');
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
 for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {
@@ -161,13 +183,15 @@ for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBod
 }
 assert.ok(!css.includes('--dsw-alias-label-primary:') && !css.includes('--dsw-alias-label-primary :'), 'does not override the ink tokens');
 
-// Whole-window single sheet: only the app frame carries the backdrop blur; the
-// structural modules and inner trays must not grow their own frosted panes.
+// Whole-window single static sheet: the app frame paints the tint once; no live
+// whole-window backdrop blur. Structural modules and inner trays stay transparent.
 const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: match[1].trim(), body: match[2] }));
 const sheet = blocks.find((block) => block.selector.includes('_frame') && block.selector.includes('_sidebarCol'));
 assert.ok(sheet, 'a single selector picks the whole app frame');
-assert.ok(/backdrop-filter:\s*blur\(var\(--dsh-glass-blur\)\)/.test(sheet.body), 'the app frame carries the one whole-window blur');
+assert.ok(!/backdrop-filter\s*:/.test(sheet.body), 'the app frame is a static sheet: no live whole-window backdrop blur');
 assert.ok(sheet.body.includes('var(--dsh-glass-sheen)'), 'the sheet owns the shared soft sheen');
+const tooltipRule = blocks.find((block) => block.selector.includes('role="tooltip"'));
+assert.ok(tooltipRule && !/backdrop-filter\s*:\s*blur\(/.test(tooltipRule.body) && tooltipRule.body.includes('94%'), 'tooltip/hover-card glass is densely tinted without a live backdrop blur');
 assert.ok(!css.includes('--dsh-glass-noise') && !css.includes('feTurbulence') && !css.includes('background-blend-mode'), 'the material is clean and smooth: no grain/noise texture');
 assert.ok(css.includes('radial-gradient(60vw 62vh at 12% 18%'), 'the dark scene keeps the clean blue–violet–teal field shape');
 for (const moduleToken of ['_sidebarCol', '_rightbarCol', 'header[class*="_header"]', '_composerStack', '_paneCard']) {
@@ -206,6 +230,10 @@ assert.ok(dictionaries['settings.glass-theme'].zh.presetRose && dictionaries['se
 const api = window.__DSH_GLASS_THEME__;
 assert.ok(api, 'test/preview seam is present');
 assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
+const listenerCount = (list, type) => list.filter((item) => item.type === type).length;
+assert.strictEqual(listenerCount(docListeners, 'scroll'), 1, 'an enabled theme installs exactly one scroll listener');
+assert.strictEqual(listenerCount(winListeners, 'resize'), 1, 'an enabled theme installs one resize listener');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-scroll-top'), '', 'enabling never writes fade state onto the root style');
 
 api.setPrefs({ alpha: 70, blur: 30 });
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.7');
@@ -257,9 +285,12 @@ assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titleba
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '', 'switching off removes the inline opacity');
 assert.strictEqual(api.readPrefs().enabled, false, 'disabled preference is readable');
 assert.ok(document.getElementById('dsh-glass-theme-sheet'), 'stylesheet stays ready for re-enabling');
+assert.strictEqual(listenerCount(docListeners, 'scroll'), 0, 'disabling removes the scroll listener');
+assert.strictEqual(listenerCount(winListeners, 'resize'), 0, 'disabling removes the resize listener');
 
 api.setPrefs({ enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), 'on');
+assert.strictEqual(listenerCount(docListeners, 'scroll'), 1, 're-enabling restores the scroll listener');
 
 // Cookie fallback survives a local port change (new origin => empty localStorage).
 localStorageMap.clear();
@@ -273,6 +304,8 @@ assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-
 const sheetEffect = effects.find((item) => item.label === 'glass-theme: stylesheet');
 assert.ok(sheetEffect && typeof sheetEffect.cleanup === 'function', 'stylesheet effect has a cleanup');
 sheetEffect.cleanup();
+assert.strictEqual(listenerCount(docListeners, 'scroll'), 0, 'teardown removes the scroll listener');
+assert.strictEqual(listenerCount(winListeners, 'resize'), 0, 'teardown removes the resize listener');
 assert.strictEqual(document.getElementById('dsh-glass-theme-sheet'), null, 'teardown removes the stylesheet');
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), null, 'teardown removes the attribute');
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), null, 'teardown removes the bottom-mode attribute');

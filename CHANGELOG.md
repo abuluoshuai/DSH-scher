@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.68 — 2026-12-23
+
+- **`dsh-glass-theme` 0.1.7：滚动/点击卡顿的主要性能根因修复**
+  - **整窗静态化**：去掉 `_frame` 的整窗实时 `backdrop-filter`，保留静态底色 + 柔光 + 亮边；连续动画/输入光标不再导致整窗每帧重模糊。隔离测试空闲从 ~10fps 恢复 ~60fps。
+  - **滚动只动 `_viewArea` 内联 mask**：不再把 `scrollTop`/动态 fade 边界写到 `<html>`（旧实现每次滚动触发整棵会话子树重算：32 次滚轮 RecalcStyleCount ≈3,063、RecalcStyleDuration ≈6.6s）。现在 rAF 节流更新 `mask-position`，gap 变化才重建 `mask-image`；B/C 的 gap 仅写 `composerSeat` 子树。滚动实测 p50 16.7ms / p95 ~50ms（旧 p50 100ms / p95 300ms），动态按钮保护保留。
+  - **关闭主题即停监听**：`scroll`/`resize` 仅在主题开启时注册；关闭/卸载移除并清空内联 mask/gap。关闭状态刷新也不会挂监听（实测 active listener 2 → 0 → 0 → 2）。
+  - **tooltip / hovercard 去实时模糊**：94% 静态玻璃 tint，保留亮边与 sheen；点击/悬停延迟明显下降（实测 event duration 约 160ms → 约 88ms；整窗模糊消除前为 272–320ms）。
+  - 设置文案、README/模块说明、自检同步更新；`verify` 通过后安装到本地 profile 并推送。
+
 ## 0.9.67 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.6：修复底部渐隐/模糊覆盖消息操作按钮（复制/点赞/点踩/分享）**
