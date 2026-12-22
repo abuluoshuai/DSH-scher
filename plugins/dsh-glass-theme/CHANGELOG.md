@@ -1,5 +1,26 @@
 # 更新记录
 
+## 0.1.5 — 2026-12-22（本地验证版，未推送）
+
+- **便笺墙卡片毛玻璃化**：`.dsh-tips-root .tips-card` 改为保留便签色相的毛玻璃卡：`--nc-bg` 46% tint + 斜向高光 + 柔和 blur + 便签强调色 hairline + 内高光/阴影；hover 仍抬起并保留原 `--nc-soft` 光晕。不再是不透明深色块，观感与便笺「钉到桌面」的玻璃卡一致（桌面置顶窗本身已玻璃，不在此插件控制范围）。
+- **玻璃配色系统**：
+  - 新增 6 套内置配色（默认 **极光蓝紫**）：极光蓝紫 / 玫瑰暮光 / 青岚薄荷 / 琥珀日落 / 冰蓝星雾 / 森夜极光。每套 7 个颜色（3 个底色渐变 + 4 个光斑），驱动整窗背后环境光色场与设置预览；浅色主题自动从同一组颜色混出粉彩版本。
+  - 设置页新增「玻璃配色」卡：3 列色板卡（hover/选中高亮），点选立即应用并持久化。
+  - **自定义配色**：点「新建自定义配色」→ 填名称 + 7 个颜色选择器（底色起点/中段/终点，光斑左上/右下/右上/左下）→ 实时预览 → 保存并应用。可重复新建、保存多套（最多 16 套、名称最多 32 字）；我的配色卡片支持再次应用、编辑、删除；删除当前选中的自定义配色自动回落到极光蓝紫。未知/非法颜色自动回落 Aurora。
+  - 新增 CSS 变量 `--dsh-glass-scene-1..3`、`--dsh-glass-glow-1..4` 驱动 body / 预览 / 自定义色板；`glassPresetId`、`glassPresets` 随其它偏好存入 localStorage + cookie。
+- 自检更新：预置配色变量应用、自定义颜色校验/非法回退、多套保存、删除后回落、未知配色回落、持久化默认值（含 glassPresetId / glassPresets）与相关 CSS 钩子/便笺玻璃规则。
+
+## 0.1.4 — 2026-12-22（本地验证版，未推送）
+
+- **底部滚动三方案做成设置选项**：`bottomMode` = `a`（内容渐隐，默认）/ `b`（Dock 玻璃带）/ `c`（同色渐隐遮罩），设置页新增可点选的 A/B/C 单选卡片；偏好随其它设置一起持久化，验证后再决定保留哪个。
+  - A 使用 `viewArea` 的 `mask-image`；由 scroll/resize 监听把视口高度与 `scrollTop` 写入 `--dsh-glass-scroll-h` / `--dsh-glass-scroll-top`，使 100px 渐隐带始终贴在视口底部，不遮 composer，也不影响 sticky composer。
+  - B 在 composerSeat 上生成向上延伸 72px 的渐入伪元素（tint + backdrop blur + mask）；C 用同色 64%→96% 渐变 scrim；两者均只影响底部过渡。
+- **悬浮提示美化**：`[role="tooltip"]`（展开底部面板等）与 `_compact _copyable` 会话悬浮卡片改用同家族 84% 玻璃 tint + 柔和 blur + 亮边/阴影，替换原来的不透明深灰块。
+- **行内 code 底色美化**：`[data-conversation-content] code:not(pre code)` 的背景从深色实底换成 11% label-primary 透明 tint + hairline + 内高光；不改文字颜色、字重与语法高亮。代码块、表格等其它 Markdown 样式不动。
+- **主面板页去黑底**：`_mainPanel` 透明；自动化任务 (`_page`)、便笺 (`dsh-tips-root`)、技能 (`sch-skills-root`)、演示文稿 (`ppt-workbench`) 的根背景透明；`_pageBar::before` 的不透明顶栏遮罩透明；技能 `.ss-card` 从深色渐变卡片改为淡玻璃内嵌层（便笺保留自身彩色卡片）。
+- **顶部标题栏可选项**：新增 `titlebarGlass`（默认开启，仅 Windows 桌面版）：`[data-windows-titlebar]` 下把 `frame::before` 标题栏条设为透明（保留拖拽与细线），让它显示同一块玻璃；通过匹配 preload 探针 span 把原生 `titleBarOverlay` 颜色变成透明，并在 body style 上设探针变量触发 preload 重新发送窗口外观。关闭选项即恢复原生不透明标题栏。
+- 自检扩展到 2 个开关 / 3 个底部模式、默认值、切换、持久化、未知模式回退、titlebar 属性、新样式钩子与单层玻璃/无噪点/无 Markdown 文字色改动等断言。
+
 ## 0.1.3 — 2026-12-22
 
 - **顶部与左下角细节融合到整窗玻璃中。**

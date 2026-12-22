@@ -140,6 +140,17 @@ for (const selector of ['_frame', '_sidebarCol', '_rightbarCol', '_header', '_co
 for (const selector of ['[class*="_logoRow"]', 'button[class*="_newSession"]', 'button[data-rw-ide-toggle]', '[class*="_scrollFade"]', '[class*="_scrollArea"]']) {
   assert.ok(css.includes(selector), 'top-left / top-chip / sidebar-fade integration is present: ' + selector);
 }
+for (const selector of ['[role="tooltip"]', '[class*="_compact"][class*="_copyable"]', 'code:not(pre code)', '[class*="dsh-tips-root"]', '[class*="sch-skills-root"]', '[class*="ppt-workbench"]', 'data-dsh-glass-bottom="a"', 'data-dsh-glass-bottom="b"', 'data-dsh-glass-bottom="c"', 'data-windows-titlebar', '--dsw-specific-sidebar-fill', '.dgt-mode']) {
+  assert.ok(css.includes(selector), 'new floating / inline-code / panel / bottom-mode / titlebar feature is present: ' + selector);
+}
+for (const selector of ['--dsh-glass-scene-1: #1d2d57', '--dsh-glass-glow-4: #ff895e', '.dsh-tips-root .tips-card', '.dgt-preset-scene', '.dgt-editor-preview', '.dgt-add-preset']) {
+  assert.ok(css.includes(selector), 'glass palette / tips glass feature is present: ' + selector);
+}
+assert.ok(css.includes('linear-gradient(135deg, var(--dsh-glass-scene-1) 0%, var(--dsh-glass-scene-2) 48%, var(--dsh-glass-scene-3) 100%)'), 'the window scene follows the selected glass palette variables');
+assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-glow-1) 95%, transparent)'), 'dark scene glows derive from palette glow colours');
+assert.ok(css.includes('color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #f7f9ff)'), 'light scene derives a pastel version from the same palette');
+assert.ok(css.includes('--dsh-glass-scroll-top') && css.includes('--dsh-glass-scroll-h'), 'bottom mode A pins its mask to the scroll viewport');
+assert.ok(source.includes('updateConversationFade') && source.includes('--dsh-glass-scroll-top'), 'bottom mode A tracks scrollTop/clientHeight at runtime');
 assert.ok(!css.includes('[class*="_sidebarCol"] [class*="_newSession"]'), 'new-session styling is scoped to the button, not its nested labels');
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
 for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {
@@ -155,8 +166,7 @@ assert.ok(sheet, 'a single selector picks the whole app frame');
 assert.ok(/backdrop-filter:\s*blur\(var\(--dsh-glass-blur\)\)/.test(sheet.body), 'the app frame carries the one whole-window blur');
 assert.ok(sheet.body.includes('var(--dsh-glass-sheen)'), 'the sheet owns the shared soft sheen');
 assert.ok(!css.includes('--dsh-glass-noise') && !css.includes('feTurbulence') && !css.includes('background-blend-mode'), 'the material is clean and smooth: no grain/noise texture');
-assert.ok(css.includes('linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%)') && css.includes('radial-gradient(60vw 62vh at 12% 18%'), 'the dark scene matches the clean blue–violet–teal preview field');
-assert.ok(css.includes('linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%)'), 'the light scene has a matching pastel field');
+assert.ok(css.includes('radial-gradient(60vw 62vh at 12% 18%'), 'the dark scene keeps the clean blue–violet–teal field shape');
 for (const moduleToken of ['_sidebarCol', '_rightbarCol', 'header[class*="_header"]', '_composerStack', '_paneCard']) {
   const moduleBlocks = blocks.filter((block) => block.selector.includes(moduleToken) && !block.selector.includes('_frame'));
   assert.ok(moduleBlocks.length > 0, 'has transparent structural rules for ' + moduleToken);
@@ -167,8 +177,16 @@ for (const moduleToken of ['_sidebarCol', '_rightbarCol', 'header[class*="_heade
 }
 const sidebarRule = blocks.find((block) => block.selector.includes('[class*="_sidebarCol"]') && !block.selector.includes('_frame') && block.body.includes('background-color: transparent !important'));
 assert.ok(sidebarRule && sidebarRule.body.includes('background-color: transparent !important'), 'the sidebar is cut out of the single sheet, not a second glass pane');
+const inlineCodeRule = blocks.find((block) => block.selector.includes('code:not(pre code)'));
+assert.ok(inlineCodeRule, 'inline code chip rule exists');
+assert.ok(!/(?:^|;)\s*color\s*:/.test(inlineCodeRule.body), 'inline code only softens its background/border; the palette text colour is untouched');
+assert.ok(inlineCodeRule.body.includes('background-color: color-mix('), 'inline code background becomes a translucent glass tint');
 
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), 'on', 'theme is enabled by default');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), 'a', 'bottom mode A is the default');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titlebar'), 'on', 'glass titlebar is enabled by default');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-scene-1'), '#1d2d57', 'Aurora scene colours are applied by default');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-glow-1'), '#4b79ff');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.48');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '28px');
 
@@ -179,39 +197,74 @@ assert.strictEqual(section.meta.label(), '毛玻璃主题', 'section label is lo
 assert.strictEqual(section.meta.locale, 'settings.glass-theme');
 assert.ok(dictionaries['settings.glass-theme'] && dictionaries['settings.glass-theme'].en, 'English dictionary is registered');
 assert.ok(dictionaries['settings.glass-theme'].zh.intro.includes('Markdown'), 'Chinese intro explains the Markdown boundary');
+assert.ok(dictionaries['settings.glass-theme'].zh.bottomA && dictionaries['settings.glass-theme'].en.bottomAHint, 'bottom A/B/C option labels are localised');
+assert.ok(dictionaries['settings.glass-theme'].zh.presetRose && dictionaries['settings.glass-theme'].en.newPreset, 'glass palette labels are localised');
 
 const api = window.__DSH_GLASS_THEME__;
 assert.ok(api, 'test/preview seam is present');
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28 });
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
 
 api.setPrefs({ alpha: 70, blur: 30 });
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '0.7');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '30px');
 let stored = JSON.parse(localStorageMap.get('dsh.glass-theme.prefs.v1'));
-assert.deepStrictEqual(stored, { enabled: true, alpha: 70, blur: 30 });
+assert.deepStrictEqual(stored, { enabled: true, alpha: 70, blur: 30, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
 assert.ok(cookieMap.has('dsh.glass-theme.prefs.v1'), 'cookie mirror is written');
 const cookieValue = decodeURIComponent(cookieMap.get('dsh.glass-theme.prefs.v1'));
-assert.deepStrictEqual(JSON.parse(cookieValue), { enabled: true, alpha: 70, blur: 30 });
+assert.deepStrictEqual(JSON.parse(cookieValue), { enabled: true, alpha: 70, blur: 30, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
 
 api.setPrefs({ alpha: 1, blur: 999 });
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 24, blur: 40 }, 'alpha and blur are clamped');
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 24, blur: 40, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] }, 'alpha and blur are clamped');
+
+api.setPrefs({ glassPresetId: 'rose' });
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-scene-1'), '#3a1d4d', 'selecting a built-in palette applies its base colours');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-glow-1'), '#ff6fa8', 'selecting a built-in palette applies its glow colours');
+const customColors = { base1: '#112233', base2: '#334455', base3: '#556677', glow1: '#778899', glow2: '#99aabb', glow3: '#bbccdd', glow4: '#ddeeff' };
+api.setPrefs({ glassPresets: [{ id: 'custom-test-1', name: '测试配色', colors: customColors }], glassPresetId: 'custom-test-1' });
+assert.strictEqual(api.getPrefs().glassPresetId, 'custom-test-1', 'a custom palette can be saved and selected');
+assert.strictEqual(api.getPrefs().glassPresets.length, 1);
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-scene-1'), '#112233', 'custom palette colours drive the scene variables');
+assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-glow-4'), '#ddeeff');
+api.setPrefs({ glassPresets: [
+  { id: 'custom-test-1', name: '测试配色', colors: customColors },
+  { id: 'custom-test-2', name: '第二套', colors: { ...customColors, base1: '#abcdef', glow1: 'not-a-color' } },
+] });
+assert.strictEqual(api.getPrefs().glassPresets.length, 2, 'multiple custom palettes can be stored');
+assert.strictEqual(api.getPrefs().glassPresets[1].name, '第二套');
+assert.strictEqual(api.getPrefs().glassPresets[1].colors.base1, '#abcdef');
+assert.strictEqual(api.getPrefs().glassPresets[1].colors.glow1, '#4b79ff', 'invalid custom colours fall back to Aurora');
+api.setPrefs({ glassPresetId: 'does-not-exist' });
+assert.strictEqual(api.getPrefs().glassPresetId, 'aurora', 'an unknown glass palette falls back to Aurora');
+api.setPrefs({ glassPresets: [], glassPresetId: 'aurora' });
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 24, blur: 40, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] }, 'custom palettes can be removed again');
+
+api.setPrefs({ bottomMode: 'b', titlebarGlass: false });
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), 'b', 'bottom mode B is applied live');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titlebar'), null, 'titlebar option can be switched off');
+api.setPrefs({ bottomMode: 'c', titlebarGlass: true });
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), 'c', 'bottom mode C is applied live');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titlebar'), 'on', 'titlebar option can be switched back on');
+api.setPrefs({ bottomMode: 'nope' });
+assert.strictEqual(api.getPrefs().bottomMode, 'a', 'unknown bottom modes fall back to the default');
 
 api.setPrefs({ enabled: false });
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), null, 'switching off removes the theme attribute');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), null, 'switching off removes the bottom-mode attribute');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titlebar'), null, 'switching off removes the titlebar attribute');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-alpha'), '', 'switching off removes the inline opacity');
 assert.strictEqual(api.readPrefs().enabled, false, 'disabled preference is readable');
 assert.ok(document.getElementById('dsh-glass-theme-sheet'), 'stylesheet stays ready for re-enabling');
 
-api.setPrefs({ enabled: true, alpha: 48, blur: 28 });
+api.setPrefs({ enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] });
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), 'on');
 
 // Cookie fallback survives a local port change (new origin => empty localStorage).
 localStorageMap.clear();
 const fromCookie = api.readPrefs();
-assert.deepStrictEqual(fromCookie, { enabled: true, alpha: 48, blur: 28 }, 'cookie fallback restores preferences when localStorage is empty');
+assert.deepStrictEqual(fromCookie, { enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] }, 'cookie fallback restores preferences when localStorage is empty');
 
 api.resetPrefs();
-assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28 }, 'reset returns to defaults');
+assert.deepStrictEqual(api.getPrefs(), { enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] }, 'reset returns to defaults');
 assert.strictEqual(document.documentElement.style.getPropertyValue('--dsh-glass-blur'), '28px');
 
 const sheetEffect = effects.find((item) => item.label === 'glass-theme: stylesheet');
@@ -219,5 +272,7 @@ assert.ok(sheetEffect && typeof sheetEffect.cleanup === 'function', 'stylesheet 
 sheetEffect.cleanup();
 assert.strictEqual(document.getElementById('dsh-glass-theme-sheet'), null, 'teardown removes the stylesheet');
 assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-theme'), null, 'teardown removes the attribute');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-bottom'), null, 'teardown removes the bottom-mode attribute');
+assert.strictEqual(document.documentElement.getAttribute('data-dsh-glass-titlebar'), null, 'teardown removes the titlebar attribute');
 
-console.log('glass-theme selfcheck ok: one smooth whole-window sheet, no grain, preview-matched scene, palette-derived tint, settings, defaults, persistence, clamping, teardown');
+console.log('glass-theme selfcheck ok: one smooth sheet, preview-matched scene, tooltips/inline-code/panels/titlebar hooks, bottom modes A/B/C, settings, persistence, clamping, teardown');

@@ -17,7 +17,22 @@ window.__ModuleLoader__.load({
     const LOCALE_NS = 'settings.glass-theme';
     const STYLE_ID = 'dsh-glass-theme-sheet';
     const PREFS_KEY = 'dsh.glass-theme.prefs.v1';
-    const DEFAULTS = { enabled: true, alpha: 48, blur: 28 };
+    const DEFAULTS = { enabled: true, alpha: 48, blur: 28, bottomMode: 'a', titlebarGlass: true, glassPresetId: 'aurora', glassPresets: [] };
+    const BOTTOM_MODES = ['a', 'b', 'c'];
+    const GLASS_PRESETS = [
+      { id: 'aurora', colors: { base1: '#1d2d57', base2: '#3f2a60', base3: '#133f3d', glow1: '#4b79ff', glow2: '#b058ff', glow3: '#1ec4b8', glow4: '#ff895e' } },
+      { id: 'rose', colors: { base1: '#3a1d4d', base2: '#6b2a55', base3: '#2a1738', glow1: '#ff6fa8', glow2: '#c05cff', glow3: '#ffb86b', glow4: '#6f7dff' } },
+      { id: 'mint', colors: { base1: '#0f333c', base2: '#15525a', base3: '#0d2c3d', glow1: '#2fd6c2', glow2: '#3f8dff', glow3: '#b7f26d', glow4: '#2bb3d8' } },
+      { id: 'amber', colors: { base1: '#3d2416', base2: '#6b371c', base3: '#2a1a25', glow1: '#ffb347', glow2: '#ff6b5e', glow3: '#ffd27a', glow4: '#9a5cff' } },
+      { id: 'frost', colors: { base1: '#17253e', base2: '#2b3b60', base3: '#101f33', glow1: '#7db7ff', glow2: '#a8d8ff', glow3: '#c6b8ff', glow4: '#67e0e0' } },
+      { id: 'forest', colors: { base1: '#0f2a24', base2: '#1b3a2f', base3: '#0c1f2c', glow1: '#43d17a', glow2: '#2ab6a6', glow3: '#b6e36a', glow4: '#4a7dff' } },
+    ];
+    const PRESET_COLOR_KEYS = ['base1', 'base2', 'base3', 'glow1', 'glow2', 'glow3', 'glow4'];
+    const PRESET_COLOR_FIELDS = [
+      ['base1', 'colorBase1'], ['base2', 'colorBase2'], ['base3', 'colorBase3'],
+      ['glow1', 'colorGlow1'], ['glow2', 'colorGlow2'], ['glow3', 'colorGlow3'], ['glow4', 'colorGlow4'],
+    ];
+    const AURORA_COLORS = GLASS_PRESETS[0].colors;
 
     const CSS = `
 /* DSH glass-theme — one smooth, clean glass sheet for the whole window (no grain) */
@@ -32,6 +47,13 @@ html[data-dsh-glass-theme="on"] {
   --dsh-glass-shadow: 0 30px 64px -30px rgba(0,0,0,.75), 0 12px 24px -14px rgba(0,0,0,.5);
   --dsh-glass-soft-shadow: 0 18px 36px -22px rgba(0,0,0,.55), 0 4px 10px -6px rgba(0,0,0,.25);
   --dsh-glass-sheen: linear-gradient(135deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 18%, rgba(255,255,255,.01) 32%, rgba(255,255,255,0) 44%);
+  --dsh-glass-scene-1: #1d2d57;
+  --dsh-glass-scene-2: #3f2a60;
+  --dsh-glass-scene-3: #133f3d;
+  --dsh-glass-glow-1: #4b79ff;
+  --dsh-glass-glow-2: #b058ff;
+  --dsh-glass-glow-3: #1ec4b8;
+  --dsh-glass-glow-4: #ff895e;
 }
 body:not([data-ds-dark-theme]) {
   --dsh-glass-edge: rgba(255,255,255,.68);
@@ -44,32 +66,25 @@ body:not([data-ds-dark-theme]) {
   --dsh-glass-sheen: linear-gradient(135deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.24) 20%, rgba(255,255,255,.04) 36%, rgba(255,255,255,0) 48%);
 }
 
-/* the clean scene behind the glass, matching the settings preview: vivid blue → violet → teal fields, no grain */
+/* the clean scene behind the glass, driven by the selected glass palette (default = Aurora) */
 html[data-dsh-glass-theme="on"] body {
-  background-color: #1d2d57 !important;
+  background-color: var(--dsh-glass-scene-1) !important;
   background-image:
-    radial-gradient(60vw 62vh at 12% 18%, rgba(75,121,255,.95), transparent 64%),
-    radial-gradient(64vw 66vh at 88% 84%, rgba(176,88,255,.9), transparent 64%),
-    radial-gradient(54vw 56vh at 78% 8%, rgba(30,196,184,.64), transparent 62%),
-    radial-gradient(44vw 46vh at 8% 94%, rgba(255,137,94,.38), transparent 62%),
-    linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%) !important;
+    radial-gradient(60vw 62vh at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 95%, transparent), transparent 64%),
+    radial-gradient(64vw 66vh at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 90%, transparent), transparent 64%),
+    radial-gradient(54vw 56vh at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 64%, transparent), transparent 62%),
+    radial-gradient(44vw 46vh at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 38%, transparent), transparent 62%),
+    linear-gradient(135deg, var(--dsh-glass-scene-1) 0%, var(--dsh-glass-scene-2) 48%, var(--dsh-glass-scene-3) 100%) !important;
   background-attachment: fixed !important;
 }
-html[data-dsh-glass-theme="on"] body[data-ds-dark-theme] {
+html[data-dsh-glass-theme="on"] body:not([data-ds-dark-theme]) {
+  background-color: color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #f7f9ff) !important;
   background-image:
-    radial-gradient(60vw 62vh at 12% 18%, rgba(75,121,255,.95), transparent 64%),
-    radial-gradient(64vw 66vh at 88% 84%, rgba(176,88,255,.9), transparent 64%),
-    radial-gradient(54vw 56vh at 78% 8%, rgba(30,196,184,.64), transparent 62%),
-    radial-gradient(44vw 46vh at 8% 94%, rgba(255,137,94,.38), transparent 62%),
-    linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%) !important;
-}
-body:not([data-ds-dark-theme]) {
-  background-image:
-    radial-gradient(60vw 62vh at 12% 18%, rgba(126,174,255,.94), transparent 64%),
-    radial-gradient(64vw 66vh at 88% 84%, rgba(214,178,255,.88), transparent 64%),
-    radial-gradient(54vw 56vh at 78% 8%, rgba(154,236,228,.78), transparent 62%),
-    radial-gradient(44vw 46vh at 8% 94%, rgba(255,205,176,.72), transparent 62%),
-    linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%) !important;
+    radial-gradient(60vw 62vh at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 55%, #ffffff), transparent 64%),
+    radial-gradient(64vw 66vh at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 52%, #ffffff), transparent 64%),
+    radial-gradient(54vw 56vh at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 48%, #ffffff), transparent 62%),
+    radial-gradient(44vw 46vh at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 46%, #ffffff), transparent 62%),
+    linear-gradient(135deg, color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #ffffff) 0%, color-mix(in srgb, var(--dsh-glass-scene-2) 28%, #ffffff) 48%, color-mix(in srgb, var(--dsh-glass-scene-3) 28%, #ffffff) 100%) !important;
 }
 
 /* ============ ONE SHEET: only the app frame carries the frosted material ============ */
@@ -205,6 +220,135 @@ html[data-dsh-glass-theme="on"] [class*="_sidebarCol"] [class*="_scrollArea"] {
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 52px), transparent 100%) !important;
   mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 52px), transparent 100%) !important;
 }
+
+/* hover cards & tooltips: the same glass family, a touch denser and soft-edged */
+html[data-dsh-glass-theme="on"] [role="tooltip"],
+html[data-dsh-glass-theme="on"] [class*="_compact"][class*="_copyable"][role="button"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 84%, transparent) !important;
+  background-image: var(--dsh-glass-sheen) !important;
+  -webkit-backdrop-filter: blur(calc(var(--dsh-glass-blur) * .8)) saturate(150%) !important;
+  backdrop-filter: blur(calc(var(--dsh-glass-blur) * .8)) saturate(150%) !important;
+  border: 1px solid var(--dsh-glass-edge) !important;
+  box-shadow: 0 16px 36px -20px rgba(0,0,0,.6), 0 6px 16px -10px rgba(0,0,0,.35), inset 0 1px 0 var(--dsh-glass-highlight) !important;
+  color: var(--dsw-alias-label-primary) !important;
+}
+html[data-dsh-glass-theme="on"] [role="tooltip"] {
+  border-radius: 10px !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_compact"][class*="_copyable"][role="button"] {
+  border-radius: 16px !important;
+}
+
+/* inline code chips: swap the opaque codeBackground for a soft translucent tint; text colour stays from the palette */
+html[data-dsh-glass-theme="on"] [data-conversation-content] code:not(pre code) {
+  background-color: color-mix(in srgb, var(--dsw-alias-label-primary) 11%, transparent) !important;
+  border-color: var(--dsh-glass-hairline-strong) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1) !important;
+}
+
+/* main panels (自动化任务 / 便笺 / 技能 / 演示文稿 …): drop the opaque page fills so the glass shows through */
+html[data-dsh-glass-theme="on"] [class*="_mainPanel"] {
+  background-color: transparent !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_mainPanel"] section[class$="_page"],
+html[data-dsh-glass-theme="on"] [class*="dsh-tips-root"],
+html[data-dsh-glass-theme="on"] [class*="sch-skills-root"],
+html[data-dsh-glass-theme="on"] [class*="ppt-workbench"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_pageBar"]::before {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html[data-dsh-glass-theme="on"] [class*="sch-skills-root"] .ss-card {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 22%, transparent) !important;
+  background-image: none !important;
+  border: 1px solid var(--dsh-glass-hairline) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+html[data-dsh-glass-theme="on"] [class*="sch-skills-root"] .ss-card:hover {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
+  border-color: var(--dsh-glass-hairline-strong) !important;
+}
+/* 便笺墙：保留每种便签的色相，把不透明色卡换成带 color tint 的玻璃卡片 */
+html[data-dsh-glass-theme="on"] .dsh-tips-root .tips-card {
+  background-color: color-mix(in srgb, var(--nc-bg) 46%, transparent) !important;
+  background-image: var(--dsh-glass-sheen) !important;
+  border: 1px solid color-mix(in srgb, var(--nc-accent) 40%, var(--dsh-glass-hairline-strong)) !important;
+  border-radius: 14px !important;
+  -webkit-backdrop-filter: blur(calc(var(--dsh-glass-blur) * .55)) saturate(150%) !important;
+  backdrop-filter: blur(calc(var(--dsh-glass-blur) * .55)) saturate(150%) !important;
+  box-shadow: 0 16px 36px -24px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+html[data-dsh-glass-theme="on"] .dsh-tips-root .tips-card:hover {
+  border-color: var(--nc-accent) !important;
+  box-shadow: 0 20px 40px -22px rgba(0,0,0,.55), 0 0 0 3px var(--nc-soft), inset 0 1px 0 rgba(255,255,255,.3) !important;
+  transform: translateY(-2px);
+}
+html[data-dsh-glass-theme="on"] .dsh-tips-root .tips-card:active {
+  transform: translateY(0);
+}
+
+/* Windows Desktop: optionally bring the injected caption/titlebar strip into the same glass */
+html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="on"] [class*="_frame"]:has(> [class*="_sidebarCol"])::before {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: inset 0 -1px 0 var(--dsh-glass-hairline), inset 0 1px 0 var(--dsh-glass-highlight) !important;
+}
+html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="on"] body > span[style*="--dsw-specific-sidebar-fill"] {
+  background-color: rgba(0, 0, 0, 0) !important;
+}
+
+/* ===== bottom scrolling treatments: A content fade · B glass dock · C tinted scrim ===== */
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-content] [class*="_scrollBody"] [class*="_viewArea"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 256px), transparent calc(100% - 152px), transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 256px), transparent calc(100% - 152px), transparent 100%) !important;
+  -webkit-mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
+  mask-size: 100% var(--dsh-glass-scroll-h, 100vh) !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: 0px var(--dsh-glass-scroll-top, 0px) !important;
+  mask-position: 0px var(--dsh-glass-scroll-top, 0px) !important;
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerStack"] [class*="_card"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
+  border-color: var(--dsh-glass-hairline-strong) !important;
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerSeat"],
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerSeat"] {
+  isolation: isolate;
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerSeat"]::before {
+  content: "";
+  position: absolute;
+  inset: -72px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--dsw-alias-bg-layer-2) 18%, transparent) 30%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 58%, transparent) 52%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 78%, transparent) 100%);
+  -webkit-backdrop-filter: blur(calc(var(--dsh-glass-blur) * .85)) saturate(155%);
+  backdrop-filter: blur(calc(var(--dsh-glass-blur) * .85)) saturate(155%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 44px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 44px);
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="b"] [class*="_composerStack"] [class*="_card"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 42%, transparent) !important;
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerSeat"]::before {
+  content: "";
+  position: absolute;
+  inset: -72px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 64%, transparent) 24%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 96%, transparent) 52%, color-mix(in srgb, var(--dsw-alias-bg-layer-1) 98%, transparent) 100%);
+}
+html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="c"] [class*="_composerStack"] [class*="_card"] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 32%, transparent) !important;
+}
+
 html[data-dsh-glass-theme="on"] [class*="_paneCard"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 20%, transparent) !important;
   background-image: none !important;
@@ -273,12 +417,59 @@ html[data-dsh-glass-theme="on"] [class*="_overlay"] > [class*="_panel"] {
 .dgt-btn:hover { background:color-mix(in srgb, var(--dsw-alias-bg-layer-3) 82%, transparent); }
 .dgt-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px; }
 .dgt-note { font-size:11.5px; line-height:18px; color:var(--dsw-alias-label-secondary, #a6a8b4); }
+.dgt-modes { display:flex; flex-direction:column; gap:7px; margin-top:2px; }
+.dgt-mode { display:flex; align-items:flex-start; gap:10px; width:100%; padding:9px 11px; text-align:left; border-radius:11px; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.14)); background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 18%, transparent); color:var(--dsw-alias-label-primary, #f1f2f5); font:inherit; cursor:pointer; transition:background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.dgt-mode:hover { background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 30%, transparent); border-color:var(--dsw-alias-border-l3, rgba(255,255,255,.22)); }
+.dgt-mode.is-active { border-color:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 70%, transparent); background:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 11%, transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.14); }
+.dgt-mode:focus-visible { outline:2px solid var(--dsw-alias-brand-primary, #8b7cf6); outline-offset:2px; }
+.dgt-mode-dot { position:relative; flex:none; width:14px; height:14px; margin-top:3px; border-radius:50%; border:1.5px solid var(--dsw-alias-border-l3, rgba(255,255,255,.3)); }
+.dgt-mode.is-active .dgt-mode-dot { border-color:var(--dsw-alias-brand-primary, #8b7cf6); }
+.dgt-mode.is-active .dgt-mode-dot::after { content:""; position:absolute; inset:2.5px; border-radius:50%; background:var(--dsw-alias-brand-primary, #8b7cf6); }
+.dgt-mode-body { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.dgt-mode-title { font-size:12.5px; line-height:18px; font-weight:600; color:var(--dsw-alias-label-primary, #f1f2f5); }
+.dgt-mode-hint { font-size:11.5px; line-height:17px; color:var(--dsw-alias-label-secondary, #a6a8b4); }
+.dgt-presets { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:9px; margin-top:4px; }
+.dgt-preset { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.dgt-preset-btn { position:relative; display:flex; flex-direction:column; padding:0; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.14)); border-radius:12px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 22%, transparent); overflow:hidden; cursor:pointer; font:inherit; color:var(--dsw-alias-label-primary, #f1f2f5); text-align:left; transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.dgt-preset-btn:hover { border-color:var(--dsw-alias-border-l3, rgba(255,255,255,.26)); transform:translateY(-1px); }
+.dgt-preset-btn.is-active { border-color:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 72%, transparent); box-shadow:0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 60%, transparent), 0 10px 24px -18px rgba(0,0,0,.5); }
+.dgt-preset-scene { position:relative; display:block; width:100%; height:52px; overflow:hidden; background:linear-gradient(135deg, var(--sw-b1, #1d2d57) 0%, var(--sw-b2, #3f2a60) 48%, var(--sw-b3, #133f3d) 100%); }
+.dgt-preset-scene::before { content:""; position:absolute; inset:-22%; background:radial-gradient(circle at 12% 18%, var(--sw-g1, #4b79ff), transparent 41%), radial-gradient(circle at 88% 84%, var(--sw-g2, #b058ff), transparent 44%), radial-gradient(circle at 78% 8%, var(--sw-g3, #1ec4b8), transparent 42%), radial-gradient(circle at 8% 94%, var(--sw-g4, #ff895e), transparent 40%); filter:blur(7px); }
+.dgt-preset-scene::after { content:""; position:absolute; inset:9px 10px 7px; border-radius:8px; border:1px solid rgba(255,255,255,.42); background:linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 46%); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -10px rgba(0,0,0,.5); }
+.dgt-preset-name { display:flex; align-items:center; gap:5px; padding:6px 8px 7px; font-size:11.5px; line-height:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dgt-preset-name::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--dsw-alias-border-l3, rgba(255,255,255,.25)); flex:none; }
+.dgt-preset-btn.is-active .dgt-preset-name::before { background:var(--dsw-alias-brand-primary, #8b7cf6); box-shadow:0 0 8px var(--dsw-alias-brand-primary, #8b7cf6); }
+.dgt-preset-actions { display:flex; gap:4px; justify-content:flex-end; }
+.dgt-mini-btn { height:22px; padding:0 7px; border-radius:6px; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.14)); background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 26%, transparent); color:var(--dsw-alias-label-secondary, #a6a8b4); font:inherit; font-size:10.5px; cursor:pointer; }
+.dgt-mini-btn:hover { color:var(--dsw-alias-label-primary, #f1f2f5); border-color:var(--dsw-alias-border-l3, rgba(255,255,255,.26)); }
+.dgt-mini-btn.dgt-danger:hover { color:#ff9b9b; border-color:rgba(255,120,120,.4); }
+.dgt-add-preset { width:100%; margin-top:8px; height:32px; border-radius:9px; border:1px dashed var(--dsw-alias-border-l2, rgba(255,255,255,.2)); background:transparent; color:var(--dsw-alias-label-secondary, #a6a8b4); font:inherit; font-size:12px; cursor:pointer; }
+.dgt-add-preset:hover { color:var(--dsw-alias-label-primary, #f1f2f5); border-color:var(--dsw-alias-brand-primary, #8b7cf6); background:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 8%, transparent); }
+.dgt-custom-empty { font-size:11.5px; line-height:18px; color:var(--dsw-alias-label-secondary, #a6a8b4); padding:4px 0; }
+.dgt-editor { display:flex; flex-direction:column; gap:10px; padding:11px; border-radius:12px; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.16)); background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 16%, transparent); margin-top:8px; }
+.dgt-editor-title { font-size:12.5px; line-height:18px; font-weight:600; color:var(--dsw-alias-label-primary, #f1f2f5); }
+.dgt-field { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--dsw-alias-label-secondary, #a6a8b4); }
+.dgt-input { height:30px; border-radius:8px; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.18)); background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 40%, transparent); color:var(--dsw-alias-label-primary, #f1f2f5); font:inherit; font-size:12px; padding:0 9px; outline:none; }
+.dgt-input:focus { border-color:var(--dsw-alias-brand-primary, #8b7cf6); }
+.dgt-colors { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
+.dgt-color { display:flex; flex-direction:column; gap:3px; min-width:0; font-size:10.5px; line-height:15px; color:var(--dsw-alias-label-secondary, #a6a8b4); }
+.dgt-color input { width:100%; height:28px; padding:0; border-radius:7px; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.18)); background:transparent; cursor:pointer; }
+.dgt-editor-preview { position:relative; height:82px; border-radius:10px; overflow:hidden; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.18)); background:linear-gradient(135deg, var(--sw-b1, #1d2d57) 0%, var(--sw-b2, #3f2a60) 48%, var(--sw-b3, #133f3d) 100%); }
+.dgt-editor-preview::before { content:""; position:absolute; inset:-24%; background:radial-gradient(circle at 12% 18%, var(--sw-g1, #4b79ff), transparent 42%), radial-gradient(circle at 88% 84%, var(--sw-g2, #b058ff), transparent 44%), radial-gradient(circle at 78% 8%, var(--sw-g3, #1ec4b8), transparent 42%), radial-gradient(circle at 8% 94%, var(--sw-g4, #ff895e), transparent 40%); filter:blur(8px); }
+.dgt-editor-preview::after { content:""; position:absolute; inset:12px 16px 9px; border-radius:9px; border:1px solid rgba(255,255,255,.42); background:linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.02) 46%); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px -12px rgba(0,0,0,.55); }
+.dgt-editor-actions { display:flex; gap:8px; justify-content:flex-end; }
+.dgt-preset-heading { font-size:11px; line-height:16px; font-weight:600; color:var(--dsw-alias-label-secondary, #a6a8b4); margin:9px 0 5px; }
+.dgt-btn-primary { background:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 62%, transparent); border-color:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 74%, white); color:#fff; font-weight:600; }
+.dgt-btn-primary:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary, #8b7cf6) 78%, transparent); }
+.dgt-btn-ghost { background:transparent; color:var(--dsw-alias-label-secondary, #a6a8b4); }
+.dgt-btn-ghost:hover { background:color-mix(in srgb, var(--dsw-alias-label-primary, #f1f2f5) 8%, transparent); }
+@media (max-width: 620px) { .dgt-presets { grid-template-columns:repeat(2, minmax(0,1fr)); } .dgt-colors { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 
 /* whole-window preview: the mock scene + exactly one glass sheet */
-.dgt-preview { position:relative; height:186px; border-radius:16px; overflow:hidden; isolation:isolate; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.2)); background:linear-gradient(135deg, #1d2d57 0%, #3f2a60 48%, #133f3d 100%); }
-.dgt-preview::before { content:""; position:absolute; inset:-30%; background:radial-gradient(circle at 12% 18%, rgba(75,121,255,.9), transparent 38%), radial-gradient(circle at 88% 84%, rgba(176,88,255,.82), transparent 42%), radial-gradient(circle at 78% 8%, rgba(30,196,184,.6), transparent 40%), radial-gradient(circle at 8% 94%, rgba(255,137,94,.36), transparent 36%); filter:blur(10px); z-index:-1; }
-body:not([data-ds-dark-theme]) .dgt-preview { background:linear-gradient(135deg, #e9f1ff 0%, #f1e8ff 48%, #e3fbf5 100%); }
-body:not([data-ds-dark-theme]) .dgt-preview::before { background:radial-gradient(circle at 12% 18%, rgba(126,174,255,.94), transparent 38%), radial-gradient(circle at 88% 84%, rgba(214,178,255,.88), transparent 42%), radial-gradient(circle at 78% 8%, rgba(154,236,228,.78), transparent 40%), radial-gradient(circle at 8% 94%, rgba(255,205,176,.72), transparent 36%); }
+.dgt-preview { position:relative; height:186px; border-radius:16px; overflow:hidden; isolation:isolate; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.2)); background:linear-gradient(135deg, var(--dsh-glass-scene-1) 0%, var(--dsh-glass-scene-2) 48%, var(--dsh-glass-scene-3) 100%); }
+.dgt-preview::before { content:""; position:absolute; inset:-30%; background:radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 92%, transparent), transparent 38%), radial-gradient(circle at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 84%, transparent), transparent 42%), radial-gradient(circle at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 62%, transparent), transparent 40%), radial-gradient(circle at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 38%, transparent), transparent 36%); filter:blur(10px); z-index:-1; }
+body:not([data-ds-dark-theme]) .dgt-preview { background:linear-gradient(135deg, color-mix(in srgb, var(--dsh-glass-scene-1) 30%, #ffffff) 0%, color-mix(in srgb, var(--dsh-glass-scene-2) 28%, #ffffff) 48%, color-mix(in srgb, var(--dsh-glass-scene-3) 28%, #ffffff) 100%); }
+body:not([data-ds-dark-theme]) .dgt-preview::before { background:radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--dsh-glass-glow-1) 55%, #ffffff), transparent 38%), radial-gradient(circle at 88% 84%, color-mix(in srgb, var(--dsh-glass-glow-2) 52%, #ffffff), transparent 42%), radial-gradient(circle at 78% 8%, color-mix(in srgb, var(--dsh-glass-glow-3) 48%, #ffffff), transparent 40%), radial-gradient(circle at 8% 94%, color-mix(in srgb, var(--dsh-glass-glow-4) 46%, #ffffff), transparent 36%); }
 .dgt-preview-window { position:absolute; inset:14px; display:flex; overflow:hidden; border-radius:12px; border:1px solid var(--dsh-glass-edge, rgba(255,255,255,.24)); background-color:color-mix(in srgb, var(--dsw-alias-bg-layer-1) calc(var(--dgt-alpha, .48) * 100%), transparent); background-image:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%); box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 18px 40px -22px rgba(0,0,0,.65); -webkit-backdrop-filter:blur(var(--dgt-blur, 28px)) saturate(148%); backdrop-filter:blur(var(--dgt-blur, 28px)) saturate(148%); }
 body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gradient(135deg, rgba(255,255,255,.72), rgba(255,255,255,0) 46%); }
 .dgt-preview-side { width:29%; min-width:104px; padding:13px 10px; display:flex; flex-direction:column; gap:8px; border-right:1px solid rgba(255,255,255,.12); }
@@ -311,6 +502,46 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         alphaHint: '整块窗口共用的毛玻璃底色深浅；越低越能透出背后的环境光，文字保持不透明。',
         blur: '整窗模糊强度',
         blurHint: '整块窗口共用的背景模糊半径，数值越大越“雾”。',
+        bottomTitle: '底部滚动内容处理',
+        bottomHint: '向上滚动会话时，内容进入输入区附近怎么处理。三种方案都保留整窗玻璃，只影响底部过渡；先都做成选项，选定后可以只留一个。',
+        bottomA: 'A · 内容渐隐（推荐）',
+        bottomAHint: '内容到输入区上方柔和淡出，露出整窗玻璃；输入卡片略实，不再叠字。',
+        bottomB: 'B · 底部 Dock 玻璃带',
+        bottomBHint: '输入区背后做一条渐入的局部模糊 Dock，内容从后面流过并被模糊。',
+        bottomC: 'C · 同色渐隐遮罩',
+        bottomCHint: '用接近整窗底色的半透明渐变把内容盖住，输入区最稳，但会有一条柔和色带。',
+        titlebar: '顶部标题栏也使用毛玻璃',
+        titlebarHint: '仅 Windows 桌面版生效：把最上方「应用 / 编辑」标题栏也融入整窗玻璃；窗口按钮保留。',
+        glassPalette: '玻璃配色',
+        glassPaletteHint: '只改变整窗背后的环境光色场与预览，不改变 Markdown 配色。内置 6 套；也可以自己调 7 个颜色并保存多套。',
+        builtinPresets: '内置配色',
+        customPresets: '我的配色',
+        presetAurora: '极光蓝紫',
+        presetRose: '玫瑰暮光',
+        presetMint: '青岚薄荷',
+        presetAmber: '琥珀日落',
+        presetFrost: '冰蓝星雾',
+        presetForest: '森夜极光',
+        newPreset: '＋ 新建自定义配色',
+        editPreset: '编辑自定义配色',
+        newPresetTitle: '新建自定义配色',
+        editPresetTitle: '编辑自定义配色',
+        customEmpty: '还没有自定义配色。点「新建自定义配色」，挑一组底色和光斑保存下来。',
+        edit: '编辑',
+        delete: '删除',
+        cancel: '取消',
+        savePreset: '保存并应用',
+        presetName: '配色名称',
+        presetNamePlaceholder: '例如：海盐苏打',
+        colorsTitle: '底色与光斑',
+        colorBase1: '底色 · 起点',
+        colorBase2: '底色 · 中段',
+        colorBase3: '底色 · 终点',
+        colorGlow1: '光斑 · 左上',
+        colorGlow2: '光斑 · 右下',
+        colorGlow3: '光斑 · 右上',
+        colorGlow4: '光斑 · 左下',
+        presetDefaultName: '自定义配色',
         preview: '整窗预览',
         reset: '恢复默认',
         resetHint: '恢复默认（浓度 48% · 模糊 28px）',
@@ -330,6 +561,46 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         alphaHint: 'One tint shared by the entire window; lower lets more of the ambient light through. Text stays opaque.',
         blur: 'Whole-window blur',
         blurHint: 'One backdrop blur radius shared by the whole glass sheet.',
+        bottomTitle: 'Bottom scrolling treatment',
+        bottomHint: 'How transcript content behaves near the composer as you scroll up. All three keep the single glass sheet; pick the one you like and we can keep just that.',
+        bottomA: 'A · Content fade (recommended)',
+        bottomAHint: 'Content softly fades out above the composer, revealing the sheet; the composer tray is slightly denser so text never overlaps.',
+        bottomB: 'B · Bottom glass dock',
+        bottomBHint: 'A softly blurred dock band grows behind the composer; content flows behind it and gets blurred.',
+        bottomC: 'C · Tinted fade scrim',
+        bottomCHint: 'A translucent sheet-coloured gradient covers content behind the composer; sturdier, with a soft colour band.',
+        titlebar: 'Glass titlebar too',
+        titlebarHint: 'Windows Desktop only: bring the top “Application / Edit” titlebar into the same glass sheet; native window buttons stay.',
+        glassPalette: 'Glass palette',
+        glassPaletteHint: 'Changes only the ambient colour field behind the glass and the preview — never the Markdown palette. Six built-ins; tune seven colours and save as many custom presets as you like.',
+        builtinPresets: 'Built-in palettes',
+        customPresets: 'My palettes',
+        presetAurora: 'Aurora',
+        presetRose: 'Rose Dusk',
+        presetMint: 'Mint Breeze',
+        presetAmber: 'Amber Dusk',
+        presetFrost: 'Frost Haze',
+        presetForest: 'Forest Aurora',
+        newPreset: '＋ New custom palette',
+        editPreset: 'Edit custom palette',
+        newPresetTitle: 'New custom palette',
+        editPresetTitle: 'Edit custom palette',
+        customEmpty: 'No custom palettes yet. Choose “New custom palette”, pick a base and four glows, then save it here.',
+        edit: 'Edit',
+        delete: 'Delete',
+        cancel: 'Cancel',
+        savePreset: 'Save & apply',
+        presetName: 'Palette name',
+        presetNamePlaceholder: 'e.g. Sea Salt Soda',
+        colorsTitle: 'Base & glows',
+        colorBase1: 'Base · start',
+        colorBase2: 'Base · middle',
+        colorBase3: 'Base · end',
+        colorGlow1: 'Glow · top-left',
+        colorGlow2: 'Glow · bottom-right',
+        colorGlow3: 'Glow · top-right',
+        colorGlow4: 'Glow · bottom-left',
+        presetDefaultName: 'Custom palette',
         preview: 'Whole-window preview',
         reset: 'Restore defaults',
         resetHint: 'Restore defaults (48% tint · 28px blur)',
@@ -346,12 +617,69 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       return Math.min(max, Math.max(min, Math.round(num)));
     }
 
+    function normalizeHexColor(value, fallback) {
+      const raw = typeof value === 'string' ? value.trim() : '';
+      return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : fallback;
+    }
+
+    function normalizePresetColors(raw) {
+      const src = raw !== null && typeof raw === 'object' ? raw : {};
+      const out = {};
+      for (const key of PRESET_COLOR_KEYS) out[key] = normalizeHexColor(src[key], AURORA_COLORS[key]);
+      return out;
+    }
+
+    function normalizeCustomPresets(raw) {
+      if (!Array.isArray(raw)) return [];
+      const out = [];
+      const seen = new Set();
+      for (const item of raw.slice(0, 16)) {
+        if (item === null || typeof item !== 'object') continue;
+        let id = typeof item.id === 'string' ? item.id.trim() : '';
+        if (!/^custom-[a-z0-9-]{2,40}$/i.test(id) || seen.has(id)) {
+          id = 'custom-' + Math.random().toString(36).slice(2, 10);
+        }
+        seen.add(id);
+        const name = (typeof item.name === 'string' ? item.name.trim() : '').slice(0, 32) || '自定义配色';
+        out.push({ id, name, colors: normalizePresetColors(item.colors) });
+      }
+      return out;
+    }
+
+    function allGlassPresets(custom) {
+      return GLASS_PRESETS.concat(Array.isArray(custom) ? custom : []);
+    }
+
+    function findGlassPreset(id, custom) {
+      const list = allGlassPresets(custom);
+      return list.find((preset) => preset.id === id) || GLASS_PRESETS[0];
+    }
+
+    function presetSwatchVars(colors) {
+      const c = normalizePresetColors(colors);
+      return {
+        '--sw-b1': c.base1,
+        '--sw-b2': c.base2,
+        '--sw-b3': c.base3,
+        '--sw-g1': c.glow1,
+        '--sw-g2': c.glow2,
+        '--sw-g3': c.glow3,
+        '--sw-g4': c.glow4,
+      };
+    }
+
     function normalizePrefs(raw) {
       const src = raw !== null && typeof raw === 'object' ? raw : {};
+      const glassPresets = normalizeCustomPresets(src.glassPresets);
+      const presetIds = new Set(allGlassPresets(glassPresets).map((preset) => preset.id));
       return {
         enabled: src.enabled !== false,
         alpha: clampNum(src.alpha, DEFAULTS.alpha, 24, 85),
         blur: clampNum(src.blur, DEFAULTS.blur, 6, 40),
+        bottomMode: BOTTOM_MODES.indexOf(src.bottomMode) >= 0 ? src.bottomMode : DEFAULTS.bottomMode,
+        titlebarGlass: src.titlebarGlass !== false,
+        glassPresetId: typeof src.glassPresetId === 'string' && presetIds.has(src.glassPresetId) ? src.glassPresetId : DEFAULTS.glassPresetId,
+        glassPresets,
       };
     }
 
@@ -416,17 +744,76 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       document.head.appendChild(style);
     }
 
+    /** Ask the Windows Desktop preload to re-read its titlebar probe (no-op in a browser). */
+    function notifyNativeTitlebar() {
+      try {
+        if (typeof document !== 'undefined' && document.body && document.body.style) {
+          document.body.style.setProperty('--dsh-glass-probe', String(Date.now()));
+        }
+      } catch (error) {
+        /* desktop probe is optional */
+      }
+    }
+
+    /**
+     * Bottom mode A pins the fade band to the scroll viewport: the content wrapper is
+     * masked with a viewport-sized gradient whose Y position follows scrollTop, so
+     * the sticky composer (a sibling) stays untouched.
+     */
+    let fadeListenersInstalled = false;
+    function updateConversationFade() {
+      try {
+        if (typeof document === 'undefined' || document.documentElement === null) return;
+        const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
+        if (body === null) return;
+        const html = document.documentElement;
+        html.style.setProperty('--dsh-glass-scroll-h', body.clientHeight + 'px');
+        html.style.setProperty('--dsh-glass-scroll-top', body.scrollTop + 'px');
+      } catch (error) {
+        /* no conversation is open */
+      }
+    }
+    function ensureConversationFadeListeners() {
+      if (fadeListenersInstalled || typeof document === 'undefined') return;
+      fadeListenersInstalled = true;
+      try {
+        document.addEventListener('scroll', updateConversationFade, true);
+        if (typeof window !== 'undefined') window.addEventListener('resize', updateConversationFade, { passive: true });
+      } catch (error) {
+        /* listeners are only an optimisation */
+      }
+    }
+
     function applyTheme() {
       if (typeof document === 'undefined' || document.documentElement === null) return;
       const html = document.documentElement;
+      const palette = findGlassPreset(currentPrefs.glassPresetId, currentPrefs.glassPresets).colors;
+      html.style.setProperty('--dsh-glass-scene-1', palette.base1);
+      html.style.setProperty('--dsh-glass-scene-2', palette.base2);
+      html.style.setProperty('--dsh-glass-scene-3', palette.base3);
+      html.style.setProperty('--dsh-glass-glow-1', palette.glow1);
+      html.style.setProperty('--dsh-glass-glow-2', palette.glow2);
+      html.style.setProperty('--dsh-glass-glow-3', palette.glow3);
+      html.style.setProperty('--dsh-glass-glow-4', palette.glow4);
       if (currentPrefs.enabled) {
         html.setAttribute('data-dsh-glass-theme', 'on');
+        html.setAttribute('data-dsh-glass-bottom', currentPrefs.bottomMode);
+        if (currentPrefs.titlebarGlass) html.setAttribute('data-dsh-glass-titlebar', 'on');
+        else html.removeAttribute('data-dsh-glass-titlebar');
         html.style.setProperty('--dsh-glass-alpha', String(currentPrefs.alpha / 100));
         html.style.setProperty('--dsh-glass-blur', currentPrefs.blur + 'px');
       } else {
         html.removeAttribute('data-dsh-glass-theme');
+        html.removeAttribute('data-dsh-glass-bottom');
+        html.removeAttribute('data-dsh-glass-titlebar');
         html.style.removeProperty('--dsh-glass-alpha');
         html.style.removeProperty('--dsh-glass-blur');
+      }
+      notifyNativeTitlebar();
+      ensureConversationFadeListeners();
+      updateConversationFade();
+      if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
+        window.setTimeout(updateConversationFade, 450);
       }
     }
 
@@ -502,6 +889,7 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
 
     function GlassThemePage() {
       const [, force] = React.useState(0);
+      const [editor, setEditor] = React.useState(null);
       React.useEffect(() => {
         const waiter = () => force((value) => value + 1);
         waiters.add(waiter);
@@ -513,6 +901,59 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       }, []);
       const t = useDictionaries();
       const prefs = currentPrefs;
+      const customPresets = prefs.glassPresets || [];
+      const presetLabel = (preset) => {
+        if (GLASS_PRESETS.some((item) => item.id === preset.id)) {
+          const key = 'preset' + preset.id.charAt(0).toUpperCase() + preset.id.slice(1);
+          return t(key);
+        }
+        return preset.name;
+      };
+      const startNewPreset = () => {
+        const base = findGlassPreset(prefs.glassPresetId, customPresets).colors;
+        setEditor({ id: null, name: t('presetDefaultName') + ' ' + (customPresets.length + 1), colors: { ...base } });
+      };
+      const startEditPreset = (preset) => setEditor({ id: preset.id, name: preset.name, colors: { ...preset.colors } });
+      const savePresetDraft = () => {
+        if (editor === null) return;
+        const name = String(editor.name || '').trim().slice(0, 32) || t('presetDefaultName');
+        const colors = normalizePresetColors(editor.colors);
+        let savedId = editor.id;
+        let next;
+        if (savedId !== null) {
+          next = customPresets.map((preset) => (preset.id === savedId ? { ...preset, name, colors } : preset));
+        } else {
+          savedId = 'custom-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+          next = customPresets.concat([{ id: savedId, name, colors }]);
+        }
+        setPrefs({ glassPresets: next, glassPresetId: savedId });
+        setEditor(null);
+      };
+      const deletePreset = (preset) => {
+        const next = customPresets.filter((item) => item.id !== preset.id);
+        const patch = { glassPresets: next };
+        if (prefs.glassPresetId === preset.id) patch.glassPresetId = 'aurora';
+        if (editor !== null && editor.id === preset.id) setEditor(null);
+        setPrefs(patch);
+      };
+      const renderPreset = (preset, custom) => {
+        const active = prefs.glassPresetId === preset.id;
+        return h('div', { className: 'dgt-preset', key: preset.id },
+          h('button', {
+            type: 'button',
+            className: 'dgt-preset-btn' + (active ? ' is-active' : ''),
+            'aria-pressed': active ? 'true' : 'false',
+            onClick: () => setPrefs({ glassPresetId: preset.id }),
+          },
+            h('span', { className: 'dgt-preset-scene', style: presetSwatchVars(preset.colors) }),
+            h('span', { className: 'dgt-preset-name' }, presetLabel(preset)),
+          ),
+          custom ? h('div', { className: 'dgt-preset-actions' },
+            h('button', { type: 'button', className: 'dgt-mini-btn', onClick: () => startEditPreset(preset) }, t('edit')),
+            h('button', { type: 'button', className: 'dgt-mini-btn dgt-danger', onClick: () => deletePreset(preset) }, t('delete')),
+          ) : null,
+        );
+      };
       return h('div', { className: 'dgt-page', 'data-dsh-glass-settings': 'true' },
         h('div', { className: 'dgt-hero' },
           h('div', { className: 'dgt-hero-icon' }, h(SectionIcon, { size: 20 })),
@@ -522,6 +963,53 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
           ),
         ),
         h(Preview, { alpha: prefs.alpha, blur: prefs.blur }),
+        h('div', { className: 'dgt-card' },
+          h('div', { className: 'dgt-row', style: { paddingTop: 0 } },
+            h('div', { className: 'dgt-row-text' },
+              h('div', { className: 'dgt-row-title' }, t('glassPalette')),
+              h('div', { className: 'dgt-row-hint' }, t('glassPaletteHint')),
+            ),
+          ),
+          h('div', { className: 'dgt-preset-heading' }, t('builtinPresets')),
+          h('div', { className: 'dgt-presets' }, GLASS_PRESETS.map((preset) => renderPreset(preset, false))),
+          h('div', { className: 'dgt-preset-heading' }, t('customPresets')),
+          customPresets.length === 0
+            ? h('div', { className: 'dgt-custom-empty' }, t('customEmpty'))
+            : h('div', { className: 'dgt-presets' }, customPresets.map((preset) => renderPreset(preset, true))),
+          h('button', { type: 'button', className: 'dgt-add-preset', onClick: startNewPreset }, t('newPreset')),
+          editor === null ? null : h('div', { className: 'dgt-editor' },
+            h('div', { className: 'dgt-editor-title' }, t(editor.id === null ? 'newPresetTitle' : 'editPresetTitle')),
+            h('label', { className: 'dgt-field' }, t('presetName'),
+              h('input', {
+                className: 'dgt-input',
+                type: 'text',
+                value: editor.name,
+                maxLength: 32,
+                placeholder: t('presetNamePlaceholder'),
+                onChange: (event) => setEditor({ ...editor, name: event.target.value }),
+              }),
+            ),
+            h('div', { className: 'dgt-field' }, t('colorsTitle'),
+              h('div', { className: 'dgt-colors' },
+                ...PRESET_COLOR_FIELDS.map(([key, labelKey]) =>
+                  h('label', { className: 'dgt-color', key },
+                    h('span', null, t(labelKey)),
+                    h('input', {
+                      type: 'color',
+                      value: editor.colors[key],
+                      onChange: (event) => setEditor({ ...editor, colors: { ...editor.colors, [key]: event.target.value } }),
+                    }),
+                  ),
+                ),
+              ),
+            ),
+            h('div', { className: 'dgt-editor-preview', style: presetSwatchVars(editor.colors) }),
+            h('div', { className: 'dgt-editor-actions' },
+              h('button', { type: 'button', className: 'dgt-btn dgt-btn-ghost', onClick: () => setEditor(null) }, t('cancel')),
+              h('button', { type: 'button', className: 'dgt-btn dgt-btn-primary', onClick: savePresetDraft }, t('savePreset')),
+            ),
+          ),
+        ),
         h('div', { className: 'dgt-card' },
           h('div', { className: 'dgt-row' },
             h('div', { className: 'dgt-row-text' },
@@ -577,6 +1065,49 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
               h('span', { className: 'dgt-value' }, prefs.blur + 'px'),
             ),
           ),
+          h('div', { className: 'dgt-row' },
+            h('div', { className: 'dgt-row-text' },
+              h('div', { className: 'dgt-row-title' }, t('titlebar')),
+              h('div', { className: 'dgt-row-hint' }, t('titlebarHint')),
+            ),
+            h('div', { className: 'dgt-row-control' },
+              h('button', {
+                type: 'button',
+                className: 'dgt-switch',
+                role: 'switch',
+                'aria-checked': prefs.titlebarGlass ? 'true' : 'false',
+                'aria-label': t('titlebar'),
+                onClick: () => setPrefs({ titlebarGlass: !prefs.titlebarGlass }),
+              }),
+            ),
+          ),
+        ),
+        h('div', { className: 'dgt-card' },
+          h('div', { className: 'dgt-row', style: { paddingTop: 0 } },
+            h('div', { className: 'dgt-row-text' },
+              h('div', { className: 'dgt-row-title' }, t('bottomTitle')),
+              h('div', { className: 'dgt-row-hint' }, t('bottomHint')),
+            ),
+          ),
+          h('div', { className: 'dgt-modes', role: 'radiogroup', 'aria-label': t('bottomTitle') },
+            ...['a', 'b', 'c'].map((mode) => {
+              const labelKey = 'bottom' + mode.toUpperCase();
+              return h('button', {
+                type: 'button',
+                key: mode,
+                role: 'radio',
+                'aria-checked': prefs.bottomMode === mode ? 'true' : 'false',
+                className: 'dgt-mode' + (prefs.bottomMode === mode ? ' is-active' : ''),
+                onClick: () => setPrefs({ bottomMode: mode }),
+              },
+                h('span', { className: 'dgt-mode-dot' }),
+                h('span', { className: 'dgt-mode-body' },
+                  h('span', { className: 'dgt-mode-title' }, t(labelKey)),
+                  h('span', { className: 'dgt-mode-hint' }, t(labelKey + 'Hint')),
+                ),
+              );
+            }),
+          ),
         ),
         h('div', { className: 'dgt-actions' },
           h('div', { className: 'dgt-note' }, t('note') + ' · ' + t('current') + ' ' + prefs.alpha + '% / ' + prefs.blur + 'px · ' + (prefs.enabled ? t('stateOn') : t('stateOff'))),
@@ -606,9 +1137,15 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
               const html = document.documentElement;
               if (html !== null) {
                 html.removeAttribute('data-dsh-glass-theme');
+                html.removeAttribute('data-dsh-glass-bottom');
+                html.removeAttribute('data-dsh-glass-titlebar');
                 html.style.removeProperty('--dsh-glass-alpha');
                 html.style.removeProperty('--dsh-glass-blur');
+                html.style.removeProperty('--dsh-glass-scroll-h');
+                html.style.removeProperty('--dsh-glass-scroll-top');
+                for (const key of PRESET_COLOR_KEYS) html.style.removeProperty('--dsh-glass-' + (key.startsWith('base') ? 'scene-' : 'glow-') + key.slice(-1));
               }
+              notifyNativeTitlebar();
             }
           };
         }, 'glass-theme: stylesheet');
