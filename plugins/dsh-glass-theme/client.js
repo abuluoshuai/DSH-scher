@@ -28,6 +28,14 @@ window.__ModuleLoader__.load({
       { id: 'forest', colors: { base1: '#0f2a24', base2: '#1b3a2f', base3: '#0c1f2c', glow1: '#43d17a', glow2: '#2ab6a6', glow3: '#b6e36a', glow4: '#4a7dff' } },
     ];
     const PRESET_COLOR_KEYS = ['base1', 'base2', 'base3', 'glow1', 'glow2', 'glow3', 'glow4'];
+    const SCROLL_TIMELINE_SUPPORTED = (() => {
+      try {
+        const cssApi = typeof globalThis !== 'undefined' ? globalThis.CSS : undefined;
+        return !!(cssApi && typeof cssApi.supports === 'function' && cssApi.supports('animation-timeline: scroll()'));
+      } catch (error) {
+        return false;
+      }
+    })();
     const PRESET_COLOR_FIELDS = [
       ['base1', 'colorBase1'], ['base2', 'colorBase2'], ['base3', 'colorBase3'],
       ['glow1', 'colorGlow1'], ['glow2', 'colorGlow2'], ['glow3', 'colorGlow3'], ['glow4', 'colorGlow4'],
@@ -304,6 +312,12 @@ html[data-windows-titlebar][data-dsh-glass-theme="on"][data-dsh-glass-titlebar="
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-content] [class*="_scrollBody"] [class*="_viewArea"] {
   -webkit-mask-repeat: no-repeat !important;
   mask-repeat: no-repeat !important;
+  animation: dsh-glass-viewport-mask linear both !important;
+  animation-timeline: scroll(nearest block) !important;
+}
+@keyframes dsh-glass-viewport-mask {
+  from { -webkit-mask-position: 0px 0px; mask-position: 0px 0px; }
+  to { -webkit-mask-position: 0px 100%; mask-position: 0px 100%; }
 }
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerStack"] [class*="_card"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
@@ -749,19 +763,24 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     /**
      * Bottom treatments exist only while the glass theme is enabled.
      *
-     * Perf note: writing inherited custom properties on <html> during every scroll
-     * invalidated the whole conversation subtree (thousands of nodes → thousands of
-     * style recalculations). Now:
-     *  - mode A masks the content viewArea with a viewport-sized gradient and only
-     *    updates that element's inline mask-position (rAF-throttled, no inherited vars);
-     *  - mode B/C write the dynamic gap only on the small composerSeat subtree;
-     *  - listeners are installed only for an enabled theme and removed on disable.
+     * Perf design:
+     *  - A's mask-position is driven by a CSS scroll-driven animation on the viewArea
+     *    (compositor-side, no JS style writes per scroll frame). JS only maintains the
+     *    mask image/size when the button-safe gap or composer height changes.
+     *  - No inherited CSS variables are written on <html>; B/C's gap is scoped to the
+     *    small composerSeat subtree and A's mask is an inline style on the viewArea.
+     *  - The control scan (214 buttons in a long conversation) runs once after scroll
+     *    settles, on apply/resize, and never per frame. While scrolling down the band
+     *    immediately collapses to a safe 8px so action buttons cannot enter it; when
+     *    scrolling stops the full button-aware gap is restored once.
+     *  - Listeners + the bottom-panel title guard exist only while the theme is on and
+     *    are removed (with native title restored) on disable/teardown.
      */
     let fadeListenersInstalled = false;
-    let fadeRafId = 0;
-    let fadeRafKind = '';
-    let fadeFramePending = false;
     let fadeTimeoutId = 0;
+    let fadeSettleId = 0;
+    let fadeScrollTop = 0;
+    let fadeCollapsed = false;
     let fadeOnScroll = null;
     let fadeOnResize = null;
     let maskedViewArea = null;
@@ -790,7 +809,13 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       clearMaskedViewArea();
       clearGapSeat();
     }
-    function updateConversationFade() {
+
+    /**
+     * Full measurement (after a scroll settles / on apply / on resize): scan content
+     * controls once and derive the button-safe gap. quickGap=8 is used while scrolling
+     * down, without any scan, so action buttons never enter the band.
+     */
+    function updateConversationFade(quickGap) {
       try {
         if (typeof document === 'undefined' || document.documentElement === null) return;
         if (!currentPrefs.enabled) {
@@ -805,29 +830,34 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         const rect = body.getBoundingClientRect();
         const height = body.clientHeight;
         if (rect.height < 1 || height < 1) return;
+        fadeScrollTop = body.scrollTop;
         const mode = currentPrefs.bottomMode;
         const composerCard = body.querySelector('[class*="_composerStack"] [class*="_card"]') || body.querySelector('[class*="_composerSeat"]');
         if (composerCard === null) return;
         let composerTop = composerCard.getBoundingClientRect().top;
         composerTop = Math.min(rect.bottom, Math.max(rect.top, composerTop));
-        let lowestBottom = -1;
-        const controls = body.querySelectorAll('button, [role="button"]');
-        for (let i = 0; i < controls.length; i += 1) {
-          const el = controls[i];
-          const cls = typeof el.className === 'string' ? el.className : '';
-          const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
-          // Floating jump controls must not shrink the fade gap; message action rows and
-          // other content controls (copy / like / dislike / branch, diff-card buttons…)
-          // must stay crisp.
-          if (/toBottom|_mark|markActive|markUnloaded/i.test(cls) || /回到底部|跳转到第|加载并跳转到/.test(aria)) continue;
-          const r = el.getBoundingClientRect();
-          if (r.width < 1 || r.height < 1) continue;
-          if (r.top < rect.top - 2 || r.bottom > composerTop + 1) continue;
-          if (r.bottom > lowestBottom) lowestBottom = r.bottom;
-        }
         let gap;
-        if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
-        else gap = mode === 'a' ? 100 : 72;
+        if (typeof quickGap === 'number') {
+          gap = quickGap;
+        } else {
+          let lowestBottom = -1;
+          const controls = body.querySelectorAll('button, [role="button"]');
+          for (let i = 0; i < controls.length; i += 1) {
+            const el = controls[i];
+            const cls = typeof el.className === 'string' ? el.className : '';
+            const aria = el.getAttribute('aria-label') || el.getAttribute('title') || '';
+            // Floating jump controls must not shrink the fade gap; message action rows and
+            // other content controls (copy / like / dislike / branch, diff-card buttons…)
+            // must stay crisp.
+            if (/toBottom|_mark|markActive|markUnloaded/i.test(cls) || /回到底部|跳转到第|加载并跳转到/.test(aria)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 1 || r.height < 1) continue;
+            if (r.top < rect.top - 2 || r.bottom > composerTop + 1) continue;
+            if (r.bottom > lowestBottom) lowestBottom = r.bottom;
+          }
+          if (lowestBottom > 0) gap = (composerTop - lowestBottom) / 2;
+          else gap = mode === 'a' ? 100 : 72;
+        }
         gap = Math.max(0, Math.min(120, gap));
         const composerOffset = Math.max(0, Math.round(rect.bottom - composerTop));
         if (mode === 'a') {
@@ -856,7 +886,9 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
             viewArea.style.setProperty('mask-size', maskSize, 'important');
             lastMaskSize = maskSize;
           }
-          if (maskPosition !== lastMaskPosition) {
+          if (!SCROLL_TIMELINE_SUPPORTED && maskPosition !== lastMaskPosition) {
+            // Fallback for Chromium builds without CSS scroll-driven animations:
+            // keep the mask viewport-pinned from JS, still only on the viewArea.
             viewArea.style.setProperty('-webkit-mask-position', maskPosition, 'important');
             viewArea.style.setProperty('mask-position', maskPosition, 'important');
             lastMaskPosition = maskPosition;
@@ -884,34 +916,43 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         /* no conversation is open */
       }
     }
-    function scheduleConversationFade() {
-      if (!currentPrefs.enabled || fadeFramePending) return;
-      fadeFramePending = true;
-      const raf = typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame.bind(window) : null;
-      if (raf !== null) {
-        fadeRafKind = 'raf';
-        fadeRafId = raf(() => {
-          fadeFramePending = false;
-          fadeRafId = 0;
-          fadeRafKind = '';
-          updateConversationFade();
-        });
-      } else {
-        fadeRafKind = 'timeout';
-        fadeRafId = setTimeout(() => {
-          fadeFramePending = false;
-          fadeRafId = 0;
-          fadeRafKind = '';
-          updateConversationFade();
-        }, 16);
+
+    /**
+     * Scroll events do not measure anything. The compositor moves A's mask via the
+     * scroll-driven animation. On downward scroll the band collapses to 8px once so
+     * action buttons can never enter the fade; after 140ms of quiet the full gap is
+     * measured once. Scrolling up leaves the band alone (buttons move away from it).
+     */
+    function onConversationScroll() {
+      if (!currentPrefs.enabled || typeof document === 'undefined') return;
+      const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
+      if (body === null) return;
+      const top = body.scrollTop;
+      const down = top > fadeScrollTop + 1;
+      fadeScrollTop = top;
+      if (!SCROLL_TIMELINE_SUPPORTED && currentPrefs.bottomMode === 'a' && maskedViewArea !== null) {
+        maskedViewArea.style.setProperty('-webkit-mask-position', '0px ' + top + 'px', 'important');
+        maskedViewArea.style.setProperty('mask-position', '0px ' + top + 'px', 'important');
       }
+      if (down && !fadeCollapsed) {
+        fadeCollapsed = true;
+        updateConversationFade(8);
+      }
+      if (fadeSettleId !== 0) clearTimeout(fadeSettleId);
+      fadeSettleId = setTimeout(() => {
+        fadeSettleId = 0;
+        fadeCollapsed = false;
+        if (currentPrefs.enabled) updateConversationFade();
+      }, 140);
     }
     function ensureConversationFadeListeners() {
       if (!currentPrefs.enabled || fadeListenersInstalled || typeof document === 'undefined') return;
       fadeListenersInstalled = true;
       try {
-        fadeOnScroll = scheduleConversationFade;
-        fadeOnResize = scheduleConversationFade;
+        fadeOnScroll = onConversationScroll;
+        fadeOnResize = () => {
+          if (currentPrefs.enabled) updateConversationFade();
+        };
         document.addEventListener('scroll', fadeOnScroll, true);
         if (typeof window !== 'undefined') window.addEventListener('resize', fadeOnResize, { passive: true });
       } catch (error) {
@@ -919,13 +960,12 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       }
     }
     function stopConversationFade() {
-      if (fadeFramePending) {
-        if (fadeRafKind === 'raf' && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(fadeRafId);
-        else clearTimeout(fadeRafId);
+      if (fadeSettleId !== 0) {
+        clearTimeout(fadeSettleId);
+        fadeSettleId = 0;
       }
-      fadeFramePending = false;
-      fadeRafId = 0;
-      fadeRafKind = '';
+      fadeCollapsed = false;
+      fadeScrollTop = 0;
       if (fadeTimeoutId !== 0) {
         clearTimeout(fadeTimeoutId);
         fadeTimeoutId = 0;
@@ -938,6 +978,76 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       fadeOnScroll = null;
       fadeOnResize = null;
       clearConversationFadeGeometry();
+    }
+
+    /**
+     * The bottom-panel toggle carries both a DSH custom tooltip (aria-label) and a native
+     * title. While the glass theme is on the native browser tooltip would show up as a
+     * second, unstyled label next to our glass tooltip, so strip the redundant title
+     * on hover and restore it when the theme is switched off / unloaded.
+     */
+    const NATIVE_BOTTOM_TITLE_SELECTOR = '[data-dsh-bottom-toggle], button[title][aria-label*="底部面板"]';
+    let nativeTitleGuardInstalled = false;
+    let nativeTitlePointerHandler = null;
+    let nativeTitleObserver = null;
+    function stripNativeBottomTitle(el) {
+      if (el === null || typeof el.getAttribute !== 'function') return;
+      const title = el.getAttribute('title');
+      if (!title) return;
+      el.setAttribute('data-dsh-glass-native-title', title);
+      el.removeAttribute('title');
+    }
+    function installNativeBottomTitleGuard() {
+      if (nativeTitleGuardInstalled || typeof document === 'undefined') return;
+      nativeTitleGuardInstalled = true;
+      try {
+        nativeTitlePointerHandler = (event) => {
+          const target = event.target;
+          if (target === null || typeof target.closest !== 'function') return;
+          stripNativeBottomTitle(target.closest(NATIVE_BOTTOM_TITLE_SELECTOR));
+        };
+        document.addEventListener('pointerover', nativeTitlePointerHandler, true);
+        if (typeof document.querySelectorAll === 'function') {
+          const els = document.querySelectorAll(NATIVE_BOTTOM_TITLE_SELECTOR);
+          for (let i = 0; i < els.length; i += 1) stripNativeBottomTitle(els[i]);
+        }
+        if (typeof MutationObserver === 'function' && document.body) {
+          nativeTitleObserver = new MutationObserver(() => {
+            if (typeof document.querySelectorAll !== 'function') return;
+            const els = document.querySelectorAll(NATIVE_BOTTOM_TITLE_SELECTOR);
+            for (let i = 0; i < els.length; i += 1) stripNativeBottomTitle(els[i]);
+          });
+          nativeTitleObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['title'] });
+        }
+      } catch (error) {
+        /* optional progressive enhancement */
+      }
+    }
+    function removeNativeBottomTitleGuard() {
+      try {
+        if (typeof document !== 'undefined') {
+          if (nativeTitleObserver !== null) {
+            nativeTitleObserver.disconnect();
+            nativeTitleObserver = null;
+          }
+          if (nativeTitleGuardInstalled && nativeTitlePointerHandler !== null && typeof document.removeEventListener === 'function') {
+            document.removeEventListener('pointerover', nativeTitlePointerHandler, true);
+          }
+          if (typeof document.querySelectorAll === 'function') {
+            const els = document.querySelectorAll('[data-dsh-glass-native-title]');
+            for (let i = 0; i < els.length; i += 1) {
+              const el = els[i];
+              const title = el.getAttribute('data-dsh-glass-native-title');
+              el.removeAttribute('data-dsh-glass-native-title');
+              if (title !== null && !el.hasAttribute('title')) el.setAttribute('title', title);
+            }
+          }
+        }
+      } catch (error) {
+        /* optional progressive enhancement */
+      }
+      nativeTitleGuardInstalled = false;
+      nativeTitlePointerHandler = null;
     }
 
     function applyTheme() {
@@ -965,6 +1075,8 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         html.style.removeProperty('--dsh-glass-alpha');
         html.style.removeProperty('--dsh-glass-blur');
       }
+      if (currentPrefs.enabled) installNativeBottomTitleGuard();
+      else removeNativeBottomTitleGuard();
       notifyNativeTitlebar();
       if (currentPrefs.enabled) {
         ensureConversationFadeListeners();
@@ -1295,6 +1407,7 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
           ensureStyle();
           applyTheme();
           return () => {
+            removeNativeBottomTitleGuard();
             stopConversationFade();
             if (typeof document !== 'undefined') {
               const style = document.getElementById(STYLE_ID);

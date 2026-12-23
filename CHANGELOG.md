@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.70 — 2026-12-23
+
+- **`dsh-glass-theme` 0.1.9：保留 0.1.7 视觉，继续优化 A 模式滚动性能**
+  - A 的 viewArea mask 位置改由 CSS scroll-driven animation 跟随滚动；滚动过程中不再扫描 214 个按钮、不再每帧写 mask-position。停下 140ms 后测一次安全 gap；向下滚动先收窄到 8px，按钮保持清晰。实测 A 滚动 p95 33.3ms、0–2 long task（上一版 33–66ms、9–22 个），与 B/C 持平。
+  - 0.1.8 的局部渐变层保持回退，外观与 0.1.7 一致；同时恢复底部面板双 tooltip 的去重（关闭/卸载恢复原生 title）。
+  - 自检/文档同步；安装到 profile、push、CI。
+
 ## 0.9.68 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.7：滚动/点击卡顿的主要性能根因修复**

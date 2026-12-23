@@ -1,5 +1,15 @@
 # 更新记录
 
+## 0.1.9 — 2026-12-23
+
+- **延续 0.1.7 的视觉（A 仍是 viewArea 内容渐隐），把 A 模式的滚动性能对齐 B/C：**
+  - A 的 `mask-position` 改由 **CSS scroll-driven animation**（`animation-timeline: scroll(nearest block)`，0→100%）在合成线程跟随滚动；不再每帧由 JS 写内联 `mask-position`。不支持的旧 Chromium 才回退到 JS 写位置。
+  - 滚动过程中**完全不做控制扫描、不做样式写入**：scroll settle 140ms 后才扫描一次内容按钮算安全 gap；向下滚动时先把带收窄到安全 8px（按钮不会进入带内），停下后恢复完整动态 gap。`mask-image` / `mask-size` 只在 gap / composer 高度变化时更新一次。
+  - 实测同一长会话：A 从上一版 p95 33–66ms、9–22 个 long task，降到 **p95 33.3ms、0–2 个 long task**（A2 0 个），与 B/C 持平；滚动时 `ScriptDuration` 降到约 0.1s，不再有每帧 214 个 `getBoundingClientRect`。
+  - 保留 0.1.7 的静态整窗材质、无根级 CSS 变量、tooltip 去实时模糊、关闭即移除监听；**没有重新引入 0.1.8 的局部玻璃渐变层**（该视觉已回退）。
+  - 顺带恢复底部面板的双悬浮标签修复：`aria-label` 的玻璃 tooltip 之外不再弹出原生 `title`；theme off/卸载时恢复 title。
+- 自检新增 scroll-driven mask、滚动零测量、settle 后测量、向下 8px 收窄、title 守卫与监听启停断言。
+
 ## 0.1.7 — 2026-12-23
 
 - **性能修复：整窗材质改为静态，不再每帧逐像素重算；滚动渐隐只在主题开启时工作。**
