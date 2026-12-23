@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.74 — 2026-12-24
+
+- **`dsh-color-style` 0.8.7：左侧工作区名称 + 顶部当前会话标题跟随方案的 H1 标题色**
+  - 左侧边栏全部工作区名称（`_projectRow` → `_projectText` → `_title`）与顶部当前会话标题（`_titleCluster` → `_crumbCurrent`）改用 `palette.heading`，切换配色方案自动换色。
+  - `!important` 钉色并置于作用域规则之后，品牌/其余界面开关任一组合下均生效；会话行与「创造模式」等其它头部文本保持原色。
+  - 实测 Dracula `#ff79c6`、Paper `#2a1f16`，与对应方案 H1/H2 标题色一致。
+- 自检 / verify 通过；profile 安装、push、CI。
+
 ## 0.9.73 — 2026-12-24
 
 - **`dsh-glass-theme` 0.1.12：修复 A 模式滚动到底部时内容被隐藏**

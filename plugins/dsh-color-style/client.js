@@ -687,6 +687,9 @@ window.__ModuleLoader__.load({
      * fallback), the composer seat stops restoring stock ink, and the
      * host-painted sidebar and composer rows are pinned to the palette ink.
      *
+     * Always: the left sidebar workspace names and the top current-session
+     * title take the palette heading (H1) ink, matching Markdown headings.
+     *
      * Brand switch: the brand row gets the full set, the palette sidebar fill,
      * and a subtree colour pin — both artwork pieces paint with currentColor.
      * @param palette - scheme data.
@@ -793,6 +796,18 @@ window.__ModuleLoader__.load({
           ':is([data-composer-seat],[class*="_composerStack"],[class*="_composerHero"],[class*="_dock"]) :where(span,div,button,svg){color:inherit}',
         );
       }
+
+      /* Workspace names in the left sidebar and the current session name in
+         the top header follow the palette's H1 ink. These two spots are
+         host-painted and outside the conversation content, so they need their
+         own !important pins; they stay H1-coloured in every scope combination
+         (including when the rest-of-UI ink switch pins the sidebar to text). */
+      out.push(
+        ':is([class*="_sidebarCol"],[class*="_rail"],[class*="_railIn"]) [class*="_projectRow"] [class*="_projectText"] [class*="_title"]{color:' + palette.heading + '!important}',
+      );
+      out.push(
+        'header[class*="_header"] [class*="_titleCluster"] [class*="_crumbCurrent"],[class*="_titleCluster"] [class*="_crumbCurrent"]{color:' + palette.heading + '!important}',
+      );
 
       if (scopes.brand) {
         /* the lockup takes the palette heading ink (H1 colour), like the

@@ -1,5 +1,13 @@
 # 更新记录
 
+## 0.8.7 — 2026-12-24
+
+- **左侧工作区名称与顶部当前会话标题跟随方案的 H1 标题色**：
+  - 左侧边栏 `_projectRow` 的工作区名称 `_projectText` / `_title`（全部 24 个工作区，含置顶/展开分组）使用 `palette.heading`；
+  - 顶部 `_titleCluster` 的当前会话标题 `_crumbCurrent` 同样使用 `palette.heading`；
+  - 两处都是宿主硬编码颜色的区域，使用 `!important` 钉色并放在作用域规则之后，因此在品牌/其余界面开关的任一组合下都保持 H1 色；会话行、「创造模式」等其它头部标签不受影响；
+  - 切换配色方案时随 `compileSheet` 自动换色。实测 Dracula 为 `#ff79c6`、Paper 为 `#2a1f16`，与对应方案 H2/H1 标题色一致。
+
 ## 0.8.6 — 2026-12-23
 
 - **修复新版 DSH 主窗口文字全部变白**：DSH 的 markdown 容器类名已从 `_markdown_…` 变为 `GRA1Wq_markdown`（无尾下划线），`compileSheet` 里 `[class*="_markdown_"]` 的标题/链接/引用/行内代码/表格配色规则全部匹配不到，只剩正文继承的浅色文字。

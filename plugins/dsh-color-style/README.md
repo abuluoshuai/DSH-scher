@@ -21,6 +21,7 @@
 
 - **所有背景色默认跟随方案** —— 表面组经 `overrideTokens` 全局生效，并在 `html/body`（`!important`）与 `#root` 做样式表级兜底：窗口画布、侧栏、输入框、菜单、弹层、气泡、代码块、diff 底色等全部跟随，不再分区域。
 - **中间对话区（含文字）默认跟随方案** —— 完整令牌集重新声明在对话区根节点（`[data-conversation-content]`）上：Markdown 容器、标题、链接、行内代码、引用块、Shiki 语法高亮、气泡、思考行、会话头部面包屑与页签（对宿主硬编码颜色的行做 `!important` 钉色）。
+- **左侧工作区名称与顶部当前会话标题跟随方案的 H1 标题色** —— 左侧边栏所有工作区名称（`_projectRow` → `_projectText` → `_title`）和顶部当前会话标题（`_titleCluster` → `_crumbCurrent`）使用 `palette.heading`；换方案自动换色，且在品牌 / 其余界面作用域开关的任一组合下都生效。会话行、模式标签等其它文本不受影响。
   - Markdown 逐元素对齐 Tinta 渲染：标题用 heading、链接用 link、行内代码与代码块正文用 `code` 墨色（行内 chip 底色 = `codeBackground`）、引用块 65% 文字色 + 4px 边框、表格为 Tinta 式完整 1px 网格（18% 文字色）+ `codeBackground` 表头底色 + 6/13 对称内边距（覆盖宿主零首列内边距的样式）、h1 带 accent 下划线、行间规则用 18% 文字色；Shiki 语法色逐令牌恢复（紧凑视图强制继承的规则也会被压回）。
 - **两个作用域开关（默认关闭），控制的是墨水（文字与图标）**：
   - 「品牌标识区域」—— 左上角 DeepSeek Harness 标识行（`[class*="_logoRow"]`）的墨水跟随方案的标题色（H1）：整行铺方案侧栏底色，子树与内层钩子（`_brandIdentity`/`_brandMark`/`_brandName`）钉色（鲸鱼标与字标均为 currentColor）。
