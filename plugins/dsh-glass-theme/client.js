@@ -381,7 +381,7 @@ html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [data-conversation-co
 }
 @keyframes dsh-glass-viewport-mask {
   from { -webkit-mask-position: 0px 0px; mask-position: 0px 0px; }
-  to { -webkit-mask-position: 0px 100%; mask-position: 0px 100%; }
+  to { -webkit-mask-position: 0px var(--dsh-glass-mask-end, 100%); mask-position: 0px var(--dsh-glass-mask-end, 100%); }
 }
 html[data-dsh-glass-theme="on"][data-dsh-glass-bottom="a"] [class*="_composerStack"] [class*="_card"] {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 34%, transparent) !important;
@@ -852,8 +852,9 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     let lastMaskImage = '';
     let lastMaskSize = '';
     let lastMaskPosition = '';
+    let lastMaskEnd = '';
     let lastBottomGap = '';
-    const MASK_PROPS = ['-webkit-mask-image', 'mask-image', '-webkit-mask-size', 'mask-size', '-webkit-mask-position', 'mask-position'];
+    const MASK_PROPS = ['-webkit-mask-image', 'mask-image', '-webkit-mask-size', 'mask-size', '-webkit-mask-position', 'mask-position', '--dsh-glass-mask-end'];
 
     function clearMaskedViewArea() {
       if (maskedViewArea === null) return;
@@ -862,6 +863,7 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
       lastMaskImage = '';
       lastMaskSize = '';
       lastMaskPosition = '';
+      lastMaskEnd = '';
     }
     function clearGapSeat() {
       if (gapSeat === null) return;
@@ -949,6 +951,22 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
             viewArea.style.setProperty('-webkit-mask-size', maskSize, 'important');
             viewArea.style.setProperty('mask-size', maskSize, 'important');
             lastMaskSize = maskSize;
+          }
+          // The viewArea is usually taller than the scroll viewport (it stops at the
+          // composer top), so a 0→100% scroll-driven mask would align its bottom to the
+          // composer top at max scroll: the viewport-sized gradient then sits
+          // composerOffset px too high, hiding the last lines above the composer.
+          // mask y% moves the mask by (viewAreaHeight - maskHeight) * y%, so compute the
+          // exact end percentage that gives the needed max travel (= maxScrollTop).
+          const viewAreaHeight = viewArea.getBoundingClientRect().height;
+          const maxScroll = Math.max(0, body.scrollHeight - height);
+          const maskTravel = viewAreaHeight - height;
+          let maskEnd = '100%';
+          if (Math.abs(maskTravel) > 0.5) maskEnd = ((maxScroll / maskTravel) * 100).toFixed(3) + '%';
+          else if (maxScroll < 0.5) maskEnd = '0%';
+          if (maskEnd !== lastMaskEnd) {
+            viewArea.style.setProperty('--dsh-glass-mask-end', maskEnd);
+            lastMaskEnd = maskEnd;
           }
           if (!SCROLL_TIMELINE_SUPPORTED && maskPosition !== lastMaskPosition) {
             // Fallback for Chromium builds without CSS scroll-driven animations:

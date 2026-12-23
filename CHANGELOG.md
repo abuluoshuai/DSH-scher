@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.73 — 2026-12-24
+
+- **`dsh-glass-theme` 0.1.12：修复 A 模式滚动到底部时内容被隐藏**
+  - scroll-driven mask 的结束百分比改为按 `maxScroll / (viewAreaHeight - maskHeight)` 计算（`--dsh-glass-mask-end`），补偿 viewArea 高于滚动视口 composerOffset 的差值；滚到底部时渐隐带结束在输入框上方 2px，不再出现大片空白/最后几行不可见。实测底部 106.75% 正常。
+  - 仅修正 A 模式 mask 几何；沿用原有性能优化（零逐帧 JS/零扫描），无新增加载负担。
+- 自检、README、模块版本同步；profile 安装、push、CI。
+
 ## 0.9.72 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.11：修复侧边/底部终端仍为黑底**

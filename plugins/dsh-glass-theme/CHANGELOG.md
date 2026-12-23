@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.1.12 — 2026-12-24
+
+- **修复 A 模式滚到底部时最后几行被渐隐带隐藏**：viewArea 通常比滚动视口高（它在输入框上沿结束），0→100% 的 scroll-driven mask 在底部对齐 viewArea 底边（= 输入框上沿），导致视口大小的渐变整体上移 composerOffset（实测约 130px），底部留下一大片透明区。
+  - 现在按 `maxScroll / (viewAreaHeight - maskHeight)` 计算 `--dsh-glass-mask-end`，动画从 0 到该百分比：任意滚动位置 mask 都恰好贴合滚动视口，底部渐隐带结束在输入框上方 2px。实测底部 mask-position 106.75%，最后一行正常可见。
+  - 自检新增 mask 终点百分比 / maskTravel 断言；性能路径不变（仍无逐帧 JS/扫描）。
+
 ## 0.1.11 — 2026-12-23
 
 - **修复侧边/底部终端仍是黑底**：
