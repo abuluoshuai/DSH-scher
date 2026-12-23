@@ -12,6 +12,7 @@
 - **顶部 / 左下角细节**：左上角品牌区透明（不受配色方案品牌作用域的不透明底影响）；`新会话` 只对按钮本体用透明底 + hairline，不再嵌套深色框；顶部 `IDE 模式` 开关改成安静的文字 chip（hover 才轻亮）；左侧栏底部隐藏原生不透明 `scrollFade`，用 `mask-image` 让列表自然溶入整窗玻璃。
 - **仅浮层更浓**：菜单、对话框、设置窗口使用同家族但更浓一档的玻璃（同一套柔光与亮边，同样无噪点），只在浮层自身范围内做局部模糊（由「浮层 / Dock 局部模糊」强度控制），因为它们是盖在整窗之上的浮层，不属于框架分块。
 - **悬浮提示**：`[role="tooltip"]`（如「展开底部面板」）与会话悬浮卡片（`_compact _copyable`）也使用同家族玻璃，用 94% 高浓度 tint + sheen + 亮边替代深灰实底；**不再实时模糊**（实测它会让鼠标悬停/点击多出约 80ms 延迟）。DSH 的底部面板按钮同时带 `aria-label`（自定义玻璃 tooltip）与原生 `title`；主题开启时会在 hover/渲染时移除冗余 `title`（避免原生悬浮标签与玻璃 tooltip 同时出现），关闭/卸载时恢复。
+- **右侧栏 / 底部工作台（better-sidebar 的全部侧边/底部组件）**：不再让组件各自黑底。把 `_rightbarCol` / `_bottomPanel` 作用域内的 DSH 背景 token（`--dsw-alias-bg-base/layer-1/layer-2/interactive-bg-active/button-ghost-active-fill`）映射为玻璃 tint，所有消费这些 token 的组件自动跟随：欢迎页卡片、全局待办（tabs/搜索/输入框/优先色卡片）、便笺、文件、任务管理、侧边对话、Git、线索收集、浏览器等；终端 pane 用 58% 底色 tint、tabBar/Shell 工具条 48%、按钮/下拉 25% 的层叠玻璃，文字仍保持高对比。活动 tab 单独加柔白高光。**不新增 `backdrop-filter`**（保持静态材质性能）。
 - **行内 code**：把 DSH-color-style 风格的深色实底替换为 `color-mix(label-primary 11%, transparent)` + hairline；只动背景/边线/内高光，不动 `color` 与字体。
 - **主面板页**：自动化任务、便笺、技能、演示文稿、插件等页面的不透明根背景/顶栏遮罩改为透明；技能卡片改为淡玻璃内嵌层，便笺彩色卡片也改为毛玻璃（见下）。这样点进主面板后仍是整窗玻璃背景。
 - **便笺墙玻璃卡**：`.dsh-tips-root .tips-card` 保留每条便笺的色相（天蓝/樱粉/靛蓝/琥珀/薄荷/石墨），但把不透明底色改为 46% tint + 柔和 blur + 斜向高光 + 强调色 hairline + 内高光/阴影；主面板、右侧栏与底栏的便笺墙统一，观感对齐「钉到桌面」的玻璃便笺。
@@ -50,6 +51,7 @@
 
 - 依赖 DSH 的 CSS Module 类名后缀与结构（`_frame`、`_sidebarCol`、`_rightbarCol`、`_header`、`_composerStack`、`_paneCard`、`_overlay` 等），在 DSH 0.3.0-rc.4 上核对；DSH 改结构后需跟着适配。
 - 底部 A 的 mask 内联在 `_viewArea` 上：`mask-position` 由 `animation-timeline: scroll(nearest block)` 的视口渐变遮罩动画驱动（不支持 scroll-driven animation 的旧 Chromium 才回退到 JS 写 `mask-position`）；**滚动时不做控制扫描、不写样式**，scroll settle（140ms）才全量扫描一次内容按钮，算出「最低控件 ↔ 输入框上界」的中点；向下滚动时先收成 8px 保护按钮，停下后恢复完整 gap。B/C 的 gap 只写在 `composerSeat` 小子树。不会再往 `<html>` 写继承变量。`scroll` / `resize` 监听、底部面板 title 守卫与 Observer 都**只在主题开启时安装**，关闭/卸载即移除并清掉 gap、恢复 `title`；关闭状态下刷新也不会挂监听。切会话后若没有触发滚动会沿用旧值（下一次滚动即校正）；gap 扫描排除「回到底部」与轮次时间线；若没有内容控件则回落 A=100px / B/C=72px。
+- 侧栏/底栏玻璃 tint 通过 `@property` 注册为 `<color>` 并在 `body` 上先解析成具体颜色，再作用域覆盖 `--dsw-alias-*`（否则自定义属性会形成 var 循环导致背景变透明）；因此只影响右侧栏与底部面板 subtree，不改主界面、左侧栏或弹到 body 的菜单/对话框。没有加局部 `backdrop-filter`，只是半透明底 + 原玻璃场透出。
 - 顶部标题栏选项仅 Windows 桌面版生效：依赖 preload 的 `[data-windows-titlebar]`、`frame::before` 与原生 `titleBarOverlay` 探针；Web 端无效果。
 - 自定义配色最多保存 16 套、名称最长 32 字；非法/缺失颜色会回落到 Aurora 默认色。便笺「钉到桌面」是 dsh-tips 的独立 Electron 透明窗，已自带玻璃材质，不由本插件重新配色。
 - 整窗不做实时 `backdrop-filter`（静态背景场本来就是平滑渐变）；低端 GPU 上如仍觉得浮层模糊开销高，可降低「浮层 / Dock 局部模糊」或关闭主题。

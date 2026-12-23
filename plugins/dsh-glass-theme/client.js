@@ -160,6 +160,49 @@ html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] > :is([class$="_pane"], 
 html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] > :is([class$="_pane"], [class*="_pane "]) {
   box-shadow: none !important;
 }
+/* Sidebar / bottom workbench components (better-sidebar panes, launcher cards,
+   global-todo, terminal, files, notes, browser, …) are token-driven. Instead of
+   restyling each plugin separately, scope DSH's own background tokens to
+   translucent glass tints inside the right sidebar and bottom panel; every
+   component that consumes them follows automatically.
+   Registered <color> properties resolve on <body> *before* the scoped token
+   override, otherwise --dsw-alias-bg-base: var(--dsh-glass-panel-base) would
+   form a var() cycle and fall back to transparent. */
+@property --dsh-glass-panel-base { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dsh-glass-panel-layer1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dsh-glass-panel-layer2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dsh-glass-panel-active { syntax: '<color>'; inherits: true; initial-value: transparent; }
+html[data-dsh-glass-theme="on"] body {
+  --dsh-glass-panel-base: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, transparent);
+  --dsh-glass-panel-layer1: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 48%, transparent);
+  --dsh-glass-panel-layer2: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 42%, transparent);
+  --dsh-glass-panel-active: color-mix(in srgb, var(--dsw-alias-interactive-bg-active) 88%, transparent);
+}
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"],
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] {
+  --dsw-alias-bg-base: var(--dsh-glass-panel-base);
+  --dsw-alias-bg-layer-1: var(--dsh-glass-panel-layer1);
+  --dsw-alias-bg-layer-2: var(--dsh-glass-panel-layer2);
+  --dsw-alias-interactive-bg-active: var(--dsh-glass-panel-active);
+  --dsw-alias-button-ghost-active-fill: var(--dsh-glass-panel-active);
+}
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] [class*="_tabActive"],
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_tabActive"] {
+  background-color: var(--dsh-glass-panel-active) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] [class*="_shellBar"],
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_shellBar"] {
+  background-color: var(--dsh-glass-panel-layer1) !important;
+  border-bottom-color: var(--dsh-glass-hairline) !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] [class*="_shellBar"] button,
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] [class*="_shellBar"] select,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_shellBar"] button,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_shellBar"] select {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent) !important;
+  border-color: var(--dsh-glass-hairline) !important;
+}
 
 /* inner trays: only a whisper of tint + hairline so every control belongs to the same sheet */
 html[data-dsh-glass-theme="on"] [class*="_composerSeat"] {

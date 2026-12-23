@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.71 — 2026-12-23
+
+- **`dsh-glass-theme` 0.1.10：右侧栏、底部终端/工作台及各类侧边面板全面毛玻璃化**
+  - 右侧栏欢迎页卡片、全局待办、便笺、文件、任务管理等改为半透明玻璃（作用域化 DSH 背景 token，覆盖 `_rightbarCol` / `_bottomPanel` 内全部组件）。
+  - 侧边/底部终端：pane 58% 底色 tint、tabBar/Shell 工具条 48%、按钮/Shell 下拉 25% 层叠玻璃，活动 tab 柔白高光；xterm 保持高对比。
+  - 使用 `@property` 解析 tint 避免 var 循环；不新增 backdrop-filter，不影响滚动性能与主界面/左侧栏。
+  - 自检、README、模块元数据同步；安装到 profile、push、CI。
+
 ## 0.9.70 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.9：保留 0.1.7 视觉，继续优化 A 模式滚动性能**

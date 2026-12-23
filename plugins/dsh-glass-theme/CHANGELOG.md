@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.1.10 — 2026-12-23
+
+- **侧边栏 / 底部工作台全部组件适配毛玻璃**（`dsh-better-sidebar` 的右侧栏与底栏）：
+  - 右侧栏欢迎页卡片（文件/侧边对话/Git/线索收集/任务管理/新建终端/浏览器/便笺/工作区文件/待办/桌宠对话/更多）不再黑底；通过把 `_rightbarCol` 与 `_bottomPanel` 作用域里的 DSH 背景 token（`--dsw-alias-bg-base` / `layer-1` / `layer-2` / `interactive-bg-active` / `button-ghost-active-fill`）映射为半透明玻璃 tint，待办、便笺、文件、任务管理等所有消费 token 的组件自动跟随。
+  - **终端（侧边/底部命令行）**：pane 用 58% 底色半透明 tint、tabBar/Shell 工具条 48%、工具条上的按钮/Shell 下拉 25% 的层叠玻璃；活动 tab 改为柔白玻璃高光，不再是实心灰块；xterm 文字保持浅色高对比。
+  - 全局待办：tabs/搜索/输入框/分组下拉/优先色卡片变为玻璃 tint；右侧栏顶部活动 tab 去掉实心 `#2c2c2e`。
+  - `@property` 注册 `<color>` 先在 `body` 解析 tint，再作用域覆盖 token，避免 var 循环导致透明；不改主界面、左侧栏或 body 级弹层。**没有新增 `backdrop-filter`**，维持上一版滚动性能优化。
+- 自检增加 panel tint / 作用域 token / 终端 shell / 活动 tab 断言，并把 markdown selector 守卫里的 `syntax` 关键字换成 `hljs`/`prism`（`@property syntax` 是合法 CSS）。
+
 ## 0.1.9 — 2026-12-23
 
 - **延续 0.1.7 的视觉（A 仍是 viewArea 内容渐隐），把 A 模式的滚动性能对齐 B/C：**

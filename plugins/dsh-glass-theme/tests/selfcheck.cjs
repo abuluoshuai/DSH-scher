@@ -174,13 +174,16 @@ assert.ok(!source.includes("html.style.setProperty('--dsh-glass-scroll-top'") &&
 assert.ok(css.includes('var(--dsh-glass-bottom-gap, 72px)'), 'dock / scrim bands shrink to the dynamic button-to-composer gap');
 assert.ok(source.includes("gapSeat.style.setProperty('--dsh-glass-bottom-gap'"), 'the B/C gap is scoped to the small composerSeat subtree');
 assert.ok(source.includes('lowestBottom') && source.includes('toBottom') && source.includes('_mark') && source.includes('composerTop'), 'fade gap is measured from content controls while floating jump buttons are ignored');
+assert.ok(css.includes('@property --dsh-glass-panel-base') && css.includes('--dsh-glass-panel-base: color-mix'), 'panel tints are registered <color> properties so scoped token overrides do not form var() cycles');
+assert.ok(css.includes('--dsw-alias-bg-base: var(--dsh-glass-panel-base)') && css.includes('--dsw-alias-bg-layer-1: var(--dsh-glass-panel-layer1)') && css.includes('--dsw-alias-bg-layer-2: var(--dsh-glass-panel-layer2)'), 'right sidebar / bottom workbench panels derive their backgrounds from translucent glass tints');
+assert.ok(css.includes('[class*="_rightbarCol"] [class*="_tabActive"]') && css.includes('[class*="_bottomPanel"] [class*="_tabActive"]') && css.includes('[class*="_shellBar"]'), 'active tabs and terminal shell bars are explicitly glass-styled');
 assert.ok(source.includes('onConversationScroll') && source.includes('fadeSettleId') && source.includes('updateConversationFade(8)') && source.includes('stopConversationFade'), 'scrolling defers the control scan until it settles and collapses to a safe band while scrolling down');
 assert.ok(source.includes('clearTimeout(fadeSettleId)'), 'the scroll-settle timer is cleaned up on disable/teardown');
 assert.ok(source.includes('if (!currentPrefs.enabled || fadeListenersInstalled') && source.includes('removeEventListener'), 'fade listeners are gated by the enabled theme and removed when off');
 assert.ok(source.includes('NATIVE_BOTTOM_TITLE_SELECTOR') && source.includes('data-dsh-glass-native-title') && source.includes("addEventListener('pointerover'"), 'the bottom-panel native title is stripped on hover and restored when the theme is off');
 assert.ok(!css.includes('[class*="_sidebarCol"] [class*="_newSession"]'), 'new-session styling is scoped to the button, not its nested labels');
 assert.ok(css.includes('color-mix(in srgb, var(--dsw-alias-bg-layer-'), 'glass tints follow the active DSH palette tokens');
-for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'syntax']) {
+for (const forbidden of ['_markdown_', '.md-code', 'md-code-block', '_messageBody', 'hljs', 'prism']) {
   assert.ok(!css.includes(forbidden), 'no Markdown selector or syntax styling: ' + forbidden);
 }
 assert.ok(!css.includes('--dsw-alias-label-primary:') && !css.includes('--dsw-alias-label-primary :'), 'does not override the ink tokens');
