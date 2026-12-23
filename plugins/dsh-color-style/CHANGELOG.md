@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.8.6 — 2026-12-23
+
+- **修复新版 DSH 主窗口文字全部变白**：DSH 的 markdown 容器类名已从 `_markdown_…` 变为 `GRA1Wq_markdown`（无尾下划线），`compileSheet` 里 `[class*="_markdown_"]` 的标题/链接/引用/行内代码/表格配色规则全部匹配不到，只剩正文继承的浅色文字。
+  - 统一的 `mdScope` 与代码块规则改为 `[class*="markdown" i]`（同时兼容旧 `_markdown_` 和新 `GRA1Wq_markdown`）。
+  - Dracula 等配色下标题恢复主题色（如 `#ff79c6`）、链接/引用/行内代码恢复各自 ink 色；单色 / 浅色主题同样跟随 palette。
+- 实测：用 dracula / paper / sakura / forest 标题、链接、正文颜色均跟随 palette（Dracula 标题 `#ff79c6`，Paper 正文 `#3d3329`）。
+
 ## 0.8.5 — 主面板期间完成的会话保持完成未读
 
 - 修复停留在「插件」「待办」等主面板时，正在运行的会话结束后背景色直接消失的问题：主面板会保留原会话的 mainView 绑定，宿主据此认为仍在查看该会话并自动写入已读；现在检测到回合在主面板打开期间结束，会将该会话重新标记为完成未读（Host 阅读记录 `manualUnread`），背景显示绿色；

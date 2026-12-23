@@ -172,11 +172,13 @@ html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] > :is([class$="_pane"], 
 @property --dsh-glass-panel-layer1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --dsh-glass-panel-layer2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
 @property --dsh-glass-panel-active { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --dsh-glass-panel-terminal { syntax: '<color>'; inherits: true; initial-value: transparent; }
 html[data-dsh-glass-theme="on"] body {
   --dsh-glass-panel-base: color-mix(in srgb, var(--dsw-alias-bg-base) 58%, transparent);
   --dsh-glass-panel-layer1: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 48%, transparent);
   --dsh-glass-panel-layer2: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 42%, transparent);
   --dsh-glass-panel-active: color-mix(in srgb, var(--dsw-alias-interactive-bg-active) 88%, transparent);
+  --dsh-glass-panel-terminal: color-mix(in srgb, var(--dsw-alias-bg-base) 36%, transparent);
 }
 html[data-dsh-glass-theme="on"] [class*="_rightbarCol"],
 html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] {
@@ -202,6 +204,25 @@ html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_shellBar"] but
 html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_shellBar"] select {
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-2) 60%, transparent) !important;
   border-color: var(--dsh-glass-hairline) !important;
+}
+/* Terminals: xterm paints its own opaque black through inline styles
+   (.xterm-scrollable-element) and another opaque viewport layer in the right
+   sidebar. Make both transparent and give the terminal wrapper a lighter
+   glass tint (36% vs the 58% panel base) so the scene actually shows through. */
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] [class*="_screen"]:has(.xterm),
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class$="_pane"]:has(.xterm),
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] [class*="_pane "]:has(.xterm) {
+  background-color: var(--dsh-glass-panel-terminal) !important;
+}
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] .xterm,
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] .xterm-viewport,
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] .xterm-scrollable-element,
+html[data-dsh-glass-theme="on"] [class*="_rightbarCol"] .xterm-screen,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] .xterm,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] .xterm-viewport,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] .xterm-scrollable-element,
+html[data-dsh-glass-theme="on"] [class*="_bottomPanel"] .xterm-screen {
+  background-color: transparent !important;
 }
 
 /* inner trays: only a whisper of tint + hairline so every control belongs to the same sheet */

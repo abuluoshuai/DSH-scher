@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.72 — 2026-12-23
+
+- **`dsh-glass-theme` 0.1.11：修复侧边/底部终端仍为黑底**
+  - 右侧终端：xterm 的 `.xterm-scrollable-element` 内联黑底 + `.xterm-viewport` 的 58% 底 tint 叠加导致纯黑；现在 xterm 各层背景透明化，外层容器改用 36% 轻玻璃 tint。底部终端 `KuP55W_pane` 同样 36% 轻玻璃；tabBar/Shell 48%、按钮 25%。已实测截图确认极光透出、文字可读。
+- **`dsh-color-style` 0.8.6：修复新版 DSH 主窗口文字全白**
+  - DSH 的 markdown 类名变为无尾下划线的 `GRA1Wq_markdown`，原 `[class*="_markdown_"]` 规则不匹配；改为 `[class*="markdown" i]` 后，标题/链接/引用/行内代码/表格恢复 palette 配色（Dracula 标题恢复 `#ff79c6` 等）。已用 4 套 palette 实测。
+- 自检、README、模块版本同步；profile 安装、push、CI。
+
 ## 0.9.71 — 2026-12-23
 
 - **`dsh-glass-theme` 0.1.10：右侧栏、底部终端/工作台及各类侧边面板全面毛玻璃化**

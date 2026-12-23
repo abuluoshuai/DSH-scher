@@ -703,9 +703,12 @@ window.__ModuleLoader__.load({
       const allTokens = deriveTokens(palette);
       const allBlock = tokenBlockOf(allTokens);
       const surfaceBlock = tokenBlockOf(surfaceTokens(palette));
+      /* DSH's CSS-module markdown class is now `GRA1Wq_markdown` (no trailing
+         underscore) while older builds used `_markdown_`; match both so the
+         palette's heading / link / quote / inline-code ink keeps applying. */
       const mdScope = scopes.chrome
-        ? '#root [class*="_markdown_"]'
-        : '[data-conversation-content] [class*="_markdown_"]';
+        ? '#root [class*="markdown" i]'
+        : '[data-conversation-content] [class*="markdown" i]';
 
       const out = [
         /* the window canvas follows the palette in every scope combination */
@@ -725,7 +728,7 @@ window.__ModuleLoader__.load({
         /* inline chips take the code ink on the codeBackground chip */
         mdScope + ' :where(:not(pre)>code){color:' + palette.code + '}',
         /* code blocks take the code ink, like the reader's plain code lines */
-        '[data-conversation-content] :where([class*="_markdown_"]) .md-code-block{color:' + palette.code + '}',
+        '[data-conversation-content] :where([class*="markdown" i]) .md-code-block{color:' + palette.code + '}',
         /* tables and rules follow the reader: full 1px grid in 18% text ink,
            codeBackground headers and symmetric 6/13 padding (the host zeroes
            the first/last cell padding for its borderless table look) */

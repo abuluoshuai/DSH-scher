@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.1.11 — 2026-12-23
+
+- **修复侧边/底部终端仍是黑底**：
+  - 右侧终端里 xterm 通过内联 `style="background: rgb(0,0,0)"` 涂在 `.xterm-scrollable-element` 上，同时 `.xterm-viewport` 又被作用域玻璃 token 涂了一层 58% 底色，叠成纯黑；现在把 `.xterm` / `.xterm-viewport` / `.xterm-scrollable-element` / `.xterm-screen` 的底色全部透明（含 `!important` 压过 xterm 内联黑），只在终端外层容器保留一层 **36% 轻玻璃 tint**（`--dsh-glass-panel-terminal`）。
+  - 底部终端（`KuP55W_pane`）同样改用 36% 轻玻璃 tint；tabBar / Shell 工具条 / 按钮仍保持 48% / 25% 的层叠玻璃。极光背景真实透出，文字保持高对比。
+- 自检新增终端 tint / xterm 内联黑透明化断言。
+
 ## 0.1.10 — 2026-12-23
 
 - **侧边栏 / 底部工作台全部组件适配毛玻璃**（`dsh-better-sidebar` 的右侧栏与底栏）：
