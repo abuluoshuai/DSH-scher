@@ -847,6 +847,11 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     let fadeCollapsed = false;
     let fadeOnScroll = null;
     let fadeOnResize = null;
+    let fadeContentObserver = null;
+    let fadeMutationObserver = null;
+    let fadeObservedViewArea = null;
+    let fadeResizeFirstCallback = false;
+    let fadeContentDirty = false;
     let maskedViewArea = null;
     let gapSeat = null;
     let lastMaskImage = '';
@@ -854,9 +859,21 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
     let lastMaskPosition = '';
     let lastMaskEnd = '';
     let lastBottomGap = '';
+    const FADE_SETTLE_MS = 140;
     const MASK_PROPS = ['-webkit-mask-image', 'mask-image', '-webkit-mask-size', 'mask-size', '-webkit-mask-position', 'mask-position', '--dsh-glass-mask-end'];
 
     function clearMaskedViewArea() {
+      if (fadeContentObserver !== null) {
+        try { fadeContentObserver.disconnect(); } catch (error) { /* observer is optional */ }
+        fadeContentObserver = null;
+      }
+      if (fadeMutationObserver !== null) {
+        try { fadeMutationObserver.disconnect(); } catch (error) { /* observer is optional */ }
+        fadeMutationObserver = null;
+      }
+      fadeObservedViewArea = null;
+      fadeResizeFirstCallback = false;
+      fadeContentDirty = false;
       if (maskedViewArea === null) return;
       for (const prop of MASK_PROPS) maskedViewArea.style.removeProperty(prop);
       maskedViewArea = null;
@@ -937,6 +954,7 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
             clearMaskedViewArea();
             maskedViewArea = viewArea;
           }
+          observeFadeContent(viewArea);
           const fadeEnd = Math.max(0, height - composerOffset - 2);
           const fadeStart = Math.max(0, Math.min(fadeEnd, height - composerOffset - gap));
           const maskImage = 'linear-gradient(to bottom, #000 0px, #000 ' + fadeStart.toFixed(1) + 'px, transparent ' + fadeEnd.toFixed(1) + 'px, transparent 100%)';
@@ -1005,6 +1023,60 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
      * action buttons can never enter the fade; after 140ms of quiet the full gap is
      * measured once. Scrolling up leaves the band alone (buttons move away from it).
      */
+    function scheduleFadeSettle() {
+      if (fadeSettleId !== 0) clearTimeout(fadeSettleId);
+      fadeSettleId = setTimeout(() => {
+        fadeSettleId = 0;
+        fadeCollapsed = false;
+        fadeContentDirty = false;
+        if (currentPrefs.enabled) updateConversationFade();
+      }, FADE_SETTLE_MS);
+    }
+
+    /**
+     * Streaming answers grow the viewArea every frame. The observer only resets
+     * the settle timer, so repeated scroll-induced "collapse → full button scan
+     * → expand" cycles mid-stream are avoided and the full scan runs once after
+     * content growth actually stops. The settled visual gap stays identical.
+     */
+    function observeFadeContent(viewArea) {
+      if (typeof ResizeObserver !== 'function' || viewArea === null || viewArea === undefined) return;
+      if (fadeObservedViewArea === viewArea && fadeContentObserver !== null) return;
+      if (fadeContentObserver !== null) {
+        try { fadeContentObserver.disconnect(); } catch (error) { /* observer is optional */ }
+      }
+      if (fadeMutationObserver !== null) {
+        try { fadeMutationObserver.disconnect(); } catch (error) { /* observer is optional */ }
+        fadeMutationObserver = null;
+      }
+      fadeObservedViewArea = viewArea;
+      fadeResizeFirstCallback = true;
+      try {
+        fadeContentObserver = new ResizeObserver(() => {
+          if (!currentPrefs.enabled) return;
+          if (fadeContentDirty) return;
+          if (fadeResizeFirstCallback) {
+            fadeResizeFirstCallback = false;
+            return;
+          }
+          scheduleFadeSettle();
+        });
+        fadeContentObserver.observe(viewArea);
+        if (typeof MutationObserver === 'function') {
+          fadeMutationObserver = new MutationObserver(() => {
+            if (!currentPrefs.enabled) return;
+            fadeContentDirty = true;
+            scheduleFadeSettle();
+          });
+          fadeMutationObserver.observe(viewArea, { subtree: true, childList: true, characterData: true });
+        }
+      } catch (error) {
+        fadeContentObserver = null;
+        fadeMutationObserver = null;
+        fadeObservedViewArea = null;
+      }
+    }
+
     function onConversationScroll() {
       if (!currentPrefs.enabled || typeof document === 'undefined') return;
       const body = document.querySelector('[data-conversation-content] [class*="_scrollBody"]');
@@ -1020,12 +1092,8 @@ body:not([data-ds-dark-theme]) .dgt-preview-window { background-image:linear-gra
         fadeCollapsed = true;
         updateConversationFade(8);
       }
-      if (fadeSettleId !== 0) clearTimeout(fadeSettleId);
-      fadeSettleId = setTimeout(() => {
-        fadeSettleId = 0;
-        fadeCollapsed = false;
-        if (currentPrefs.enabled) updateConversationFade();
-      }, 140);
+      if (fadeContentDirty) return;
+      scheduleFadeSettle();
     }
     function ensureConversationFadeListeners() {
       if (!currentPrefs.enabled || fadeListenersInstalled || typeof document === 'undefined') return;

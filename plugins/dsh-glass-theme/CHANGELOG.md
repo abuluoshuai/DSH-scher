@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.1.13 — 2026-12-25
+
+- **修复毛玻璃主题开启时，流式输出期间主界面反复重算/卡顿**：
+  - 原问题：流式输出让 viewArea 持续增高，DSH 自动跟随滚动；A 模式每次滚动都「收窄到 8px → 140ms 后全量扫描所有按钮（getBoundingClientRect）→ 恢复完整 gap」。流式期间滚动/涨高频繁，一轮输出会重复扫描多轮，毛玻璃开启时主线程样式重算与 long task 明显增多。
+  - 现在在 `viewArea` 上轻量观察内容变化（`MutationObserver` childList/characterData + `ResizeObserver` 尺寸），只重置 settle 定时器、把内容标为变化中；变化期间滚动只做一次 8px 收窄，不再反复全量扫描/修改 mask。整个内容停止变化 140ms 后，才执行一次完整按钮扫描并恢复原来的安全 gap。
+  - 未改任何配色、透明度、模糊、背景或 mask 渐变尺寸；静止时的渐隐带与之前一致（滚动过程中仍是 8px 窄带）。关闭主题时 observer 与监听一并断开。
+  - Playwright A/B（同一超长会话，2.5s 流式追加，玻璃开启）：更新前 `RecalcStyleCount` 650、帧间隔 p95 150ms、`updateConversationFade` 约 8 次；更新后 86、p95 100ms、1 次（一次收窄 + 结束后恢复）。该会话下 long task 主要来自 DSH/其他插件基线（玻璃关闭时也有），本次只消除毛玻璃特有的重复扫描开销。
+  - 自检新增 observer / 内容变化防抖 / 变化期间跳过扫描的断言。
+
 ## 0.1.12 — 2026-12-24
 
 - **修复 A 模式滚到底部时最后几行被渐隐带隐藏**：viewArea 通常比滚动视口高（它在输入框上沿结束），0→100% 的 scroll-driven mask 在底部对齐 viewArea 底边（= 输入框上沿），导致视口大小的渐变整体上移 composerOffset（实测约 130px），底部留下一大片透明区。

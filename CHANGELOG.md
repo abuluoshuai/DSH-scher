@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.75 — 2026-12-25
+
+- **`dsh-glass-theme` 0.1.13：优化流式输出期间 A 模式反复扫描造成的卡顿**
+  - `viewArea` 内容流式增长时，用 MutationObserver（childList/characterData）+ ResizeObserver 记录“内容仍在变化”，只重置 settle 定时器；变化中滚动仅收窄一次 8px，不再循环「收窄→全量按钮扫描→恢复」；内容停止变化 140ms 后才恢复一次完整 gap。
+  - 视觉不变（静止 gap/渐隐带一致，滚动中仍 8px）；关闭主题时 observer 一并断开。Playwright 2.5s 流式 A/B：`RecalcStyleCount` 650→86、帧间隔 p95 150→100ms、fade 调用 ~8→1 次；超长会话下剩余 long task 为 DSH/其他插件基线。
+- 自检 / verify 通过；issue #1 回复。
+
 ## 0.9.74 — 2026-12-24
 
 - **`dsh-color-style` 0.8.7：左侧工作区名称 + 顶部当前会话标题跟随方案的 H1 标题色**
